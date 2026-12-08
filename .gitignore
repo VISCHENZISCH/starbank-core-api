@@ -1,0 +1,43 @@
+# --- Build .NET ---
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.nupkg
+*.snupkg
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+
+# --- IDE ---
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+# --- Secrets & configuration locale ---
+# Les secrets passent par dotnet user-secrets (hors dépôt) ou des variables d'environnement.
+.env
+.env.*
+appsettings.*.local.json
+appsettings.Production.json
+secrets.json
+*.pfx
+*.pem
+*.key
+
+# --- Exports du journal d'audit (données sensibles) ---
+audit-*.xml
+audit-export.xml
+
+# --- Divers ---
+*.log
+logs/
+.DS_Store
+Thumbs.db

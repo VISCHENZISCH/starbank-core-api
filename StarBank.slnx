@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="StarBank.Api/StarBank.Api.csproj" />
+  <Project Path="StarBank.Application/StarBank.Application.csproj" />
+  <Project Path="StarBank.Domain/StarBank.Domain.csproj" />
+  <Project Path="StarBank.Infrastructure/StarBank.Infrastructure.csproj" />
+</Solution>
