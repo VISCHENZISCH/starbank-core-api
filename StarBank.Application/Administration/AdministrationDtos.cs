@@ -1,0 +1,184 @@
+using System.Xml.Serialization;
+using StarBank.Application.Comptes;
+using StarBank.Application.Transactions;
+using StarBank.Domain.Enums;
+
+namespace StarBank.Application.Administration;
+
+// ---------- 1. Statistiques ----------
+
+[XmlRoot("Statistiques")]
+public class StatistiquesDto
+{
+    public DateTime GenereLe { get; set; }
+    public StatsEmployesDto Employes { get; set; } = new();
+    public StatsClientsDto Clients { get; set; } = new();
+    public StatsComptesDto Comptes { get; set; } = new();
+    public StatsTransactionsDto Transactions { get; set; } = new();
+    public StatsSecuriteDto Securite24h { get; set; } = new();
+}
+
+public class StatsEmployesDto
+{
+    public int Total { get; set; }
+    public int Actifs { get; set; }
+    public int MotDePasseProvisoire { get; set; }
+
+    [XmlArray("ParRole"), XmlArrayItem("Role")]
+    public List<StatRoleDto> ParRole { get; set; } = new();
+}
+
+public class StatRoleDto
+{
+    [XmlAttribute] public Role Nom { get; set; }
+    [XmlAttribute] public int Total { get; set; }
+    [XmlAttribute] public int Actifs { get; set; }
+}
+
+public class StatsClientsDto
+{
+    public int Total { get; set; }
+    public int Actifs { get; set; }
+}
+
+public class StatsComptesDto
+{
+    public int Total { get; set; }
+    public int Bloques { get; set; }
+
+    [XmlArray("ParDevise"), XmlArrayItem("Devise")]
+    public List<StatDeviseDto> ParDevise { get; set; } = new();
+}
+
+public class StatDeviseDto
+{
+    [XmlAttribute] public string Code { get; set; } = string.Empty;
+    [XmlAttribute] public int Comptes { get; set; }
+    [XmlAttribute] public decimal Encours { get; set; }
+}
+
+public class StatsTransactionsDto
+{
+    public int EnAttente { get; set; }
+    public int Validees { get; set; }
+    public int Rejetees { get; set; }
+    /// <summary>Transactions saisies depuis minuit UTC.</summary>
+    public int SaisiesAujourdhui { get; set; }
+}
+
+public class StatsSecuriteDto
+{
+    public DateTime Depuis { get; set; }
+    public int ConnexionsReussies { get; set; }
+    public int ConnexionsEchouees { get; set; }
+    /// <summary>401 hors connexion : jeton absent, invalide, expiré ou révoqué.</summary>
+    public int JetonsRefuses { get; set; }
+    public int AccesInterdits { get; set; }
+    public int LimitesAtteintes { get; set; }
+    public int ErreursServeur { get; set; }
+}
+
+// ---------- 2. Transactions ----------
+
+[XmlRoot("Transactions")]
+public class TransactionPageDto
+{
+    public int Total { get; set; }
+    public int Page { get; set; }
+    public int Taille { get; set; }
+
+    [XmlElement("Transaction")]
+    public List<TransactionDto> Elements { get; set; } = new();
+}
+
+public class FiltreTransactions
+{
+    public StatutTransaction? Statut { get; set; }
+    public TypeTransaction? Type { get; set; }
+    public Guid? EmployeId { get; set; }
+    /// <summary>Compte source ou destination.</summary>
+    public Guid? CompteId { get; set; }
+    public DateTimeOffset? Depuis { get; set; }
+    public DateTimeOffset? Jusqua { get; set; }
+    public decimal? MontantMin { get; set; }
+    public decimal? MontantMax { get; set; }
+    public int Page { get; set; } = 1;
+    public int Taille { get; set; } = 50;
+}
+
+// ---------- 3. Comptes ----------
+
+[XmlRoot("Comptes")]
+public class ComptePageDto
+{
+    public int Total { get; set; }
+    public int Page { get; set; }
+    public int Taille { get; set; }
+
+    [XmlElement("Compte")]
+    public List<CompteDto> Elements { get; set; } = new();
+}
+
+public class FiltreComptes
+{
+    public bool? Bloque { get; set; }
+    public TypeCompte? Type { get; set; }
+    public string? Devise { get; set; }
+    public Guid? ClientId { get; set; }
+    public decimal? SoldeMin { get; set; }
+    public decimal? SoldeMax { get; set; }
+    public int Page { get; set; } = 1;
+    public int Taille { get; set; } = 50;
+}
+
+// ---------- 4. Échecs de connexion ----------
+
+[XmlRoot("EchecsConnexion")]
+public class EchecsConnexionDto
+{
+    public DateTime Depuis { get; set; }
+    public int TotalEchecs { get; set; }
+    /// <summary>Tentatives bloquées par la limite de débit (429) : le login tenté n'est alors pas connu.</summary>
+    public int TotalBloquees { get; set; }
+
+    [XmlArray("ParLogin"), XmlArrayItem("EchecLogin")]
+    public List<EchecLoginDto> ParLogin { get; set; } = new();
+
+    [XmlArray("ParAdresseIp"), XmlArrayItem("EchecAdresseIp")]
+    public List<EchecAdresseIpDto> ParAdresseIp { get; set; } = new();
+}
+
+public class EchecLoginDto
+{
+    public string Login { get; set; } = string.Empty;
+    /// <summary>Faux = login inexistant : signe typique d'un balayage de logins.</summary>
+    public bool LoginExistant { get; set; }
+    public int Echecs { get; set; }
+    public DateTime DerniereTentative { get; set; }
+}
+
+public class EchecAdresseIpDto
+{
+    public string AdresseIp { get; set; } = string.Empty;
+    public int Echecs { get; set; }
+    public int Bloquees { get; set; }
+    public int LoginsDistincts { get; set; }
+    public DateTime DerniereTentative { get; set; }
+}
+
+// ---------- 6 bis. Vérification d'un export ----------
+
+[XmlRoot("VerificationExport")]
+public class VerificationExportDto
+{
+    /// <summary>Vrai seulement si le contenu est intact ET l'empreinte figure au journal d'audit.</summary>
+    public bool Authentique { get; set; }
+    public string Verdict { get; set; } = string.Empty;
+    public bool ContenuIntact { get; set; }
+    public bool EnregistreAuJournal { get; set; }
+    public string? EmpreinteFichier { get; set; }
+    public string EmpreinteRecalculee { get; set; } = string.Empty;
+    public int NombreEntrees { get; set; }
+    public DateTime? ExporteLe { get; set; }
+    public string? ExportePar { get; set; }
+}
