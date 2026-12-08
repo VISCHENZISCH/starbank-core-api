@@ -1,0 +1,166 @@
+using System.Globalization;
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using StarBank.Api.Audit;
+using StarBank.Api.Securite;
+using StarBank.Application.Administration;
+using StarBank.Application.Audit;
+using StarBank.Application.Employes;
+
+namespace StarBank.Api.Controllers;
+
+/// <summary>Supervision et sécurité : réservé à l'administrateur.</summary>
+[ApiController]
+[Route("api/admin")]
+[Authorize(Policy = Politiques.Administration)]
+public class AdministrationController(AdministrationService service) : ControllerBase
+{
+    /// <summary>Tableau de bord : employés, clients, encours par devise, transactions, sécurité sur 24 h.</summary>
+    [HttpGet("statistiques")]
+    public Task<StatistiquesDto> Statistiques(CancellationToken ct) => service.StatistiquesAsync(ct);
+
+    /// <summary>Toutes les transactions. Filtres : statut, type, employeId, compteId, depuis, jusqua, montantMin, montantMax, page, taille.</summary>
+    [HttpGet("transactions")]
+    public Task<TransactionPageDto> Transactions([FromQuery] FiltreTransactions filtre, CancellationToken ct) =>
+        service.RechercherTransactionsAsync(filtre, ct);
+
+    /// <summary>Tous les comptes. Filtres : bloque, type, devise, clientId, soldeMin, soldeMax, page, taille.</summary>
+    [HttpGet("comptes")]
+    public Task<ComptePageDto> Comptes([FromQuery] FiltreComptes filtre, CancellationToken ct) =>
+        service.RechercherComptesAsync(filtre, ct);
+
+    /// <summary>Échecs de connexion par login et par IP (24 h par défaut). seuil = nombre minimal d'échecs affichés.</summary>
+    [HttpGet("securite/echecs-connexion")]
+    public Task<EchecsConnexionDto> EchecsConnexion(
+        [FromQuery] DateTimeOffset? depuis, [FromQuery] int seuil = 1, CancellationToken ct = default) =>
+        service.EchecsConnexionAsync(depuis, seuil, ct);
+
+    /// <summary>Invalide tous les jetons déjà émis pour cet employé, sans le désactiver : il doit se reconnecter.</summary>
+    [HttpPost("employes/{id:guid}/revoquer-sessions")]
+    public Task<EmployeDto> RevoquerSessions(Guid id, CancellationToken ct) => service.RevoquerSessionsAsync(id, ct);
+
+    /// <summary>
+    /// Export XML du journal d'audit (fichier téléchargé), du plus ancien au plus récent.
+    /// depuis obligatoire, jusqua = maintenant par défaut, 366 jours maximum.
+    /// Se termine par une empreinte SHA-256, aussi enregistrée au journal d'audit
+    /// (vérifiable avec POST api/admin/audit/export/verifier).
+    /// </summary>
+    [HttpGet("audit/export")]
+    public async Task ExporterAudit([FromQuery, BindRequired] DateTimeOffset depuis, [FromQuery] DateTimeOffset? jusqua, CancellationToken ct)
+    {
+        // Validation avant d'écrire quoi que ce soit : une erreur ici donne encore un ProblemDetails propre.
+        var entrees = service.ExporterAudit(depuis, jusqua, out var debut, out var fin);
+
+        Response.ContentType = "application/xml; charset=utf-8";
+        Response.Headers.ContentDisposition =
+            $"attachment; filename=\"audit-{debut:yyyyMMdd-HHmm}_{fin:yyyyMMdd-HHmm}.xml\"";
+
+        await using var xml = XmlWriter.Create(Response.Body, new XmlWriterSettings
+        {
+            Async = true, Indent = true, Encoding = new UTF8Encoding(false)
+        });
+        await xml.WriteStartDocumentAsync();
+        await xml.WriteStartElementAsync(null, "ExportAudit", null);
+        using var empreinte = new EmpreinteExport();
+        empreinte.AjouterEnTete(Iso(debut), Iso(fin));
+        await xml.WriteAttributeStringAsync(null, "Depuis", null, Iso(debut));
+        await xml.WriteAttributeStringAsync(null, "Jusqua", null, Iso(fin));
+        await xml.WriteAttributeStringAsync(null, "GenereLe", null, Iso(DateTime.UtcNow));
+        await xml.WriteAttributeStringAsync(null, "GenerePar", null, User.Identity?.Name ?? "");
+
+        var nombre = 0;
+        await foreach (var e in entrees.WithCancellation(ct))
+        {
+            empreinte.AjouterEntree(e.Id.ToString(), Iso(e.Horodatage), e.EmployeId?.ToString(), e.Login,
+                e.Action, e.Ressource, e.AdresseIp, e.Resultat);
+            await xml.WriteStartElementAsync(null, "EntreeAudit", null);
+            await Element(xml, "Id", e.Id.ToString());
+            await Element(xml, "Horodatage", Iso(e.Horodatage));
+            if (e.EmployeId is not null) await Element(xml, "EmployeId", e.EmployeId.Value.ToString());
+            if (e.Login is not null) await Element(xml, "Login", e.Login);
+            await Element(xml, "Action", e.Action);
+            await Element(xml, "Ressource", e.Ressource);
+            await Element(xml, "AdresseIp", e.AdresseIp);
+            await Element(xml, "Resultat", e.Resultat);
+            await xml.WriteEndElementAsync();
+            if (++nombre % 500 == 0) await xml.FlushAsync();
+        }
+
+        await Element(xml, "NombreEntrees", nombre.ToString(CultureInfo.InvariantCulture));
+
+        var sha256 = empreinte.Finaliser(nombre);
+        await xml.WriteStartElementAsync(null, "Empreinte", null);
+        await xml.WriteAttributeStringAsync(null, "Algorithme", null, EmpreinteExport.Algorithme);
+        await xml.WriteStringAsync(sha256);
+        await xml.WriteEndElementAsync();
+
+        await xml.WriteEndElementAsync();
+        await xml.WriteEndDocumentAsync();
+
+        // Trace l'empreinte au journal : c'est elle qui fait foi lors d'une vérification.
+        HttpContext.Items[AuditMiddleware.CleComplement] = $"sha256={sha256}";
+    }
+
+    /// <summary>
+    /// Vérifie un fichier d'export (envoyé tel quel en corps de requête) : recalcule l'empreinte
+    /// et la compare à celle du fichier et à celle enregistrée au journal lors de l'export.
+    /// </summary>
+    [HttpPost("audit/export/verifier")]
+    [Consumes("application/xml", "text/xml")]
+    [RequestSizeLimit(200 * 1024 * 1024)]
+    public async Task<VerificationExportDto> VerifierExport(CancellationToken ct)
+    {
+        using var empreinte = new EmpreinteExport();
+        string? empreinteFichier = null;
+        var nombre = 0;
+
+        using var lecteur = XmlReader.Create(Request.Body, new XmlReaderSettings
+        {
+            Async = true, DtdProcessing = DtdProcessing.Prohibit, IgnoreWhitespace = true, IgnoreComments = true
+        });
+        try
+        {
+            await lecteur.MoveToContentAsync();
+            if (lecteur.LocalName != "ExportAudit")
+                throw new Domain.Exceptions.DomainException("Ce fichier n'est pas un export du journal d'audit.");
+            empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "");
+            await lecteur.ReadAsync();
+
+            while (!lecteur.EOF && !ct.IsCancellationRequested)
+            {
+                if (lecteur.NodeType != XmlNodeType.Element) { await lecteur.ReadAsync(); continue; }
+                switch (lecteur.LocalName)
+                {
+                    case "EntreeAudit":
+                        var e = (XElement)await XNode.ReadFromAsync(lecteur, ct);
+                        string? V(string n) => e.Element(n)?.Value;
+                        empreinte.AjouterEntree(V("Id") ?? "", V("Horodatage") ?? "", V("EmployeId"), V("Login"),
+                            V("Action") ?? "", V("Ressource") ?? "", V("AdresseIp") ?? "", V("Resultat") ?? "");
+                        nombre++;
+                        break;
+                    case "Empreinte":
+                        empreinteFichier = (await lecteur.ReadElementContentAsStringAsync()).Trim();
+                        break;
+                    default:
+                        await lecteur.SkipAsync();
+                        break;
+                }
+            }
+        }
+        catch (XmlException ex)
+        {
+            throw new Domain.Exceptions.DomainException($"Fichier XML illisible : {ex.Message}");
+        }
+
+        return await service.VerifierExportAsync(empreinteFichier, empreinte.Finaliser(nombre), nombre, ct);
+    }
+
+    private static string Iso(DateTime d) => d.ToString("o", CultureInfo.InvariantCulture);
+
+    private static Task Element(XmlWriter xml, string nom, string valeur) =>
+        xml.WriteElementStringAsync(null, nom, null, valeur);
+}
