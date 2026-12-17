@@ -8,103 +8,93 @@
     <script src="~/js/saisie.js" asp-append-version="true" defer></script>
 }
 <div class="sb-app">
-    <div class="cx-shell">
-        <section class="cx-gauche">
-            <header class="cx-barre">
-                <div class="sb-rangee">
-                    @Html.Raw(Icones.Etoile)
-                    <span class="sb-marque-nom">StarBank</span>
-                </div>
-                <span class="pastille pastille--info pastille--40">Intranet · réseau de l'agence</span>
-            </header>
+    <main class="cx-page">
+        <div class="cx-cote">
+            <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo" width="132" height="34">
 
-            <div class="cx-intro">
-                <p class="sb-caption">STARBANK // PLATEFORME INTERNE</p>
-                <h1 class="sb-h1">Un poste,<br><span class="c-ink-3">cinq métiers.</span></h1>
-                <p class="cx-intro-texte">Guichet, conseil, comptabilité, ressources humaines et administration. Chaque employé ne voit que les modules de son rôle.</p>
-            </div>
+            @if (Model.Etape == 1)
+            {
+                <form method="post" class="cx-form" novalidate>
+                    <input type="hidden" name="retour" value="@Model.Retour">
+                    <ol class="cx-etapes" aria-label="Étape 1 sur 2">
+                        <li aria-current="step">Identifiants</li>
+                        <li>Code</li>
+                    </ol>
 
-            <div class="sb-heros">
-                <div class="sb-heros-cel">
-                    <p class="sb-hero">5</p>
-                    <p class="sb-aide">modules métier : guichet, conseil, comptabilité, RH, administration</p>
-                </div>
-                <div class="sb-heros-cel">
-                    <p class="sb-hero">1</p>
-                    <p class="sb-aide">seule connexion pour tout le poste</p>
-                </div>
-                <div class="sb-heros-cel">
-                    <p class="sb-hero">8<span class="sb-unite-48"> h</span></p>
-                    <p class="sb-aide">de session au plus, puis reconnexion</p>
-                </div>
-            </div>
-        </section>
-
-        <section class="cx-droite">
-            <div class="cx-poste">
-                <span class="mono-12 c-ink-3">@Model.Poste.Nom · @Model.Poste.Adresse</span>
-                @if (Model.Poste.Interne)
-                {
-                    <sb-pastille statut="Ok" point>Réseau interne</sb-pastille>
-                }
-                else
-                {
-                    <sb-pastille statut="Erreur" point>Hors réseau interne</sb-pastille>
-                }
-            </div>
-
-            <form method="post" class="cx-form" novalidate>
-                <input type="hidden" name="retour" value="@Model.Retour">
-                <div class="sb-pile">
-                    <h2 class="sb-h1">Se connecter</h2>
-                    <p class="sb-texte-2">Accès réservé au réseau interne de l'agence.</p>
-                </div>
-
-                <sb-champ for="Identifiant" libelle="Identifiant employé" mono placeholder="ex. conseiller.02" autocomplete="username" maxlength="50" />
-
-                <div class="champ">
-                    <div class="champ-tete">
-                        <label for="MotDePasse" class="champ-libelle">Mot de passe</label>
-                        <a href="#aide" class="cx-lien">Mot de passe oublié ?</a>
+                    <div class="cx-entete">
+                        <h1 class="sb-h1 cx-titre">Se connecter</h1>
+                        <p class="cx-sous-titre">Accès réservé au personnel de l'entreprise.</p>
                     </div>
-                    <div class="champ-relatif">
-                        <input id="MotDePasse" name="MotDePasse" type="password" class="fld fld--oeil tr" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required>
-                        <button type="button" class="ib ib--champ tr" aria-label="Afficher le mot de passe" aria-controls="MotDePasse" data-sb-oeil>
-                            <sb-icone nom="oeil" taille="18" />
+
+                    <div class="cx-flottant">
+                        <input asp-for="Identifiant" class="cx-saisie cx-saisie--mono" placeholder="ex. conseiller.02" autocomplete="username" maxlength="50" autofocus="@string.IsNullOrEmpty(Model.Identifiant)">
+                        <label for="Identifiant">Identifiant employé</label>
+                    </div>
+
+                    <div class="cx-flottant">
+                        <input id="MotDePasse" name="MotDePasse" type="password" class="cx-saisie cx-saisie--oeil" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required autofocus="@(!string.IsNullOrEmpty(Model.Identifiant))">
+                        <label for="MotDePasse">Mot de passe</label>
+                        <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="MotDePasse" aria-pressed="false" data-sb-oeil>
+                            <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="18" /></span>
+                            <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="18" /></span>
                         </button>
                     </div>
-                </div>
 
-                <fieldset class="code6">
-                    <legend class="champ-libelle">Code de l'application d'authentification</legend>
-                    <div class="code6-grille" data-sb-code>
-                        @for (var i = 0; i < 6; i++)
-                        {
-                            <input aria-label="Chiffre @(i + 1)" name="Chiffres" class="fld fld--code tr" inputmode="numeric" pattern="[0-9]" maxlength="1" placeholder=" " autocomplete="@(i == 0 ? "one-time-code" : "off")" required>
-                        }
+                    <label class="cx-interrupteur">
+                        <input type="checkbox" role="switch" name="SeSouvenir" value="true" class="sr-only" checked="@Model.SeSouvenir">
+                        <span class="sw-piste" aria-hidden="true"></span>
+                        Se souvenir de moi
+                    </label>
+                    <input type="hidden" name="SeSouvenir" value="false">
+
+                    @if (Model.Erreur is not null)
+                    {
+                        <p role="alert" class="alerte-err">@Model.Erreur</p>
+                    }
+
+                    <sb-bouton variante="Principal" type="submit" large>Continuer</sb-bouton>
+                </form>
+
+                <p class="cx-separateur">ou</p>
+                <sb-bouton variante="Secondaire" href="#aide" large>Mot de passe oublié ?</sb-bouton>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Code" asp-route-retour="@Model.Retour" class="cx-form" novalidate>
+                    <ol class="cx-etapes" aria-label="Étape 2 sur 2">
+                        <li>Identifiants</li>
+                        <li aria-current="step">Code</li>
+                    </ol>
+
+                    <div class="cx-entete">
+                        <h1 class="sb-h1 cx-titre">Code de vérification</h1>
+                        <p class="cx-sous-titre">Saisissez le code à 6 chiffres affiché dans votre application d'authentification.</p>
                     </div>
-                </fieldset>
 
-                <label class="sw tr">
-                    Se souvenir de l'identifiant sur ce poste
-                    <input type="checkbox" role="switch" name="SeSouvenir" value="true" class="sr-only" checked="@Model.SeSouvenir">
-                    <span class="sw-piste" aria-hidden="true"></span>
-                </label>
-                <input type="hidden" name="SeSouvenir" value="false">
+                    <div class="cx-flottant cx-flottant--lecture">
+                        <span id="IdentifiantLu" class="cx-saisie cx-saisie--mono">@Model.LoginEnAttente</span>
+                        <span class="cx-libelle" aria-hidden="true">Identifiant employé</span>
+                        <button type="submit" class="cx-modifier" asp-page-handler="Annuler" asp-route-retour="@Model.Retour" aria-describedby="IdentifiantLu" formnovalidate>Modifier</button>
+                    </div>
 
-                @if (Model.Erreur is not null)
-                {
-                    <p role="alert" class="alerte-err">@Model.Erreur</p>
-                }
+                    <div class="cx-flottant">
+                        <input id="Code" name="Code" class="cx-saisie cx-saisie--code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000 000" autofocus required>
+                        <label for="Code">Code</label>
+                    </div>
 
-                <sb-bouton variante="Principal" type="submit" icone="fleche" large>Se connecter</sb-bouton>
+                    @if (Model.Erreur is not null)
+                    {
+                        <p role="alert" class="alerte-err">@Model.Erreur</p>
+                    }
 
-                <div id="aide" class="cx-aide">
-                    <sb-icone nom="info" />
-                    <p class="sb-aide">Identifiants perdus ou compte bloqué : contactez l'administrateur sécurité. Pour votre sécurité, le message d'erreur ne précise jamais lequel des champs est faux.</p>
-                </div>
-            </form>
-            <p class="sb-caption cx-pied">CHAQUE CONNEXION EST JOURNALISÉE · STARBANK // STAR LAB</p>
-        </section>
-    </div>
+                    <sb-bouton variante="Principal" type="submit" large>Continuer</sb-bouton>
+                </form>
+
+                <p class="cx-separateur">ou</p>
+                <sb-bouton variante="Secondaire" href="#aide" large>Code indisponible ?</sb-bouton>
+            }
+
+            <p id="aide" class="cx-aide sb-aide">Identifiants perdus, code indisponible ou compte bloqué : contactez l'administrateur sécurité. Pour votre sécurité, le message d'erreur ne précise jamais lequel des champs est faux.</p>
+        </div>
+    </main>
 </div>

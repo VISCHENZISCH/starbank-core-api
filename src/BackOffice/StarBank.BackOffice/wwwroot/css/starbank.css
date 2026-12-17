@@ -31,49 +31,50 @@
 
 /* ---------- 2. Variables ---------- */
 :root {
-  /* DESIGN.md §2 — dominante : la nuit */
-  --sb-bg: #0C0C0C;
-  --sb-surface: #171717;
-  --sb-surface-2: #1F1F1F;
-  --sb-hover: #242424;
-  --sb-line: rgba(255,255,255,.08);
-  --sb-ink: #F4F4F1;
-  --sb-ink-2: #A3A3A3;
-  --sb-ink-3: #8A8A8A;
-  /* accent : une action principale par zone */
-  --sb-accent: #FF6A1F;
-  --sb-accent-hover: #FF8443;
-  --sb-on-accent: #0C0C0C;
+  /* DESIGN.md §2 — palette du logo : blanc cassé, marine #0A2540, or #A8813A */
+  --sb-bg: #F7F5F0;
+  --sb-surface: #FFFFFF;
+  --sb-surface-2: #F1EEE7;
+  --sb-hover: #EAE6DC;
+  --sb-line: rgba(10,37,64,.10);
+  --sb-ink: #0A2540;
+  --sb-ink-2: #4A5B70;
+  --sb-ink-3: #5F6F82;
+  /* accent : bleu nuit du logo, une action principale par zone (texte blanc à 14:1) */
+  --sb-accent: #0A2540;
+  --sb-accent-hover: #17375C;
+  --sb-on-accent: #FFFFFF;
+  --sb-or-logo: #A8813A;
   /* teintes d'état */
-  --sb-ok: #D6E6C9;   --sb-ok-ink: #1A2410;
-  --sb-warn: #F3E2A0; --sb-warn-ink: #2B2307;
-  --sb-err: #FF8A8A;  --sb-err-bg: rgba(255,107,107,.14);
+  --sb-ok: #E3F0DA;   --sb-ok-ink: #1F4410;
+  --sb-warn: #FBEFC5; --sb-warn-ink: #5A4300;
+  --sb-err: #B42318;  --sb-err-bg: rgba(180,35,24,.08);
 
   /* Valeurs présentes dans les maquettes sans variable dans DESIGN.md §2 */
-  --sb-ok-text: #B9DDA2;          /* montants crédités, tendance positive */
-  --sb-ok-hover: #C6DCB5;
+  --sb-ok-text: #2E6B1A;          /* montants crédités, tendance positive */
+  --sb-ok-hover: #D5E8C8;
   --sb-ok-dot: #3E7A1E;           /* point « Réseau interne » */
-  --sb-label: #CFCFCF;            /* libellés de champ */
-  --sb-bar: #2A2A2A;              /* barres inactives, interrupteur éteint */
-  --sb-sk-hi: #2B2B2B;            /* reflet du squelette */
-  --sb-link-hover: #FFB08A;
-  --sb-err-hover: #FFA3A3;        /* survol du bouton danger */
+  --sb-label: #2B3F55;            /* libellés de champ */
+  --sb-bar: #DCD7CC;              /* barres inactives, interrupteur éteint */
+  --sb-sk-hi: #F4F1EA;            /* reflet du squelette */
+  --sb-link-hover: #0A2540;
+  --sb-err-hover: #9A1C13;        /* survol du bouton danger */
   --sb-white: #FFFFFF;            /* curseur de l'interrupteur */
-  --sb-line-soft: rgba(255,255,255,.06);
-  --sb-border: rgba(255,255,255,.12);     /* bouton secondaire, filtre inactif */
-  --sb-border-ib: rgba(255,255,255,.1);   /* bouton-icône */
-  --sb-border-ra: rgba(255,255,255,.14);  /* flèche de ligne */
-  --sb-border-hover: rgba(255,255,255,.3);
-  --sb-border-fp-hover: rgba(255,255,255,.32);
-  --sb-border-qc-hover: rgba(255,255,255,.34);
-  --sb-border-ib-hover: rgba(255,255,255,.26);
-  --sb-bo-hover: rgba(255,255,255,.06);
-  --sb-err-line: rgba(255,138,138,.3);
-  --sb-err-line-hover: rgba(255,138,138,.5);
-  --sb-err-bg-hover: rgba(255,107,107,.12);
-  --sb-err-icon-bg: rgba(255,107,107,.2);
-  --sb-veil: rgba(0,0,0,.66);
-  --sb-shadow-float: 0 24px 64px rgba(0,0,0,.6);
+  --sb-line-soft: rgba(10,37,64,.06);
+  --sb-border: rgba(10,37,64,.16);       /* bouton secondaire, filtre inactif */
+  --sb-border-ib: rgba(10,37,64,.12);    /* bouton-icône */
+  --sb-border-ra: rgba(10,37,64,.16);    /* flèche de ligne */
+  --sb-border-hover: rgba(10,37,64,.36);
+  --sb-border-fp-hover: rgba(10,37,64,.36);
+  --sb-border-qc-hover: rgba(10,37,64,.38);
+  --sb-border-ib-hover: rgba(10,37,64,.3);
+  --sb-bo-hover: rgba(10,37,64,.04);
+  --sb-err-line: rgba(180,35,24,.3);
+  --sb-err-line-hover: rgba(180,35,24,.5);
+  --sb-err-bg-hover: rgba(180,35,24,.12);
+  --sb-err-icon-bg: rgba(180,35,24,.14);
+  --sb-veil: rgba(10,37,64,.45);
+  --sb-shadow-float: 0 24px 64px rgba(10,37,64,.18);
 
   /* §3 — rythme de 8 px */
   --sb-s1: 8px; --sb-s2: 16px; --sb-s3: 24px; --sb-s4: 32px; --sb-s6: 48px; --sb-s8: 64px;
@@ -140,6 +141,7 @@ svg { flex: none; }
 .sb-side { width: 264px; flex: none; align-self: stretch; background: var(--sb-surface); border-radius: var(--sb-r-card); padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; }
 .sb-marque { display: flex; align-items: center; gap: 8px; padding: 0 8px; }
 .sb-marque-etoile { color: var(--sb-accent); }
+.sb-logo { display: block; height: 32px; width: auto; }
 .sb-marque-nom { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
 .sb-marque-tag { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: 2px; color: var(--sb-ink-3); }
 
@@ -327,7 +329,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .sb-kpi-sous--vide { color: var(--sb-ink-3); }
 
 /* Bande héros (connexion) : une carte, trois cellules séparées */
-.sb-heros { flex-grow: 1; background: var(--sb-surface); border-radius: var(--sb-r-card); padding: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: end; }
+.sb-heros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: end; }
 .sb-heros-cel { display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; min-width: 0; }
 .sb-heros-cel + .sb-heros-cel { padding-left: 24px; border-left: 1px solid var(--sb-line); }
 
@@ -525,17 +527,59 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .toast form { margin: 0; }
 
 /* ---------- 19. Connexion (Main.dc.html) ---------- */
-.cx-shell { min-height: 100vh; padding: 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch; }
-.cx-gauche { flex: 999 1 640px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
-.cx-barre { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: var(--sb-surface); border-radius: var(--sb-r-pill); padding: 8px 8px 8px 24px; }
-.cx-intro { background: var(--sb-surface); border-radius: var(--sb-r-card); padding: 48px; display: flex; flex-direction: column; gap: 16px; }
-.cx-intro-texte { font-size: 16px; line-height: 1.5; max-width: 520px; color: var(--sb-ink-2); }
-.cx-droite { flex: 1 1 440px; min-width: 0; background: var(--sb-surface); border-radius: var(--sb-r-card); padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
-.cx-poste { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.cx-form { width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
-.cx-aide { background: var(--sb-surface-2); border-radius: var(--sb-r-block); padding: 16px; display: flex; gap: 16px; align-items: flex-start; color: var(--sb-accent-hover); }
-.cx-pied { text-align: center; }
-.cx-lien { font-size: 14px; font-weight: 500; }
+.cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center; background: var(--sb-bg); }
+.cx-cote { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 24px; }
+.cx-logo { display: block; align-self: center; height: 70px; width: auto; margin-bottom: 8px; }
+.cx-form { display: flex; flex-direction: column; gap: 24px; }
+.cx-entete { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.cx-titre { font-size: 32px; letter-spacing: -1px; }
+.cx-sous-titre { font-size: 16px; line-height: 1.5; color: var(--sb-ink-2); }
+
+/* Champ à libellé flottant : le libellé est dans le champ, puis monte sur la bordure au focus ou une fois rempli. */
+.cx-flottant { position: relative; height: 52px; padding: 0 8px 0 20px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--sb-border); border-radius: var(--sb-r-pill); }
+.cx-flottant:hover { border-color: var(--sb-border-hover); }
+.cx-flottant:focus-within { border-color: var(--sb-accent); }
+.cx-flottant:has([aria-invalid="true"]), .cx-flottant:has(.input-validation-error) { border-color: var(--sb-err); }
+.cx-flottant label, .cx-libelle { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding: 0 6px; background: var(--sb-bg); color: var(--sb-ink-3); font-size: 16px; line-height: 1; pointer-events: none; transition: top .15s ease, font-size .15s ease, color .15s ease; }
+.cx-flottant:focus-within label, .cx-saisie:not(:placeholder-shown) + label, .cx-flottant--lecture .cx-libelle { top: 0; font-size: 13px; color: var(--sb-ink-2); }
+.cx-flottant:focus-within label { color: var(--sb-accent-hover); }
+.cx-flottant--lecture:hover { border-color: var(--sb-border); }
+.cx-saisie { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--sb-ink); font-size: 16px; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-saisie::placeholder { color: transparent; }
+.cx-saisie:focus::placeholder { color: var(--sb-ink-3); }
+.cx-saisie:-webkit-autofill { -webkit-text-fill-color: var(--sb-ink); -webkit-box-shadow: 0 0 0 100px var(--sb-bg) inset; caret-color: var(--sb-ink); }
+.cx-saisie--mono { font-family: var(--sb-mono); font-weight: 500; font-size: 15px; }
+.cx-saisie--code { font-family: var(--sb-mono); font-weight: 500; font-size: 20px; letter-spacing: 6px; }
+.cx-modifier { flex: none; height: 40px; padding: 0 16px; border: 0; border-radius: var(--sb-r-pill); background: transparent; color: var(--sb-accent-hover); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.cx-modifier:hover { background: var(--sb-hover); color: var(--sb-link-hover); }
+.cx-modifier:focus-visible, .cx-oeil:focus-visible { outline: 2px solid var(--sb-accent); outline-offset: 2px; }
+
+/* Œil : barré quand le mot de passe est masqué, ouvert quand il est lisible. */
+.cx-oeil { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--sb-r-pill); background: transparent; color: var(--sb-label); display: grid; place-items: center; cursor: pointer; }
+.cx-oeil:hover { background: var(--sb-hover); color: var(--sb-ink); }
+.cx-oeil span { display: grid; }
+.cx-oeil .cx-oeil-ouvert, .cx-oeil[aria-pressed="true"] .cx-oeil-barre { display: none; }
+.cx-oeil[aria-pressed="true"] .cx-oeil-ouvert { display: grid; }
+
+/* Interrupteur « Se souvenir de moi » : la pastille glisse à droite quand il est activé. */
+.cx-interrupteur { align-self: flex-start; display: inline-flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 500; color: var(--sb-label); cursor: pointer; }
+.cx-interrupteur .sw-piste { width: 40px; height: 24px; padding: 4px; transition: background .15s ease; }
+.cx-interrupteur .sw-piste::after { width: 16px; height: 16px; transition: transform .15s ease; }
+.cx-interrupteur:has(:checked) .sw-piste { background: var(--sb-accent); justify-content: flex-start; }
+.cx-interrupteur:has(:checked) .sw-piste::after { transform: translateX(16px); }
+.cx-interrupteur:has(:focus-visible) .sw-piste { outline: 2px solid var(--sb-accent); outline-offset: 2px; }
+
+.cx-cote .bp, .cx-cote .bo { width: 100%; height: 48px; justify-content: center; font-size: 16px; }
+/* Étapes en ligne : « 1. Identifiants   2. Code », l'étape en cours en gras. */
+.cx-etapes { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 24px; counter-reset: etape; font-size: 16px; font-weight: 500; color: var(--sb-ink-3); }
+.cx-etapes li { counter-increment: etape; white-space: nowrap; }
+.cx-etapes li::before { content: counter(etape) ". "; }
+.cx-etapes li[aria-current="step"] { color: var(--sb-ink); font-weight: 800; }
+.cx-separateur { display: flex; align-items: center; gap: 16px; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--sb-ink-3); }
+.cx-separateur::before, .cx-separateur::after { content: ""; flex: 1; height: 1px; background: var(--sb-line); }
+/* Aide affichée au clic sur « Mot de passe oublié ? » ou « Code indisponible ? » (ancre #aide, sans JavaScript). */
+.cx-aide { display: none; padding: 16px; border-radius: var(--sb-r-block); background: var(--sb-surface); }
+.cx-aide:target { display: block; }
 
 /* ---------- 20. Passage en mobile (Tableau-de-bord-mobile, conteneur ≤ 760 px) ---------- */
 @container sb (max-width: 760px) {
@@ -550,8 +594,9 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   .sb-h1 { font-size: 40px; }
   .sb-userTxt { display: none; }
   .sb-top-actions { flex-wrap: wrap; }
-  .cx-shell { flex-direction: column; padding: 16px; gap: 16px; }
-  .sb-heros { grid-template-columns: minmax(0, 1fr); padding: 24px; }
+  .sb-heros { grid-template-columns: minmax(0, 1fr); }
   .sb-heros-cel + .sb-heros-cel { padding-left: 0; border-left: 0; }
-  .cx-intro, .cx-droite { padding: 24px; }
+  .cx-page { padding: 16px; align-items: flex-start; }
+  .cx-titre { font-size: 28px; letter-spacing: -.8px; }
+  .cx-logo { height: 56px; }
 }

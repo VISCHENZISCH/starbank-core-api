@@ -25,25 +25,28 @@ Déclarées en variables CSS dans le `<helmet>` de chaque écran, utilisées en 
 
 ```css
 :root{
-  /* Dominante : la nuit (échelle de neutres) */
-  --sb-bg:#0C0C0C;        /* fond de page */
-  --sb-surface:#171717;   /* cartes, barre latérale */
-  --sb-surface-2:#1F1F1F; /* champs, blocs posés sur une carte */
-  --sb-hover:#242424;     /* survol, élément actif du menu */
-  --sb-line:rgba(255,255,255,.08); /* séparateurs */
-  --sb-ink:#F4F4F1;       /* texte principal */
-  --sb-ink-2:#A3A3A3;     /* texte secondaire */
-  --sb-ink-3:#8A8A8A;     /* libellés, métadonnées */
-  /* Accent : l'orange, UNE action principale par zone */
-  --sb-accent:#FF6A1F;
-  --sb-accent-hover:#FF8443;
-  --sb-on-accent:#0C0C0C;
+  /* Dominante : la palette du logo (blanc cassé, marine #0A2540, or #A8813A) */
+  --sb-bg:#F7F5F0;        /* fond de page, blanc cassé */
+  --sb-surface:#FFFFFF;   /* cartes, barre latérale */
+  --sb-surface-2:#F1EEE7; /* champs, blocs posés sur une carte */
+  --sb-hover:#EAE6DC;     /* survol, élément actif du menu */
+  --sb-line:rgba(10,37,64,.10); /* séparateurs */
+  --sb-ink:#0A2540;       /* texte principal, marine du logo */
+  --sb-ink-2:#4A5B70;     /* texte secondaire */
+  --sb-ink-3:#5F6F82;     /* libellés, métadonnées */
+  /* Accent : le bleu nuit du logo, UNE action principale par zone (texte blanc à 14:1). */
+  --sb-accent:#0A2540;
+  --sb-accent-hover:#17375C;
+  --sb-on-accent:#FFFFFF;
+  --sb-or-logo:#A8813A;   /* or du logo : logo et décors seulement, jamais au texte (3,3:1 sur le fond) */
   /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
-  --sb-ok:#D6E6C9;   --sb-ok-ink:#1A2410;    /* validé, actif */
-  --sb-warn:#F3E2A0; --sb-warn-ink:#2B2307;  /* en attente, à traiter */
-  --sb-err:#FF8A8A;  --sb-err-bg:rgba(255,107,107,.14); /* rejeté, gelé, erreur */
+  --sb-ok:#E3F0DA;   --sb-ok-ink:#1F4410;   /* validé, actif */
+  --sb-warn:#FBEFC5; --sb-warn-ink:#5A4300; /* en attente, à traiter */
+  --sb-err:#B42318;  --sb-err-bg:rgba(180,35,24,.08); /* rejeté, gelé, erreur */
 }
 ```
+
+Le logo officiel est `wwwroot/img/logo-starbank.svg` (étoile et texte marine, anneau or). Il s'utilise tel quel sur le fond clair.
 
 - **Une seule** action en accent par zone visible.
 - Les teintes d'état ne servent qu'aux statuts, aux alertes et aux résultats. Jamais comme fond décoratif.

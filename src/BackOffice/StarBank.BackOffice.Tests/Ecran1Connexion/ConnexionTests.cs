@@ -10,15 +10,17 @@ namespace StarBank.BackOffice.Tests.Ecran1Connexion;
 public class ConnexionValidationTests
 {
     [Theory]
-    [InlineData(new[] { "4", "7", "0", "2", "1", "3" }, "470213")]
-    [InlineData(new[] { " 4", "7", "0", "2", "1", "3 " }, "470213")]
-    [InlineData(new[] { "4", "7", "0", "2", "1" }, null)]
-    [InlineData(new[] { "4", "7", "0", "2", "1", "" }, null)]
-    [InlineData(new[] { "4", "7", "0", "2", "1", "x" }, null)]
-    [InlineData(new[] { "4", "7", "0", "2", "1", "٣" }, null)] // chiffre arabe-indien : refusé
-    [InlineData(new[] { "47", "0", "2", "1", "3", "" }, null)]
-    public void Le_code_doit_compter_exactement_six_chiffres(string[] cases, string? attendu) =>
-        Assert.Equal(attendu, ConnexionModel.CodeSaisi(cases));
+    [InlineData("470213", "470213")]
+    [InlineData("470 213", "470213")]
+    [InlineData(" 470213 ", "470213")]
+    [InlineData("47021", null)]
+    [InlineData("4702134", null)]
+    [InlineData("47021x", null)]
+    [InlineData("47021٣", null)] // chiffre arabe-indien : refusé
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void Le_code_doit_compter_exactement_six_chiffres(string? saisie, string? attendu) =>
+        Assert.Equal(attendu, ConnexionModel.CodeSaisi(saisie));
 
     [Theory]
     [InlineData("10.10.30.22", true)]
@@ -58,42 +60,87 @@ public class NomPosteIpv6Tests
 
 public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
 {
-    private static (string, string)[] Saisie(string login, string mdp, string code, bool seSouvenir = true) =>
-    [
-        ("Identifiant", login), ("MotDePasse", mdp),
-        .. code.Select(c => ("Chiffres", c.ToString())),
-        ("SeSouvenir", seSouvenir ? "true" : "false"), ("SeSouvenir", "false"),
-    ];
+    private const string Page = "/Connexion";
 
-    private async Task<HttpResponseMessage> SeConnecterAsync(HttpClient client, string login, string mdp, string code, string url = "/Connexion", bool seSouvenir = true)
+    private static string AvecHandler(string url, string handler) =>
+        url + (url.Contains('?') ? "&" : "?") + "handler=" + handler;
+
+    private static string Html(string brut) => WebUtility.HtmlDecode(brut);
+
+    private static string Cookies(HttpResponseMessage r) =>
+        string.Join("\n", r.Headers.TryGetValues("Set-Cookie", out var c) ? c : []);
+
+    /// <summary>Étape 1 : identifiant et mot de passe.</summary>
+    private static async Task<HttpResponseMessage> MotDePasseAsync(HttpClient client, string login, string mdp, string url = Page, bool seSouvenir = true)
     {
         var jeton = await Formulaires.JetonAsync(client, url);
-        return await client.PostAsync(url, Formulaires.Champs(jeton, Saisie(login, mdp, code, seSouvenir)));
+        return await client.PostAsync(url, Formulaires.Champs(jeton,
+            ("Identifiant", login), ("MotDePasse", mdp),
+            ("SeSouvenir", seSouvenir ? "true" : "false"), ("SeSouvenir", "false")));
+    }
+
+    /// <summary>Étape 2 : le code, case par case.</summary>
+    private static async Task<HttpResponseMessage> CodeAsync(HttpClient client, string code, string url = Page)
+    {
+        var jeton = await Formulaires.JetonAsync(client, url);
+        return await client.PostAsync(AvecHandler(url, "Code"),
+            Formulaires.Champs(jeton, ("Code", code)));
+    }
+
+    private static async Task<HttpResponseMessage> SeConnecterAsync(HttpClient client, string login, string code, string url = Page, bool seSouvenir = true)
+    {
+        var etape1 = await MotDePasseAsync(client, login, UsineBackOffice.MotDePasseDemo, url, seSouvenir);
+        Assert.Equal(HttpStatusCode.Redirect, etape1.StatusCode);
+        return await CodeAsync(client, code, url);
     }
 
     [Fact]
-    public async Task La_page_reprend_les_textes_de_la_maquette()
+    public async Task L_etape_1_demande_seulement_l_identifiant_et_le_mot_de_passe()
     {
-        var reponse = await usine.Client().GetAsync("/Connexion");
+        var reponse = await usine.Client().GetAsync(Page);
         Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
-        var html = WebUtility.HtmlDecode(await reponse.Content.ReadAsStringAsync());
+        var html = Html(await reponse.Content.ReadAsStringAsync());
         foreach (var texte in new[]
                  {
-                     "Se connecter", "Identifiant employé", "Mot de passe oublié ?", "Code de l'application d'authentification",
-                     "Se souvenir de l'identifiant sur ce poste", "cinq métiers.", "CHAQUE CONNEXION EST JOURNALISÉE",
-                     "de session au plus, puis reconnexion", "ex. conseiller.02"
+                     "Se connecter", "Accès réservé au personnel de l'entreprise.", "Identifiant employé", "Mot de passe oublié ?",
+                     "Se souvenir de moi", "ex. conseiller.02", "Continuer", "Mot de passe oublié ?"
                  })
             Assert.Contains(texte, html);
-        Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(html, "name=\"Chiffres\"").Count);
+        Assert.DoesNotContain("name=\"Code\"", html);
+        foreach (var retire in new[] { "cinq métiers.", "Intranet · réseau de l'agence", "CHAQUE CONNEXION EST JOURNALISÉE", "Réseau interne" })
+            Assert.DoesNotContain(retire, html);
         Assert.Contains("__RequestVerificationToken", html);
         Assert.DoesNotContain(" style=\"", html);
     }
 
     [Fact]
-    public async Task Une_connexion_reussie_ouvre_une_session_par_cookie_securise()
+    public async Task Un_mot_de_passe_juste_fait_passer_au_code_sans_ouvrir_de_session()
     {
         var client = usine.Client();
-        var reponse = await SeConnecterAsync(client, "conseiller.02", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo);
+        var etape1 = await MotDePasseAsync(client, "conseiller.02", UsineBackOffice.MotDePasseDemo);
+        Assert.Equal(HttpStatusCode.Redirect, etape1.StatusCode);
+        var cookies = Cookies(etape1);
+        Assert.DoesNotContain("__Host-starbank=", cookies);
+        var attente = Assert.Single(etape1.Headers.GetValues("Set-Cookie"), c => c.StartsWith(ConnexionsEnAttente.Cookie + "="));
+        Assert.Contains("httponly", attente, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", attente, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", attente, StringComparison.OrdinalIgnoreCase);
+
+        var html = Html(await (await client.GetAsync(Page)).Content.ReadAsStringAsync());
+        Assert.Contains("name=\"Code\"", html); // étape 2
+        Assert.Contains("Code de vérification", html);
+        Assert.Contains("conseiller.02", html);
+        Assert.Contains("name=\"Code\"", html);
+        Assert.Contains("Modifier", html);
+        Assert.DoesNotContain("name=\"MotDePasse\"", html);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/AVenir")).StatusCode); // toujours pas de session
+    }
+
+    [Fact]
+    public async Task Le_bon_code_ouvre_une_session_par_cookie_securise()
+    {
+        var client = usine.Client();
+        var reponse = await SeConnecterAsync(client, "conseiller.02", UsineBackOffice.CodeDemo);
 
         Assert.Equal(HttpStatusCode.Redirect, reponse.StatusCode);
         Assert.Equal("/", reponse.Headers.Location!.OriginalString);
@@ -106,46 +153,103 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         Assert.Contains("conseiller.02", identifiant);
         Assert.Contains("httponly", identifiant, StringComparison.OrdinalIgnoreCase);
 
-        // La session donne accès aux pages protégées, et le menu affiche l'employé.
         var accueil = await client.GetAsync("/AVenir");
         Assert.Equal(HttpStatusCode.OK, accueil.StatusCode);
-        var html = WebUtility.HtmlDecode(await accueil.Content.ReadAsStringAsync());
+        var html = Html(await accueil.Content.ReadAsStringAsync());
         Assert.Contains("A. Hounkpè", html);
         Assert.Contains("Expire dans 7 h 59", html);
     }
 
     [Theory]
-    [InlineData("conseiller.02", "mauvais-mot-de-passe", UsineBackOffice.CodeDemo)]
-    [InlineData("inconnu.99", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo)]
-    [InlineData("conseiller.02", UsineBackOffice.MotDePasseDemo, "000000")]
-    [InlineData("conseiller.02", UsineBackOffice.MotDePasseDemo, "12a456")]
-    [InlineData("", "", "")]
-    public async Task Tout_echec_donne_le_meme_message_generique(string login, string mdp, string code)
+    [InlineData("conseiller.02", "mauvais-mot-de-passe")]
+    [InlineData("inconnu.99", UsineBackOffice.MotDePasseDemo)]
+    [InlineData("", "")]
+    public async Task Un_identifiant_ou_un_mot_de_passe_faux_donne_le_meme_message(string login, string mdp)
     {
-        var reponse = await SeConnecterAsync(usine.Client(), login, mdp, code);
+        var reponse = await MotDePasseAsync(usine.Client(), login, mdp);
         Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
-        var html = WebUtility.HtmlDecode(await reponse.Content.ReadAsStringAsync());
+        var html = Html(await reponse.Content.ReadAsStringAsync());
         Assert.Contains(ConnexionModel.MessageRefus, html);
-        Assert.DoesNotContain("__Host-starbank=", string.Join(";", reponse.Headers.TryGetValues("Set-Cookie", out var c) ? c : []));
+        Assert.Contains("name=\"MotDePasse\"", html); // retour à l'étape 1
+        Assert.DoesNotContain("__Host-starbank=", Cookies(reponse));
+        Assert.DoesNotContain(ConnexionsEnAttente.Cookie + "=", Cookies(reponse));
         Assert.DoesNotContain(UsineBackOffice.MotDePasseDemo, html); // jamais réaffiché
+    }
+
+    [Theory]
+    [InlineData("000000")]
+    [InlineData("12a456")]
+    [InlineData("47021")]
+    public async Task Un_code_faux_reste_a_l_etape_2_sans_session(string code)
+    {
+        var client = usine.Client();
+        var reponse = await SeConnecterAsync(client, "conseiller.02", code);
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        var html = Html(await reponse.Content.ReadAsStringAsync());
+        Assert.Contains(ConnexionModel.MessageCodeRefuse, html);
+        Assert.Contains("name=\"Code\"", html); // étape 2
+        Assert.DoesNotContain("__Host-starbank=", Cookies(reponse));
+
+        // Le bon code passe encore ensuite.
+        Assert.Equal(HttpStatusCode.Redirect, (await CodeAsync(client, UsineBackOffice.CodeDemo)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Apres_cinq_codes_faux_il_faut_repasser_par_le_mot_de_passe()
+    {
+        var client = usine.Client();
+        await MotDePasseAsync(client, "conseiller.02", UsineBackOffice.MotDePasseDemo);
+        HttpResponseMessage reponse = null!;
+        for (var i = 0; i < ConnexionsEnAttente.EssaisMax; i++)
+            reponse = await CodeAsync(client, "000000");
+        var html = Html(await reponse.Content.ReadAsStringAsync());
+        Assert.Contains(ConnexionModel.MessageTropDEssais, html);
+        Assert.Contains("name=\"MotDePasse\"", html); // retour à l'étape 1
+
+        var apres = await CodeAsync(client, UsineBackOffice.CodeDemo);
+        Assert.Contains(ConnexionModel.MessageExpire, Html(await apres.Content.ReadAsStringAsync()));
+        Assert.DoesNotContain("__Host-starbank=", Cookies(apres));
+    }
+
+    [Fact]
+    public async Task Le_code_sans_mot_de_passe_prealable_est_refuse()
+    {
+        var reponse = await CodeAsync(usine.Client(), UsineBackOffice.CodeDemo);
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        Assert.Contains(ConnexionModel.MessageExpire, Html(await reponse.Content.ReadAsStringAsync()));
+        Assert.DoesNotContain("__Host-starbank=", Cookies(reponse));
+    }
+
+    [Fact]
+    public async Task Changer_revient_a_l_etape_1()
+    {
+        var client = usine.Client();
+        await MotDePasseAsync(client, "conseiller.02", UsineBackOffice.MotDePasseDemo);
+        var jeton = await Formulaires.JetonAsync(client, Page);
+        var retour = await client.PostAsync(AvecHandler(Page, "Annuler"), Formulaires.Champs(jeton));
+        Assert.Equal(HttpStatusCode.Redirect, retour.StatusCode);
+        var html = Html(await (await client.GetAsync(Page)).Content.ReadAsStringAsync());
+        Assert.Contains("name=\"MotDePasse\"", html); // retour à l'étape 1
+        Assert.Contains(ConnexionModel.MessageExpire, Html(await (await CodeAsync(client, UsineBackOffice.CodeDemo)).Content.ReadAsStringAsync()));
     }
 
     [Fact]
     public async Task Un_mot_de_passe_provisoire_ne_donne_pas_de_session()
     {
-        var reponse = await SeConnecterAsync(usine.Client(), "conseiller.09", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo);
-        var html = WebUtility.HtmlDecode(await reponse.Content.ReadAsStringAsync());
+        var reponse = await SeConnecterAsync(usine.Client(), "conseiller.09", UsineBackOffice.CodeDemo);
+        var html = Html(await reponse.Content.ReadAsStringAsync());
         Assert.Contains("mot de passe est provisoire", html);
+        Assert.DoesNotContain("__Host-starbank=", Cookies(reponse));
     }
 
     [Fact]
     public async Task Le_retour_ne_redirige_jamais_hors_du_back_office()
     {
-        var reponse = await SeConnecterAsync(usine.Client(), "compta.01", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo,
+        var reponse = await SeConnecterAsync(usine.Client(), "compta.01", UsineBackOffice.CodeDemo,
             "/Connexion?retour=https%3A%2F%2Fexemple.test%2F");
         Assert.Equal("/", reponse.Headers.Location!.OriginalString);
 
-        var interne = await SeConnecterAsync(usine.Client(), "compta.01", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo,
+        var interne = await SeConnecterAsync(usine.Client(), "compta.01", UsineBackOffice.CodeDemo,
             "/Connexion?retour=%2FAVenir%3Fecran%3DHistorique");
         Assert.Equal("/AVenir?ecran=Historique", interne.Headers.Location!.OriginalString);
     }
@@ -153,16 +257,20 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
     [Fact]
     public async Task Sans_se_souvenir_le_cookie_d_identifiant_est_efface()
     {
-        var reponse = await SeConnecterAsync(usine.Client(), "conseiller.02", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo, seSouvenir: false);
+        var reponse = await SeConnecterAsync(usine.Client(), "conseiller.02", UsineBackOffice.CodeDemo, seSouvenir: false);
         var cookie = Assert.Single(reponse.Headers.GetValues("Set-Cookie"), c => c.StartsWith(ConnexionModel.CookieIdentifiant + "="));
         Assert.Contains("expires=Thu, 01 Jan 1970", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public async Task Le_formulaire_exige_le_jeton_antiforgery()
+    [Theory]
+    [InlineData("")]
+    [InlineData("?handler=Code")]
+    public async Task Les_deux_etapes_exigent_le_jeton_antiforgery(string handler)
     {
-        var reponse = await usine.Client().PostAsync("/Connexion", new FormUrlEncodedContent(
-            Saisie("conseiller.02", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo).Select(c => new KeyValuePair<string, string>(c.Item1, c.Item2))));
+        var reponse = await usine.Client().PostAsync(Page + handler, new FormUrlEncodedContent(
+        [
+            new("Identifiant", "conseiller.02"), new("MotDePasse", UsineBackOffice.MotDePasseDemo), new("Code", "470213")
+        ]));
         Assert.Equal(HttpStatusCode.BadRequest, reponse.StatusCode);
     }
 
@@ -170,7 +278,7 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
     public async Task La_deconnexion_ferme_la_session()
     {
         var client = usine.Client();
-        await SeConnecterAsync(client, "conseiller.02", UsineBackOffice.MotDePasseDemo, UsineBackOffice.CodeDemo);
+        await SeConnecterAsync(client, "conseiller.02", UsineBackOffice.CodeDemo);
         var jeton = await Formulaires.JetonAsync(client, "/AVenir");
         var sortie = await client.PostAsync("/Deconnexion", Formulaires.Champs(jeton));
         Assert.Equal("/Connexion", sortie.Headers.Location!.OriginalString);
@@ -187,12 +295,11 @@ public class ConnexionHorsReseauTests
         usine.Configuration["BackOffice:Postes:ExigerReseauInterne"] = "true";
         var client = usine.Client();
         var jeton = await Formulaires.JetonAsync(client, "/Connexion");
-        var html = await (await client.PostAsync("/Connexion", Formulaires.Champs(jeton,
-            ("Identifiant", "conseiller.02"), ("MotDePasse", UsineBackOffice.MotDePasseDemo),
-            ("Chiffres", "4"), ("Chiffres", "7"), ("Chiffres", "0"), ("Chiffres", "2"), ("Chiffres", "1"), ("Chiffres", "3")))).Content.ReadAsStringAsync();
-        html = WebUtility.HtmlDecode(html);
-        Assert.Contains("Hors réseau interne", html);
+        var reponse = await client.PostAsync("/Connexion", Formulaires.Champs(jeton,
+            ("Identifiant", "conseiller.02"), ("MotDePasse", UsineBackOffice.MotDePasseDemo)));
+        var html = WebUtility.HtmlDecode(await reponse.Content.ReadAsStringAsync());
         Assert.Contains("accès réservé au réseau interne", html);
+        Assert.False(reponse.Headers.TryGetValues("Set-Cookie", out var c) && c.Any(v => v.StartsWith(ConnexionsEnAttente.Cookie + "=")));
     }
 }
 

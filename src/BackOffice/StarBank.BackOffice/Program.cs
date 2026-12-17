@@ -35,6 +35,8 @@ builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOpt
 builder.Services.AjouterClientApi<IAuthApi, HttpAuthApi, FakeAuthApi>(builder.Configuration, "Auth");
 builder.Services.AjouterClientFacticeSeulement<ISecondFacteurApi, FakeSecondFacteurApi>(builder.Configuration, "SecondFacteur");
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<ConnexionsEnAttente>();
 
 // ---------- Authentification par cookie, autorisation par rôle ----------
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
