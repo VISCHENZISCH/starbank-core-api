@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Modules;
 using StarBank.BackOffice.Commun.Securite;
+using StarBank.BackOffice.Conseil.ApiCore;
 
 namespace StarBank.BackOffice.Conseil;
 
@@ -32,5 +35,17 @@ public sealed class ModuleConseil : IModuleBackOffice
 
     public EntreeMenu? ActionPrincipale => new("Nouveau client", "/AVenir?ecran=Nouveau client", "plus");
 
-    public void EnregistrerServices(IServiceCollection services, IConfiguration configuration) { }
+    public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AjouterClientFacticeSeulement<IClientsApi, FakeClientsApi>(configuration, "Clients");
+    }
+
+    /// <summary>Pastille « Accès en ligne » : demandes en attente dans le portefeuille du conseiller.</summary>
+    public async Task<IReadOnlyDictionary<string, int>> CompteursAsync(IServiceProvider services, CancellationToken ct)
+    {
+        var user = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
+        if (user?.Identity?.IsAuthenticated != true) return new Dictionary<string, int>();
+        var n = await services.GetRequiredService<IClientsApi>().DemandesAccesEnAttenteAsync(user.EmployeId(), ct);
+        return new Dictionary<string, int> { [CleAccesEnLigne] = n };
+    }
 }

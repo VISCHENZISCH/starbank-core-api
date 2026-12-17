@@ -19,6 +19,9 @@ public sealed class DemoOptions
     /// <summary>État simulé par le tableau de bord factice : « donnees » (défaut), « vide » ou « erreur ».</summary>
     public string? EtatTableauDeBord { get; set; }
 
+    /// <summary>« erreur » : le portefeuille de clients factice simule une panne de l'API.</summary>
+    public string? EtatClients { get; set; }
+
     internal static bool Egal(string? attendu, string saisi) =>
         !string.IsNullOrEmpty(attendu) &&
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(attendu), Encoding.UTF8.GetBytes(saisi));

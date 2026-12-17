@@ -1,0 +1,71 @@
+@model VueMesClients
+@if (Model.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger vos clients" reference="@Model.ReferenceIncident" reessayer-href="@Model.Url">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else
+{
+    <div class="t-defil">
+        <table class="t">
+            <thead>
+                <tr>
+                    <th scope="col" class="col-25">Client</th>
+                    <th scope="col" class="col-12">N° client</th>
+                    <th scope="col" class="col-9">Comptes</th>
+                    <th scope="col" class="col-14 droite">Encours</th>
+                    <th scope="col" class="col-15">Accès en ligne</th>
+                    <th scope="col" class="col-18">Dernière opération</th>
+                    <th scope="col" class="col-7"><span class="sr-only">Ouvrir</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Lignes)
+                {
+                    <tr>
+                        <td title="@c.Nom"><span class="t-client"><span class="avatar">@c.Initiales</span><span><span class="ell fw-500">@c.Nom</span><span class="ell t-14 c-ink-3">@c.Type</span></span></span></td>
+                        <td><span class="mono-14 c-ink-2">@c.Numero</span></td>
+                        <td class="c-ink-2">@c.Comptes</td>
+                        <td class="montant">@c.Encours</td>
+                        <td><sb-pastille statut="@c.Pastille">@c.Acces</sb-pastille></td>
+                        <td class="c-ink-3 nowrap">@c.DerniereOperation</td>
+                        <td class="droite"><a href="@c.Href" class="ra tr" aria-label="Ouvrir la fiche de @c.Nom"><sb-icone nom="fleche" taille="16" /></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.Lignes.Count == 0)
+        {
+            <div class="vide mt-16">
+                <p class="vide-titre">Aucun client ne correspond</p>
+                <p class="vide-texte">Vérifiez le nom ou le numéro, ou retirez un filtre.</p>
+            </div>
+        }
+    </div>
+    <div class="pied-liste">
+        <p class="t-14 c-ink-2" role="status">@Model.Decompte</p>
+        @if (Model.Pagination is { NombrePages: > 1 } pagination)
+        {
+            <nav aria-label="Pagination" class="pagination">
+                @foreach (var n in pagination.Numeros())
+                {
+                    if (n is { } numero)
+                    {
+                        var url = pagination.Url(numero);
+                        if (numero == pagination.Page)
+                        {
+                            <a href="@url" hx-get="@url" aria-current="page" aria-label="Page @numero">@numero</a>
+                        }
+                        else
+                        {
+                            <a href="@url" hx-get="@url" class="tr" aria-label="Page @numero">@numero</a>
+                        }
+                    }
+                    else
+                    {
+                        <span aria-hidden="true">…</span>
+                    }
+                }
+            </nav>
+        }
+    </div>
+}

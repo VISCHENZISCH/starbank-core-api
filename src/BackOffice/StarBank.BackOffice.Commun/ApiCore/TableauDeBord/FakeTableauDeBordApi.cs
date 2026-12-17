@@ -10,8 +10,8 @@ namespace StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 /// </summary>
 public sealed class FakeTableauDeBordApi(IOptions<DemoOptions> demo, TimeProvider horloge) : ITableauDeBordApi
 {
-    public static readonly Guid ClientBello = Guid.Parse("3b0d6c1e-0000-4000-8000-000000000104");
-    public static readonly Guid ClientHouenou = Guid.Parse("3b0d6c1e-0000-4000-8000-000000000091");
+    public static readonly Guid ClientBello = Guid.Parse("3b0d6c1e-0000-4000-8000-000000000245");
+    public static readonly Guid ClientHouenou = Guid.Parse("3b0d6c1e-0000-4000-8000-000000000231");
 
     private static readonly TimeSpan HeureAgence = TimeSpan.FromHours(1);
 

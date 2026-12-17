@@ -1,10 +1,11 @@
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Caching.Memory;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
+using StarBank.BackOffice.Commun.Composants;
+using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Navigation;
 using StarBank.BackOffice.TableauDeBord;
@@ -59,26 +60,18 @@ public class IndexModel(
         }
         catch (ApiCoreException e)
         {
-            var reference = ReferenceIncident();
+            var reference = Format.ReferenceIncident();
             journal.LogError(e, "Tableau de bord indisponible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
             Vue = VueTableauDeBord.Erreur(e, reference, cache.TryGetValue(cle, out DateTimeOffset r) ? r : null,
                 horloge.GetUtcNow(), periode, echelle, proprietaire);
         }
 
-        // La réponse dépend de l'en-tête htmx : un cache ne doit jamais servir le fragment à la place de la page.
-        Response.Headers.Vary = "HX-Request";
-        if (EstFragmentHtmx(Request))
+        Htmx.VarierSelonHtmx(Response);
+        if (Htmx.AttendUnFragment(Request))
             return Partial(VuePartielle, Vue);
 
         Squelette = VueTableauDeBord.Chargement(periode, echelle, proprietaire);
         return Page();
     }
 
-    /// <summary>Requête htmx ordinaire ; une restauration d'historique veut la page entière.</summary>
-    public static bool EstFragmentHtmx(HttpRequest requete) =>
-        requete.Headers["HX-Request"] == "true" && requete.Headers["HX-History-Restore-Request"] != "true";
-
-    /// <summary>« INC-7F3A-21 » : référence courte, communiquée au support et écrite dans le journal.</summary>
-    public static string ReferenceIncident() =>
-        $"INC-{Convert.ToHexString(RandomNumberGenerator.GetBytes(2))}-{RandomNumberGenerator.GetInt32(10, 100)}";
 }

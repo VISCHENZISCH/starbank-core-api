@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Commun.Composants;
+using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Pages;
 using StarBank.BackOffice.TableauDeBord;
@@ -23,19 +24,19 @@ public class FormatTableauTests
     [Fact]
     public void Montants_en_millions_et_en_francs()
     {
-        Assert.Equal("412,8 M", FormatTableau.Millions(412_800_000m));
-        Assert.Equal("0,0 M", FormatTableau.Millions(0));
-        Assert.Equal($"3{Nbsp}480{Nbsp}000 F", FormatTableau.Francs(3_480_000m));
-        Assert.Equal("150 F", FormatTableau.Francs(150m));
+        Assert.Equal("412,8 M", Format.Millions(412_800_000m));
+        Assert.Equal("0,0 M", Format.Millions(0));
+        Assert.Equal($"3{Nbsp}480{Nbsp}000 F", Format.Francs(3_480_000m));
+        Assert.Equal("150 F", Format.Francs(150m));
     }
 
     [Fact]
     public void Date_a_l_heure_de_l_agence()
     {
         var utc = new DateTimeOffset(2026, 12, 15, 16, 49, 0, TimeSpan.Zero);
-        Assert.Equal("15 décembre 2026, 17:49", FormatTableau.DateHeure(utc));
-        Assert.Equal("aujourd'hui, 17:49", FormatTableau.Quand(utc, utc.AddHours(2)));
-        Assert.Equal("15 décembre 2026, 17:49", FormatTableau.Quand(utc, utc.AddDays(1)));
+        Assert.Equal("15 décembre 2026, 17:49", Format.DateHeure(utc));
+        Assert.Equal("aujourd'hui, 17:49", Format.Quand(utc, utc.AddHours(2)));
+        Assert.Equal("15 décembre 2026, 17:49", Format.Quand(utc, utc.AddDays(1)));
     }
 
     [Theory]
@@ -160,8 +161,8 @@ public class FormatTableauTests
     [Fact]
     public void Reference_d_incident_courte()
     {
-        Assert.Matches(new Regex("^INC-[0-9A-F]{4}-[0-9]{2}$"), IndexModel.ReferenceIncident());
-        Assert.NotEqual(IndexModel.ReferenceIncident(), IndexModel.ReferenceIncident());
+        Assert.Matches(new Regex("^INC-[0-9A-F]{4}-[0-9]{2}$"), Format.ReferenceIncident());
+        Assert.NotEqual(Format.ReferenceIncident(), Format.ReferenceIncident());
     }
 }
 

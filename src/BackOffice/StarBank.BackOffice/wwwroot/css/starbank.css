@@ -292,7 +292,15 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .fp { height: 40px; padding: 0 16px; border-radius: var(--sb-r-pill); border: 1px solid var(--sb-border); background: transparent; color: var(--sb-ink-2); font-size: 14px; font-weight: 500; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 .fp:hover { border-color: var(--sb-border-fp-hover); color: var(--sb-ink); }
 .fp[aria-pressed="true"], .fp[aria-current="true"] { background: var(--sb-ink); border-color: var(--sb-ink); color: var(--sb-bg); font-weight: 600; }
-.filtres { display: flex; gap: 8px; flex-wrap: wrap; }
+.filtres { display: flex; gap: 8px; flex-wrap: wrap; border: 0; margin: 0; padding: 0; min-width: 0; }
+/* Filtre en bouton radio natif (Mes clients) : la pastille choisie est pleine */
+.fp { position: relative; }
+.fp input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.fp:has(:checked) { background: var(--sb-ink); border-color: var(--sb-ink); color: var(--sb-bg); font-weight: 600; }
+.fp:has(:focus-visible) { outline: 2px solid var(--sb-accent); outline-offset: 3px; }
+/* Résultats estompés pendant une requête htmx */
+.resultats { display: flex; flex-direction: column; gap: 16px; transition: opacity .15s ease; }
+.resultats.htmx-request { opacity: .55; }
 
 .seg { display: flex; gap: 4px; background: var(--sb-surface); border-radius: var(--sb-r-pill); padding: 4px; flex-wrap: wrap; }
 .seg--nuit { background: var(--sb-bg); }
@@ -334,7 +342,8 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .sb-heros-cel + .sb-heros-cel { padding-left: 24px; border-left: 1px solid var(--sb-line); }
 
 /* ---------- 11. Tableau de données .t (§6) ---------- */
-.t-defil { overflow-x: auto; }
+/* position: relative : les libellés .sr-only des en-têtes restent dans la zone qui défile */
+.t-defil { overflow-x: auto; position: relative; }
 .t { width: 100%; table-layout: fixed; min-width: 880px; border-collapse: separate; border-spacing: 0; overflow: clip; }
 .t th { height: 48px; padding: 0 16px; font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--sb-ink-3); text-align: left; border-bottom: 1px solid var(--sb-line); }
 .t td { height: 56px; padding: 0 16px; font-size: 16px; border-bottom: 1px solid var(--sb-line-soft); transition: background-color .15s ease; }
@@ -343,13 +352,14 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .t .droite { text-align: right; }
 .t .montant { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .t .montant--credit { color: var(--sb-ok-text); }
+.t .nowrap { white-space: nowrap; }
 .t .heure { text-align: right; color: var(--sb-ink-3); font-variant-numeric: tabular-nums; }
 .t-client { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .t-client > span:last-child { min-width: 0; }
 .t-actions { display: inline-flex; gap: 8px; }
 .col-6 { width: 6%; } .col-7 { width: 7%; } .col-9 { width: 9%; } .col-12 { width: 12%; }
 .col-13 { width: 13%; } .col-14 { width: 14%; } .col-15 { width: 15%; } .col-22 { width: 22%; }
-.col-24 { width: 24%; } .col-27 { width: 27%; } .col-28 { width: 28%; } .col-29 { width: 29%; }
+.col-18 { width: 18%; } .col-24 { width: 24%; } .col-25 { width: 25%; } .col-27 { width: 27%; } .col-28 { width: 28%; } .col-29 { width: 29%; }
 
 /* Pagination */
 .pied-liste { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }

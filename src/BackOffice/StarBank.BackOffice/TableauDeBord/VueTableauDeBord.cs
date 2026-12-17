@@ -2,6 +2,8 @@ using System.Globalization;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Commun.Composants;
+using StarBank.BackOffice.Commun.Formatage;
+using static StarBank.BackOffice.Commun.Formatage.Format;
 using StarBank.BackOffice.Commun.Securite;
 
 namespace StarBank.BackOffice.TableauDeBord;
@@ -75,12 +77,12 @@ public sealed class VueTableauDeBord
             Etat = EtatTableau.Donnees,
             Prefixe = "tdb",
             Proprietaire = proprietaire,
-            Horodatage = $"Votre portefeuille au {FormatTableau.DateHeure(d.AuDate)}",
+            Horodatage = $"Votre portefeuille au {Format.DateHeure(d.AuDate)}",
             Periode = periode,
             Echelle = echelle,
             Kpis = FormatTableau.Kpis(d, periode),
             Barres = FormatTableau.Barres(d.SerieEncours, echelle),
-            TotalEncours = FormatTableau.Millions(d.Encours),
+            TotalEncours = Format.Millions(d.Encours),
             Taches = d.Taches.Select(FormatTableau.Tache).ToList(),
             Activites = d.Activites.Select(FormatTableau.Activite).ToList(),
         };
@@ -91,7 +93,7 @@ public sealed class VueTableauDeBord
         Etat = EtatTableau.Vide,
         Prefixe = "tdb",
         Proprietaire = proprietaire,
-        Horodatage = $"Votre portefeuille au {FormatTableau.DateHeure(auDate)}",
+        Horodatage = $"Votre portefeuille au {Format.DateHeure(auDate)}",
         Periode = periode,
         Echelle = echelle,
         Kpis = LibellesKpi.Select(l => new KpiVue(l, "—", "", "pas encore de données", TendanceKpi.Vide)).ToList(),
@@ -115,7 +117,7 @@ public sealed class VueTableauDeBord
         Prefixe = "tdb",
         Proprietaire = proprietaire,
         Horodatage = derniereReussite is { } r
-            ? $"Dernière mise à jour réussie : {FormatTableau.Quand(r, maintenant)}"
+            ? $"Dernière mise à jour réussie : {Format.Quand(r, maintenant)}"
             : "Aucune mise à jour réussie depuis votre connexion",
         Periode = periode,
         Echelle = echelle,
@@ -130,23 +132,6 @@ public sealed class VueTableauDeBord
 /// <summary>Mise en forme française des chiffres du tableau de bord (indépendante de la culture du serveur).</summary>
 public static class FormatTableau
 {
-    /// <summary>Heure de l'agence (Bénin, UTC+1 toute l'année).</summary>
-    public static readonly TimeSpan HeureAgence = TimeSpan.FromHours(1);
-
-    private static readonly NumberFormatInfo Nombres = new()
-    {
-        NumberDecimalSeparator = ",",
-        NumberGroupSeparator = " ",
-        NumberGroupSizes = [3],
-        NegativeSign = "−",
-    };
-
-    private static readonly string[] Mois =
-        ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-    private static readonly string[] MoisCourts =
-        ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
-
     public static string Code(PeriodeTableau p) => p switch
     {
         PeriodeTableau.Trimestre => "trimestre",
@@ -165,26 +150,6 @@ public static class FormatTableau
     };
 
     public static EchelleEncours LireEchelle(string? valeur) => valeur == "annuel" ? EchelleEncours.Annuel : EchelleEncours.Mensuel;
-
-    /// <summary>412 800 000 → « 412,8 M ».</summary>
-    public static string Millions(decimal montant) => (montant / 1_000_000m).ToString("0.0", Nombres) + " M";
-
-    /// <summary>150 000 → « 150 000 F » (espace insécable).</summary>
-    public static string Francs(decimal montant) => montant.ToString("#,0", Nombres) + " F";
-
-    /// <summary>« 15 décembre 2026, 17:49 », à l'heure de l'agence.</summary>
-    public static string DateHeure(DateTimeOffset d)
-    {
-        var l = d.ToOffset(HeureAgence);
-        return $"{l.Day} {Mois[l.Month - 1]} {l.Year}, {l:HH\\:mm}";
-    }
-
-    /// <summary>« aujourd'hui, 08:02 » ou « 14 décembre 2026, 18:10 ».</summary>
-    public static string Quand(DateTimeOffset d, DateTimeOffset maintenant)
-    {
-        var l = d.ToOffset(HeureAgence);
-        return l.Date == maintenant.ToOffset(HeureAgence).Date ? $"aujourd'hui, {l:HH\\:mm}" : DateHeure(d);
-    }
 
     public static IReadOnlyList<KpiVue> Kpis(TableauDeBordConseiller d, PeriodeTableau periode)
     {
