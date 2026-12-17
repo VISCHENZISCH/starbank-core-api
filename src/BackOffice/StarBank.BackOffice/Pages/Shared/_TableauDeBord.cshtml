@@ -1,0 +1,204 @@
+@using StarBank.BackOffice.TableauDeBord
+@model VueTableauDeBord
+@*
+    Zone du tableau de bord (maquette Tableau-de-bord.dc.html), dans ses quatre états :
+    données, chargement, vide, erreur. Renvoyée seule aux requêtes htmx.
+*@
+@{
+    var p = Model.Prefixe;
+    var donnees = Model.Etat == EtatTableau.Donnees;
+    var chargement = Model.Etat == EtatTableau.Chargement;
+    var vide = Model.Etat == EtatTableau.Vide;
+    var erreur = Model.Etat == EtatTableau.Erreur;
+}
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <p class="sb-caption">@Model.Proprietaire</p>
+        <h1 class="sb-h1">Vue d'ensemble</h1>
+        <p class="sb-texte-2">@Model.Horodatage</p>
+    </div>
+    <div class="sb-entete-actions">
+        <form method="get" action="/" hx-get="/" class="seg" role="group" aria-label="Période">
+            <input type="hidden" name="echelle" value="@Model.CodeEchelle">
+            @foreach (var c in Model.Periodes)
+            {
+                <button type="submit" name="periode" value="@c.Valeur" class="seg-btn@(c.Actif ? "" : " sg tr")" aria-pressed="@(c.Actif ? "true" : "false")">@c.Libelle</button>
+            }
+        </form>
+        <form method="get" action="/" hx-get="/">
+            <input type="hidden" name="periode" value="@Model.CodePeriode">
+            <input type="hidden" name="echelle" value="@Model.CodeEchelle">
+            <button type="submit" class="ib tr" aria-label="Actualiser"><sb-icone nom="actualiser" taille="18" /></button>
+        </form>
+    </div>
+</div>
+
+@if (erreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger le tableau de bord" reference="@Model.ReferenceIncident" reessayer-href="@Model.Url">@Model.MessageErreur</sb-bandeau-erreur>
+}
+
+<sb-kpis>
+    @foreach (var k in Model.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" chargement="@chargement" />
+    }
+</sb-kpis>
+
+<div class="sb-grid2">
+    <section aria-labelledby="@p-graphe" class="sb-carte sb-carte--g24">
+        <div class="sb-carte-tete sb-carte-tete--haut">
+            <div class="sb-pile">
+                <h2 id="@p-graphe" class="sb-titre-carte">Encours du portefeuille</h2>
+                @if (donnees)
+                {
+                    <p class="sb-display">@Model.TotalEncours<span class="sb-unite"> FCFA</span></p>
+                }
+            </div>
+            <form method="get" action="/" hx-get="/" class="seg seg--nuit" role="group" aria-label="Échelle">
+                <input type="hidden" name="periode" value="@Model.CodePeriode">
+                @foreach (var c in Model.Echelles)
+                {
+                    <button type="submit" name="echelle" value="@c.Valeur" class="seg-btn@(c.Actif ? "" : " sg tr")" aria-pressed="@(c.Actif ? "true" : "false")">@c.Libelle</button>
+                }
+            </form>
+        </div>
+
+        @if (donnees)
+        {
+            <div class="histo" role="list" aria-label="Encours du portefeuille, @(Model.Echelle == StarBank.BackOffice.Commun.ApiCore.TableauDeBord.EchelleEncours.Annuel ? "par année" : "par mois")">
+                @foreach (var b in Model.Barres)
+                {
+                    <div class="histo-col@(b.Actif ? " histo-col--actif" : "")" role="listitem" tabindex="0" aria-label="@b.LibelleComplet : @b.Valeur FCFA">
+                        <div class="histo-barre @b.ClasseHauteur">
+                            <div class="histo-bulle" aria-hidden="true">
+                                <p class="sb-caption">@b.LibelleComplet</p>
+                                <p class="histo-bulle-val">@b.Valeur FCFA</p>
+                            </div>
+                        </div>
+                        <span class="histo-label" aria-hidden="true">@b.Libelle</span>
+                    </div>
+                }
+            </div>
+        }
+        else if (chargement)
+        {
+            <sb-squelette forme="Barres" nombre="7" libelle-aria="Chargement du graphique" />
+        }
+        else if (vide)
+        {
+            <div class="vide vide--graphe">
+                <p class="sb-display c-ink-3">0 FCFA</p>
+                <p class="sb-texte-2 vide-texte--16">Aucun compte dans votre portefeuille pour l'instant. Le graphique se remplira dès la première ouverture.</p>
+                <sb-bouton variante="Principal" href="@VueTableauDeBord.UrlOuvrirCompte" class="mt-8">Ouvrir un compte</sb-bouton>
+            </div>
+        }
+        else
+        {
+            <div class="vide vide--centre vide--h280">
+                <p class="sb-texte-2">Graphique indisponible pendant l'incident.</p>
+            </div>
+        }
+    </section>
+
+    <section aria-labelledby="@p-taches" class="sb-carte">
+        <div class="sb-carte-tete">
+            <h2 id="@p-taches" class="sb-titre-carte">À traiter aujourd'hui</h2>
+            @if (donnees && Model.Taches.Count > 0)
+            {
+                <sb-pastille statut="Attente" class="pastille--compteur">@Model.Taches.Count</sb-pastille>
+            }
+        </div>
+        @if (donnees && Model.Taches.Count > 0)
+        {
+            <div class="liste-8">
+                @foreach (var t in Model.Taches)
+                {
+                    <a href="@t.Href" class="tk tr">
+                        <span class="op-icone"><sb-icone nom="@t.Icone" taille="18" /></span>
+                        <span class="op-corps">
+                            <span class="ell op-libelle">@t.Titre</span>
+                            <span class="ell op-meta">@t.Detail</span>
+                        </span>
+                        <span class="ra"><sb-icone nom="fleche" taille="16" /></span>
+                    </a>
+                }
+            </div>
+        }
+        else if (chargement)
+        {
+            <sb-squelette forme="Taches" nombre="4" libelle-aria="Chargement des tâches" />
+        }
+        else if (erreur)
+        {
+            <div class="vide vide--centre vide--min280">
+                <p class="sb-texte-2">Liste indisponible pendant l'incident.</p>
+            </div>
+        }
+        else
+        {
+            <div class="vide vide--taches">
+                <span class="vide-ok"><sb-icone nom="coche" taille="18" trait="2.6" /></span>
+                <p class="vide-titre">Rien à traiter</p>
+                <p class="vide-texte">Les demandes d'accès en ligne et les dépôts à confirmer apparaîtront ici.</p>
+            </div>
+        }
+    </section>
+</div>
+
+<section aria-labelledby="@p-activite" class="sb-carte">
+    <div class="sb-carte-tete">
+        <h2 id="@p-activite" class="sb-titre-carte">Activité récente</h2>
+        <a href="@VueTableauDeBord.UrlMesClients" class="bo tr btn--compact">Voir tout <sb-icone nom="fleche" taille="14" /></a>
+    </div>
+    @if (donnees && Model.Activites.Count > 0)
+    {
+        <div class="t-defil">
+            <table class="t">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-28">Client</th>
+                        <th scope="col" class="col-27">Opération</th>
+                        <th scope="col" class="col-12">Compte</th>
+                        <th scope="col" class="col-14 droite">Montant</th>
+                        <th scope="col" class="col-12">Statut</th>
+                        <th scope="col" class="col-7 droite">Heure</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Activites)
+                    {
+                        <tr>
+                            <td title="@a.Client"><span class="t-client"><span class="avatar">@a.Initiales</span><span class="ell fw-500">@a.Client</span></span></td>
+                            <td title="@a.Operation"><span class="ell c-ink-2">@a.Operation</span></td>
+                            <td><span class="mono-14 c-ink-2">@a.Compte</span></td>
+                            <td class="montant@(a.Credit ? " montant--credit" : "")">@a.Montant</td>
+                            <td><sb-pastille statut="@a.Pastille">@a.Statut</sb-pastille></td>
+                            <td class="heure">@a.Heure</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else if (chargement)
+    {
+        <sb-squelette forme="Lignes" nombre="5" libelle-aria="Chargement de l'activité" />
+    }
+    else if (erreur)
+    {
+        <div class="vide">
+            <p class="sb-texte-2">L'activité récente s'affichera dès que l'API Core répondra.</p>
+        </div>
+    }
+    else
+    {
+        <div class="vide vide--ligne">
+            <div>
+                <p class="vide-titre">Aucune activité pour l'instant</p>
+                <p class="vide-texte mt-8">Chaque opération sur un compte de votre portefeuille s'affichera ici, avec son statut.</p>
+            </div>
+            <sb-bouton variante="Secondaire" href="@VueTableauDeBord.UrlNouveauClient">Nouveau client</sb-bouton>
+        </div>
+    }
+</section>

@@ -341,7 +341,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .t tbody tr:last-child td { border-bottom: 0; }
 .t tbody tr:hover td { background: var(--sb-surface-2); }
 .t .droite { text-align: right; }
-.t .montant { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.t .montant { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .t .montant--credit { color: var(--sb-ok-text); }
 .t .heure { text-align: right; color: var(--sb-ink-3); font-variant-numeric: tabular-nums; }
 .t-client { display: flex; align-items: center; gap: 16px; min-width: 0; }
@@ -445,7 +445,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .histo-col--actif .histo-barre { background: var(--sb-accent); opacity: 1; }
 .histo-label { font-size: 14px; color: var(--sb-ink-3); font-weight: 500; }
 .histo-col--actif .histo-label { color: var(--sb-ink); font-weight: 600; }
-.histo-bulle { display: none; position: absolute; bottom: calc(100% + 36px); left: 50%; transform: translateX(-50%); background: var(--sb-bg); border-radius: var(--sb-r-block); padding: 8px 16px; box-shadow: var(--sb-shadow-float); white-space: nowrap; z-index: 2; }
+.histo-bulle { display: none; position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); background: var(--sb-bg); border-radius: var(--sb-r-block); padding: 8px 16px; box-shadow: var(--sb-shadow-float); white-space: nowrap; z-index: 2; }
 .histo-bulle-val { margin-top: 4px; font-size: 16px; font-weight: 600; }
 .histo-col--actif .histo-bulle { display: block; }
 .histo:hover .histo-col--actif:not(:hover) .histo-bulle, .histo:focus-within .histo-col--actif:not(:focus) .histo-bulle { display: none; }
@@ -453,7 +453,17 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .histo:hover .histo-col--actif:not(:hover) .histo-barre { background: var(--sb-bar); opacity: .85; }
 .histo-col:hover .histo-barre { background: var(--sb-accent); }
 .histo-col:hover .histo-label { color: var(--sb-ink); font-weight: 600; }
+.histo:hover .histo-col--actif:not(:hover) .histo-label { color: var(--sb-ink-3); font-weight: 500; }
+/* Bulles des barres extrêmes alignées sur le bord, pour ne pas sortir de la carte */
+.histo-col:first-child .histo-bulle { left: 0; transform: none; }
+.histo-col:last-child .histo-bulle { left: auto; right: 0; transform: none; }
 .histo--squelette { height: 280px; grid-auto-flow: column; }
+
+/* Tableau de bord : pendant une requête htmx (classe htmx-request sur la zone), la copie « chargement » remplace le contenu */
+.zone-tdb, .tdb-contenu { display: contents; }
+.tdb-squelette { display: none; }
+.zone-tdb.htmx-request > .tdb-contenu { display: none; }
+.zone-tdb.htmx-request > .tdb-squelette { display: contents; }
 
 /* Hauteurs en % (barres, squelettes) : pas de style inline possible sous CSP */
 .h-20{height:20%}.h-21{height:21%}.h-22{height:22%}.h-23{height:23%}.h-24{height:24%}.h-25{height:25%}.h-26{height:26%}.h-27{height:27%}.h-28{height:28%}.h-29{height:29%}
@@ -585,6 +595,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 @container sb (max-width: 760px) {
   .sb-shell { flex-direction: column; padding: 16px; gap: 16px; }
   .sb-side { width: 100%; padding: 16px; gap: 16px; }
+  .sb-main { width: 100%; }
   .sb-search, .sb-sect, .sb-session, .sb-crumb { display: none; }
   .sb-nav { flex-direction: row; overflow-x: auto; gap: 8px; padding-bottom: 4px; }
   .sb-nav a { white-space: nowrap; }

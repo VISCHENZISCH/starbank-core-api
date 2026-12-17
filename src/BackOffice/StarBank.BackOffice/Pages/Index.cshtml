@@ -3,7 +3,15 @@
 @{
     ViewData["Title"] = "Tableau de bord";
 }
-<div class="sb-entete">
-    <p class="sb-caption">PORTEFEUILLE</p>
-    <h1 class="sb-h1">Vue d'ensemble</h1>
+@*
+    Les formulaires de la zone (période, échelle, actualiser) héritent de ces attributs htmx :
+    pendant la requête, la classe htmx-request posée sur la zone affiche la copie « chargement ».
+*@
+<div id="zone-tdb" class="zone-tdb" hx-target="#tdb-contenu" hx-swap="innerHTML" hx-indicator="#zone-tdb" hx-push-url="true">
+    <div id="tdb-contenu" class="tdb-contenu">
+        <partial name="@IndexModel.VuePartielle" model="Model.Vue" />
+    </div>
+    <div class="tdb-squelette" inert>
+        <partial name="@IndexModel.VuePartielle" model="Model.Squelette" />
+    </div>
 </div>

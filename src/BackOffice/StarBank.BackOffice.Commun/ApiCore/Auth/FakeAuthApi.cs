@@ -16,6 +16,9 @@ public sealed class DemoOptions
     public string? MotDePasse { get; set; }
     public string? CodeSecondFacteur { get; set; }
 
+    /// <summary>État simulé par le tableau de bord factice : « donnees » (défaut), « vide » ou « erreur ».</summary>
+    public string? EtatTableauDeBord { get; set; }
+
     internal static bool Egal(string? attendu, string saisi) =>
         !string.IsNullOrEmpty(attendu) &&
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(attendu), Encoding.UTF8.GetBytes(saisi));

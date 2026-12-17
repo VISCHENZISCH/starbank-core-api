@@ -149,7 +149,7 @@ dotnet user-secrets set "ApiCore:Demo:CodeSecondFacteur" "<6 chiffres>"
 dotnet run
 ```
 
-Les écrans dont l'API Core n'expose pas encore les routes utilisent des données de démonstration, activées par `ApiCore:Factices:<Nom>` dans `appsettings.Development.json`.
+Les écrans dont l'API Core n'expose pas encore les routes utilisent des données de démonstration, activées par `ApiCore:Factices:<Nom>` dans `appsettings.Development.json`. Pour voir les autres états du tableau de bord : `--ApiCore:Demo:EtatTableauDeBord=vide` (ou `erreur`) au lancement.
 
 ### Tests
 
