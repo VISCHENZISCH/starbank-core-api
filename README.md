@@ -1,9 +1,9 @@
 <div align="center">
 
-# StarBank - Core API
+# StarBank - Core API et back-office
 
 **API bancaire interne : clients, comptes, transactions, employés et audit.**
-Réservée au réseau interne, elle échange uniquement en XML.
+**Back-office des agences :** l'outil des employés (guichet, conseil, comptabilité, RH, administration), branché sur l'API.
 
 ![.NET](https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-5C2D91?style=for-the-badge&logo=dotnet&logoColor=white)
@@ -12,6 +12,11 @@ Réservée au réseau interne, elle échange uniquement en XML.
 ![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
 ![XML](https://img.shields.io/badge/XML_only-E34F26?style=for-the-badge&logo=xml&logoColor=white)
 ![nginx](https://img.shields.io/badge/nginx-009639?style=for-the-badge&logo=nginx&logoColor=white)
+
+![Razor Pages](https://img.shields.io/badge/Razor_Pages-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
+![htmx](https://img.shields.io/badge/htmx_2-3366CC?style=for-the-badge&logo=htmx&logoColor=white)
+![Serilog](https://img.shields.io/badge/Serilog-1C3D5A?style=for-the-badge&logoColor=white)
+![xUnit](https://img.shields.io/badge/xUnit-5E2750?style=for-the-badge&logoColor=white)
 
 </div>
 
@@ -28,7 +33,7 @@ flowchart LR
     A -->|:5432| D[(DATA · db-clients<br/>10.10.40.10)]
 ```
 
-Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de la zone **CORE**.
+Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de la zone **CORE** et le back-office utilisé depuis les postes du **LAN**.
 
 ##  Fonctionnalités
 
@@ -97,3 +102,57 @@ Le fichier [`StarBank.Api.http`](StarBank.Api/StarBank.Api.http) contient un exe
 - **Secrets :** passés en variables d'environnement, par exemple `ConnectionStrings__StarBank` et `Jwt__Cle`.
 - **Administrateur initial :** une fois créé, retirez la section `Amorcage`.
 - **nginx :** placé sur le même hôte que l'API, pour qu'elle connaisse l'adresse IP réelle des clients.
+
+## Back-office
+
+Application web interne des employés, en **ASP.NET Core Razor Pages** rendues côté serveur : pas de frontend séparé. htmx sert aux filtres et aux onglets sans rechargement ; le JavaScript natif se limite aux boîtes de confirmation et au confort de saisie. Le back-office n'accède jamais à la base : il appelle l'API Core en XML avec le jeton de l'employé connecté.
+
+### Architecture
+
+```
+src/BackOffice/
+  StarBank.BackOffice                 Hôte : connexion, mise en page, sécurité, journal Serilog
+  StarBank.BackOffice.Commun          Composants partagés (Tag Helpers), clients de l'API Core, policies
+  StarBank.BackOffice.Guichet         Module Guichet          (rôle Guichetier)
+  StarBank.BackOffice.Conseil         Module Conseil          (rôle Conseiller)
+  StarBank.BackOffice.Comptabilite    Module Comptabilité     (rôle Comptable)
+  StarBank.BackOffice.RH              Module RH               (rôle RH)
+  StarBank.BackOffice.Administration  Module Administration   (rôle Administrateur)
+  StarBank.BackOffice.Tests           xUnit : policies, validation, une page par test d'intégration
+```
+
+Chaque module est une Razor Class Library qui implémente `IModuleBackOffice` : nom, rôle requis, entrées de menu. L'hôte découvre les modules au démarrage, et chaque employé ne voit que ceux de son rôle.
+
+### Sécurité
+
+- **Connexion en deux étapes :** identifiant et mot de passe, puis code de l'application d'authentification. La session ne s'ouvre qu'après le code.
+- **Session :** cookie `__Host-` HttpOnly, Secure, SameSite Strict ; 8 h au plus.
+- **Protections :** antiforgery sur tous les POST ; en-têtes CSP, HSTS, `X-Content-Type-Options` ; aucun script ni style inline.
+- **Accès :** une policy par rôle ; connexion limitée au réseau interne et à 10 essais par minute et par poste.
+- **Journal :** les téléphones et e-mails sont masqués dans le journal local.
+
+### Démarrage
+
+**Prérequis :** .NET 10 SDK. L'API Core doit tourner (voir plus haut), sauf pour la connexion de démonstration.
+
+```bash
+cd src/BackOffice/StarBank.BackOffice
+
+# L'adresse de l'API Core est déjà dans appsettings.Development.json (http://localhost:5025/)
+
+# Facultatif : connexion de démonstration sans API (comptes factices)
+dotnet user-secrets set "ApiCore:Factices:Auth" "true"
+dotnet user-secrets set "ApiCore:Demo:MotDePasse" "..."
+dotnet user-secrets set "ApiCore:Demo:CodeSecondFacteur" "<6 chiffres>"
+
+# Lancement → https://localhost:7099
+dotnet run
+```
+
+Les écrans dont l'API Core n'expose pas encore les routes utilisent des données de démonstration, activées par `ApiCore:Factices:<Nom>` dans `appsettings.Development.json`.
+
+### Tests
+
+```bash
+dotnet test src/BackOffice/StarBank.BackOffice.Tests
+```
