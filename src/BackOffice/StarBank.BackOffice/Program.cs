@@ -1,0 +1,99 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
+using Serilog;
+using StarBank.BackOffice.Commun.ApiCore;
+using StarBank.BackOffice.Commun.Securite;
+using StarBank.BackOffice.Journal;
+using StarBank.BackOffice.Modules;
+using StarBank.BackOffice.Navigation;
+using StarBank.BackOffice.Securite;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Journal local (Serilog, données personnelles masquées) ----------
+builder.Services.AddSerilog((services, configuration) => configuration
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .Enrich.With<MasquageEnricher>());
+
+// ---------- Modules découverts au démarrage ----------
+var modules = DecouverteModules.Charger();
+builder.Services.AddSingleton(new CatalogueModules(modules));
+foreach (var module in modules)
+    module.EnregistrerServices(builder.Services, builder.Configuration);
+
+// ---------- API Core ----------
+builder.Services.AddOptions<ApiCoreOptions>()
+    .Bind(builder.Configuration.GetSection(ApiCoreOptions.Section))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<JetonApiHandler>();
+
+// ---------- Authentification par cookie, autorisation par rôle ----------
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.Cookie.Name = "__Host-starbank";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Strict;
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+        o.SlidingExpiration = false;
+        o.LoginPath = "/Connexion";
+        o.LogoutPath = "/Deconnexion";
+        o.AccessDeniedPath = "/AccesRefuse";
+        o.ReturnUrlParameter = "retour";
+    });
+builder.Services.AddAuthorization(PoliciesBackOffice.Configurer);
+
+builder.Services.AddAntiforgery(o =>
+{
+    o.Cookie.Name = "__Host-starbank-af";
+    o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    o.Cookie.SameSite = SameSiteMode.Strict;
+    o.HeaderName = "X-CSRF-TOKEN"; // requêtes htmx
+});
+
+builder.Services.Configure<PosteOptions>(builder.Configuration.GetSection(PosteOptions.Section));
+builder.Services.AddSingleton<ReseauInterne>();
+builder.Services.AddScoped<ConstructeurMenu>();
+
+builder.Services.AddRazorPages(o =>
+{
+    // Chaque module protège toute sa zone avec sa policy ; le reste exige un employé connecté (policy de repli).
+    foreach (var module in modules)
+        o.Conventions.AuthorizeAreaFolder(module.Nom, "/", module.PolicyRequise);
+    o.Conventions.AllowAnonymousToPage("/Connexion");
+    o.Conventions.AllowAnonymousToPage("/Error");
+});
+
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var proxy in builder.Configuration.GetSection("BackOffice:ProxysDeConfiance").Get<string[]>() ?? [])
+        o.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
+});
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+app.UseEnTetesSecurite();
+app.UseHttpsRedirection();
+app.UseSerilogRequestLogging();
+app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
+
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapStaticAssets().AllowAnonymous();
+app.MapRazorPages().WithStaticAssets();
+
+app.Run();

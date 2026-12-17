@@ -1,0 +1,71 @@
+@using StarBank.BackOffice.Navigation
+@inject ConstructeurMenu Constructeur
+@{
+    Layout = "_Base";
+    var menu = await Constructeur.ConstruireAsync(Context, ViewContext.RouteData.Values["area"] as string);
+    var fil = ViewData["Fil"] as string ?? menu.LibelleModule;
+}
+<div class="sb-app">
+    <div class="sb-shell">
+        <aside class="sb-side" aria-label="Menu">
+            <div class="sb-marque">
+                @Html.Raw(Icones.Etoile)
+                <span class="sb-marque-nom">StarBank</span>
+                <span class="sb-marque-tag">INTRANET</span>
+            </div>
+            @if (menu.UrlRecherche is not null)
+            {
+                <form method="get" action="@menu.UrlRecherche" role="search">
+                    <label class="sb-search">
+                        <sb-icone nom="recherche" taille="18" />
+                        <input type="search" name="q" aria-label="Rechercher" placeholder="Rechercher">
+                        <span class="sb-kbd">⌘K</span>
+                    </label>
+                </form>
+            }
+            <nav class="sb-nav" aria-label="Modules">
+                @foreach (var lien in menu.Principal)
+                {
+                    <partial name="_LienMenu" model="lien" />
+                }
+            </nav>
+            @if (menu.Raccourcis.Count > 0)
+            {
+                <div class="sb-sect">
+                    <p class="sb-caption sb-sect-titre">RACCOURCIS</p>
+                    @foreach (var lien in menu.Raccourcis)
+                    {
+                        <partial name="_LienMenu" model="lien" />
+                    }
+                </div>
+            }
+            <div class="sb-session">
+                <p class="sb-caption">SESSION</p>
+                <p>@menu.ExpireDans</p>
+                <p class="sb-session-poste">@menu.Poste</p>
+                <form method="post" action="/Deconnexion">
+                    <sb-bouton variante="Secondaire" type="submit" compact icone="cadenas">Verrouiller le poste</sb-bouton>
+                </form>
+            </div>
+        </aside>
+        <main class="sb-main">
+            <div class="sb-top">
+                <p class="sb-crumb">@fil <span aria-hidden="true">/</span> <span class="sb-crumb-courant">@ViewData["Title"]</span></p>
+                <div class="sb-top-actions">
+                    <a href="/AVenir?ecran=Aide" class="ib tr" aria-label="Aide"><sb-icone nom="aide" taille="18" /></a>
+                    <a href="/AVenir?ecran=Notifications" class="ib tr" aria-label="Notifications"><sb-icone nom="cloche" taille="18" /></a>
+                    <div class="sb-user">
+                        <span class="avatar avatar--user">@menu.Initiales</span>
+                        <span class="sb-userTxt"><span class="sb-user-nom">@menu.NomEmploye</span><span class="sb-user-role">@menu.LibelleRole</span></span>
+                    </div>
+                    @if (menu.ActionPrincipale is { } action)
+                    {
+                        <sb-bouton variante="Principal" href="@action.Url" icone="@action.Icone">@action.Libelle</sb-bouton>
+                    }
+                </div>
+            </div>
+            @RenderBody()
+        </main>
+    </div>
+    <sb-toast message="@(TempData[Toast.Cle] as string)" />
+</div>

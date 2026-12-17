@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@ViewData["Title"] · StarBank</title>
+    @* htmx : pas de <style> injecté ni d'évaluation de code, pour respecter la CSP. *@
+    <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false}'>
+    <meta name="sb-csrf" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken">
+    <link rel="preload" href="~/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="~/css/starbank.css" asp-append-version="true">
+    <link rel="icon" href="~/favicon.ico">
+    <script src="~/lib/htmx/htmx.min.js" asp-append-version="true" defer></script>
+    <script src="~/js/confirmation.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</head>
+<body>
+    @RenderBody()
+</body>
+</html>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery

@@ -1,0 +1,16 @@
+@page
+@model AVenirModel
+@{
+    ViewData["Title"] = Model.Ecran;
+}
+<div class="sb-entete">
+    <p class="sb-caption">PLATEFORME INTERNE</p>
+    <h1 class="sb-h1">@Model.Ecran</h1>
+</div>
+<section class="sb-carte">
+    <div class="vide">
+        <p class="vide-titre">Écran non livré</p>
+        <p class="vide-texte">Cet écran ne fait pas partie de la version actuelle du back-office.</p>
+    </div>
+    <sb-bouton variante="Secondaire" href="/" class="self-start">Retour au tableau de bord</sb-bouton>
+</section>

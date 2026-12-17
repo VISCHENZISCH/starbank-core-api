@@ -1,0 +1,17 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Erreur";
+    Layout = "_Base";
+}
+<div class="sb-app">
+    <div class="sb-shell">
+        <main class="sb-main">
+            <div class="sb-entete">
+                <p class="sb-caption">STARBANK // PLATEFORME INTERNE</p>
+                <h1 class="sb-h1">@(Model.Code == 404 ? "Page introuvable" : "Une erreur est survenue")</h1>
+            </div>
+            <sb-bandeau-erreur titre="@(Model.Code == 404 ? "Cette adresse ne correspond à aucun écran." : "L'opération n'a pas pu aboutir.")" reference="@Model.Reference" reessayer-href="/">Vos données ne sont pas perdues.</sb-bandeau-erreur>
+        </main>
+    </div>
+</div>

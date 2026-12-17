@@ -1,0 +1,18 @@
+@model StarBank.BackOffice.Commun.Composants.Pagination
+<nav aria-label="Pagination" class="pagination">
+    @foreach (var n in Model.Numeros())
+    {
+        if (n is null)
+        {
+            <span aria-hidden="true">…</span>
+        }
+        else if (n == Model.Page)
+        {
+            <a href="@Model.Url(n.Value)" aria-current="page">@n</a>
+        }
+        else
+        {
+            <a href="@Model.Url(n.Value)" class="tr">@n</a>
+        }
+    }
+</nav>

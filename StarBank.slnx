@@ -1,4 +1,15 @@
 <Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BackOffice/">
+    <Project Path="src/BackOffice/StarBank.BackOffice/StarBank.BackOffice.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.Commun/StarBank.BackOffice.Commun.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.Guichet/StarBank.BackOffice.Guichet.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.Conseil/StarBank.BackOffice.Conseil.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.Comptabilite/StarBank.BackOffice.Comptabilite.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.RH/StarBank.BackOffice.RH.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.Administration/StarBank.BackOffice.Administration.csproj" />
+    <Project Path="src/BackOffice/StarBank.BackOffice.Tests/StarBank.BackOffice.Tests.csproj" />
+  </Folder>
   <Project Path="StarBank.Api/StarBank.Api.csproj" />
   <Project Path="StarBank.Application/StarBank.Application.csproj" />
   <Project Path="StarBank.Domain/StarBank.Domain.csproj" />

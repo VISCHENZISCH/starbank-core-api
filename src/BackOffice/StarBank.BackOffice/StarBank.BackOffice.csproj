@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>starbank-backoffice-5f2c1d8e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StarBank.BackOffice.Commun\StarBank.BackOffice.Commun.csproj" />
+    <ProjectReference Include="..\StarBank.BackOffice.Guichet\StarBank.BackOffice.Guichet.csproj" />
+    <ProjectReference Include="..\StarBank.BackOffice.Conseil\StarBank.BackOffice.Conseil.csproj" />
+    <ProjectReference Include="..\StarBank.BackOffice.Comptabilite\StarBank.BackOffice.Comptabilite.csproj" />
+    <ProjectReference Include="..\StarBank.BackOffice.RH\StarBank.BackOffice.RH.csproj" />
+    <ProjectReference Include="..\StarBank.BackOffice.Administration\StarBank.BackOffice.Administration.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+@model StarBank.BackOffice.Navigation.LienMenu
+@if (Model.Courant)
+{
+    <a href="@Model.Url" class="sb-nav-lien" aria-current="page"><sb-icone nom="@Model.Icone" />@Model.Libelle@if (Model.Compteur is { } n){<span class="sb-badge">@n</span>}</a>
+}
+else
+{
+    <a href="@Model.Url" class="sb-nav-lien np tr"><sb-icone nom="@Model.Icone" />@Model.Libelle@if (Model.Compteur is { } n){<span class="sb-badge">@n</span>}</a>
+}
