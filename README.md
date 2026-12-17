@@ -3,7 +3,7 @@
 # StarBank - Core API et back-office
 
 **API bancaire interne : clients, comptes, transactions, employés et audit.**
-**Back-office des agences :** l'outil des employés (guichet, conseil, comptabilité, RH, administration), branché sur l'API.
+**Back-office des agences**
 
 ![.NET](https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-5C2D91?style=for-the-badge&logo=dotnet&logoColor=white)
