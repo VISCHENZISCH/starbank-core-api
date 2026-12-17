@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using StarBank.BackOffice.Commun.ApiCore;
+using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Journal;
 using StarBank.BackOffice.Modules;
@@ -30,6 +31,10 @@ builder.Services.AddOptions<ApiCoreOptions>()
     .ValidateOnStart();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<JetonApiHandler>();
+builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
+builder.Services.AjouterClientApi<IAuthApi, HttpAuthApi, FakeAuthApi>(builder.Configuration, "Auth");
+builder.Services.AjouterClientFacticeSeulement<ISecondFacteurApi, FakeSecondFacteurApi>(builder.Configuration, "SecondFacteur");
+builder.Services.AddSingleton(TimeProvider.System);
 
 // ---------- Authentification par cookie, autorisation par rôle ----------
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -59,6 +64,10 @@ builder.Services.AddAntiforgery(o =>
 builder.Services.Configure<PosteOptions>(builder.Configuration.GetSection(PosteOptions.Section));
 builder.Services.AddSingleton<ReseauInterne>();
 builder.Services.AddScoped<ConstructeurMenu>();
+// Accents et caractères français rendus tels quels (les caractères HTML sensibles restent encodés).
+builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
+    o.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
+builder.Services.AjouterLimiteConnexion(builder.Configuration);
 
 builder.Services.AddRazorPages(o =>
 {
@@ -90,6 +99,7 @@ app.UseSerilogRequestLogging();
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

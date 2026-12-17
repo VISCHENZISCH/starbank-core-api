@@ -1,0 +1,110 @@
+@page
+@model ConnexionModel
+@{
+    ViewData["Title"] = "Connexion employé";
+    Layout = "_Base";
+}
+@section Scripts {
+    <script src="~/js/saisie.js" asp-append-version="true" defer></script>
+}
+<div class="sb-app">
+    <div class="cx-shell">
+        <section class="cx-gauche">
+            <header class="cx-barre">
+                <div class="sb-rangee">
+                    @Html.Raw(Icones.Etoile)
+                    <span class="sb-marque-nom">StarBank</span>
+                </div>
+                <span class="pastille pastille--info pastille--40">Intranet · réseau de l'agence</span>
+            </header>
+
+            <div class="cx-intro">
+                <p class="sb-caption">STARBANK // PLATEFORME INTERNE</p>
+                <h1 class="sb-h1">Un poste,<br><span class="c-ink-3">cinq métiers.</span></h1>
+                <p class="cx-intro-texte">Guichet, conseil, comptabilité, ressources humaines et administration. Chaque employé ne voit que les modules de son rôle.</p>
+            </div>
+
+            <div class="sb-heros">
+                <div class="sb-heros-cel">
+                    <p class="sb-hero">5</p>
+                    <p class="sb-aide">modules métier : guichet, conseil, comptabilité, RH, administration</p>
+                </div>
+                <div class="sb-heros-cel">
+                    <p class="sb-hero">1</p>
+                    <p class="sb-aide">seule connexion pour tout le poste</p>
+                </div>
+                <div class="sb-heros-cel">
+                    <p class="sb-hero">8<span class="sb-unite-48"> h</span></p>
+                    <p class="sb-aide">de session au plus, puis reconnexion</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="cx-droite">
+            <div class="cx-poste">
+                <span class="mono-12 c-ink-3">@Model.Poste.Nom · @Model.Poste.Adresse</span>
+                @if (Model.Poste.Interne)
+                {
+                    <sb-pastille statut="Ok" point>Réseau interne</sb-pastille>
+                }
+                else
+                {
+                    <sb-pastille statut="Erreur" point>Hors réseau interne</sb-pastille>
+                }
+            </div>
+
+            <form method="post" class="cx-form" novalidate>
+                <input type="hidden" name="retour" value="@Model.Retour">
+                <div class="sb-pile">
+                    <h2 class="sb-h1">Se connecter</h2>
+                    <p class="sb-texte-2">Accès réservé au réseau interne de l'agence.</p>
+                </div>
+
+                <sb-champ for="Identifiant" libelle="Identifiant employé" mono placeholder="ex. conseiller.02" autocomplete="username" maxlength="50" />
+
+                <div class="champ">
+                    <div class="champ-tete">
+                        <label for="MotDePasse" class="champ-libelle">Mot de passe</label>
+                        <a href="#aide" class="cx-lien">Mot de passe oublié ?</a>
+                    </div>
+                    <div class="champ-relatif">
+                        <input id="MotDePasse" name="MotDePasse" type="password" class="fld fld--oeil tr" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required>
+                        <button type="button" class="ib ib--champ tr" aria-label="Afficher le mot de passe" aria-controls="MotDePasse" data-sb-oeil>
+                            <sb-icone nom="oeil" taille="18" />
+                        </button>
+                    </div>
+                </div>
+
+                <fieldset class="code6">
+                    <legend class="champ-libelle">Code de l'application d'authentification</legend>
+                    <div class="code6-grille" data-sb-code>
+                        @for (var i = 0; i < 6; i++)
+                        {
+                            <input aria-label="Chiffre @(i + 1)" name="Chiffres" class="fld fld--code tr" inputmode="numeric" pattern="[0-9]" maxlength="1" placeholder=" " autocomplete="@(i == 0 ? "one-time-code" : "off")" required>
+                        }
+                    </div>
+                </fieldset>
+
+                <label class="sw tr">
+                    Se souvenir de l'identifiant sur ce poste
+                    <input type="checkbox" role="switch" name="SeSouvenir" value="true" class="sr-only" checked="@Model.SeSouvenir">
+                    <span class="sw-piste" aria-hidden="true"></span>
+                </label>
+                <input type="hidden" name="SeSouvenir" value="false">
+
+                @if (Model.Erreur is not null)
+                {
+                    <p role="alert" class="alerte-err">@Model.Erreur</p>
+                }
+
+                <sb-bouton variante="Principal" type="submit" icone="fleche" large>Se connecter</sb-bouton>
+
+                <div id="aide" class="cx-aide">
+                    <sb-icone nom="info" />
+                    <p class="sb-aide">Identifiants perdus ou compte bloqué : contactez l'administrateur sécurité. Pour votre sécurité, le message d'erreur ne précise jamais lequel des champs est faux.</p>
+                </div>
+            </form>
+            <p class="sb-caption cx-pied">CHAQUE CONNEXION EST JOURNALISÉE · STARBANK // STAR LAB</p>
+        </section>
+    </div>
+</div>

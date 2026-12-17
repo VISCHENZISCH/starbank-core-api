@@ -549,6 +549,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   .sb-grid2, .sb-grid-moitie { grid-template-columns: minmax(0, 1fr); }
   .sb-h1 { font-size: 40px; }
   .sb-userTxt { display: none; }
+  .sb-top-actions { flex-wrap: wrap; }
   .cx-shell { flex-direction: column; padding: 16px; gap: 16px; }
   .sb-heros { grid-template-columns: minmax(0, 1fr); padding: 24px; }
   .sb-heros-cel + .sb-heros-cel { padding-left: 0; border-left: 0; }

@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -21,17 +20,21 @@ public class UsineBackOffice : WebApplicationFactory<Program>
 {
     public const string EnTeteRole = "X-Test-Role";
     public const string SchemaTest = "Test";
+    public const string MotDePasseDemo = "mot-de-passe-de-test-123";
+    public const string CodeDemo = "470213";
 
     /// <summary>Configuration supplémentaire propre à un test.</summary>
     public Dictionary<string, string?> Configuration { get; } = new();
 
     /// <summary>Remplacements de services propres à un test (fakes instrumentés, etc.).</summary>
-    public List<Action<IServiceCollection>> Services { get; } = [];
+    public List<Action<IServiceCollection>> Remplacements { get; } = [];
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        // UseSetting et non ConfigureAppConfiguration : Program.cs lit la configuration
+        // (clients factices, modules) avant que l'usine n'ajoute ses propres sources.
+        var reglages = new Dictionary<string, string?>
         {
             ["ApiCore:BaseUrl"] = "https://api-core.test/",
             ["ApiCore:Factices:Clients"] = "true",
@@ -42,9 +45,17 @@ public class UsineBackOffice : WebApplicationFactory<Program>
             ["ApiCore:Factices:TransactionsEnAttente"] = "true",
             ["ApiCore:Factices:Auth"] = "true",
             ["ApiCore:Factices:DecisionsTransactions"] = "true",
+            ["ApiCore:Demo:MotDePasse"] = MotDePasseDemo,
+            ["ApiCore:Demo:CodeSecondFacteur"] = CodeDemo,
+            // TestServer ne fournit pas d'adresse IP distante : le contrôle réseau est testé à part.
+            ["BackOffice:Postes:ExigerReseauInterne"] = "false",
             ["BackOffice:Postes:ReseauxInternes:0"] = "127.0.0.1/32",
             ["Serilog:MinimumLevel:Default"] = "Warning",
-        }).AddInMemoryCollection(Configuration));
+            // Les tests d'une même classe partagent l'adresse du client : la limite est testée à part.
+            ["BackOffice:Connexion:TentativesParMinute"] = "1000",
+        };
+        foreach (var (cle, valeur) in Configuration) reglages[cle] = valeur;
+        foreach (var (cle, valeur) in reglages) builder.UseSetting(cle, valeur);
 
         builder.ConfigureTestServices(services =>
         {
@@ -59,7 +70,7 @@ public class UsineBackOffice : WebApplicationFactory<Program>
                 o.DefaultChallengeScheme = "TestOuCookie";
                 o.DefaultForbidScheme = "TestOuCookie";
             });
-            foreach (var s in Services) s(services);
+            foreach (var r in Remplacements) r(services);
         });
     }
 
