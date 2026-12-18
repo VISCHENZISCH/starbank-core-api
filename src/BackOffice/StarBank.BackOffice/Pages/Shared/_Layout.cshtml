@@ -9,7 +9,7 @@
     <div class="sb-shell">
         <aside class="sb-side" aria-label="Menu">
             <div class="sb-marque">
-                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="132" height="34">
+                <picture><source media="(prefers-color-scheme: dark)" srcset="~/img/logo-starbank-sombre.svg"><img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="132" height="34"></picture>
                 <span class="sb-marque-tag">INTRANET</span>
             </div>
             @if (menu.UrlRecherche is not null)

@@ -11,13 +11,13 @@
     <main class="cx-page">
         <div class="cx-carte">
             <section class="cx-accueil" aria-label="Présentation">
-                <p class="cx-accroche">Bienvenue <strong>sur votre</strong><br>espace <strong class="cx-or">StarBank</strong></p>
-                <img src="~/img/logo-starbank-clair.svg" asp-append-version="true" alt="StarBank" class="cx-logo-grand" width="340" height="88">
+                <p class="cx-accroche">Bienvenue <strong>sur votre</strong><br>espace <strong class="cx-degrade">StarBank</strong></p>
+                <picture><source media="(prefers-color-scheme: dark)" srcset="~/img/logo-starbank-sombre.svg"><img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo-grand" width="340" height="88"></picture>
             </section>
 
             <div class="cx-panneau">
                 <div class="cx-cote">
-                    <img src="~/img/logo-starbank-clair.svg" asp-append-version="true" alt="StarBank" class="cx-logo cx-logo--panneau" width="132" height="34">
+                    <picture><source media="(prefers-color-scheme: dark)" srcset="~/img/logo-starbank-sombre.svg"><img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo--panneau" width="132" height="34"></picture>
 
                     @if (Model.Etape == 1)
                     {

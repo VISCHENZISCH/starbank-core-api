@@ -23,30 +23,35 @@ Chargement : `https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@20
 
 Déclarées en variables CSS dans le `<helmet>` de chaque écran, utilisées en inline via `var(--…)`.
 
+Palette corail : `#E35252`, `#EC5F4A`, `#FB7B52`, `#FC9E42` (`--sb-p1` à `--sb-p4`). Deux thèmes, choisis par le réglage du système (`prefers-color-scheme`) : un blanc net en clair, un noir profond en sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+
 ```css
-:root{
-  /* Dominante : la palette du logo (blanc cassé, marine #0A2540, or #A8813A) */
-  --sb-bg:#F7F5F0;        /* fond de page, blanc cassé */
-  --sb-surface:#FFFFFF;   /* cartes, barre latérale */
-  --sb-surface-2:#F1EEE7; /* champs, blocs posés sur une carte */
-  --sb-hover:#EAE6DC;     /* survol, élément actif du menu */
-  --sb-line:rgba(10,37,64,.10); /* séparateurs */
-  --sb-ink:#0A2540;       /* texte principal, marine du logo */
-  --sb-ink-2:#4A5B70;     /* texte secondaire */
-  --sb-ink-3:#5F6F82;     /* libellés, métadonnées */
-  /* Accent : le bleu nuit du logo, UNE action principale par zone (texte blanc à 14:1). */
-  --sb-accent:#0A2540;
-  --sb-accent-hover:#17375C;
-  --sb-on-accent:#FFFFFF;
-  --sb-or-logo:#A8813A;   /* or du logo : logo et décors seulement, jamais au texte (3,3:1 sur le fond) */
+:root{                                   /* thème clair */
+  --sb-bg:#F6F6F8;  --sb-surface:#FFFFFF;  --sb-surface-2:#F3F3F6;  --sb-hover:#ECECF1;
+  --sb-ink:#16161D; --sb-ink-2:#4B4B57;    --sb-ink-3:#686874;
+  /* Accent : corail #E35252, UNE action principale par zone (texte blanc à 4,5:1). */
+  --sb-accent:#E35252; --sb-accent-hover:#C94343; --sb-on-accent:#FFFFFF;
+  --sb-degrade:linear-gradient(90deg,#E35252,#EC5F4A,#FB7B52,#FC9E42); /* décors seulement */
+  --sb-degrade-texte:linear-gradient(90deg,#E35252,#EC5F4A);           /* gros titres seulement */
   /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
-  --sb-ok:#E3F0DA;   --sb-ok-ink:#1F4410;   /* validé, actif */
-  --sb-warn:#FBEFC5; --sb-warn-ink:#5A4300; /* en attente, à traiter */
-  --sb-err:#B42318;  --sb-err-bg:rgba(180,35,24,.08); /* rejeté, gelé, erreur */
+  --sb-ok:#E3F3E6;   --sb-ok-ink:#17462A;
+  --sb-warn:#FFF1D6; --sb-warn-ink:#5C3D00;
+  --sb-err:#B42318;  --sb-err-bg:rgba(180,35,24,.08);
 }
+@media (prefers-color-scheme: dark){ :root{   /* thème sombre */
+  --sb-bg:#0B0B0F;  --sb-surface:#15151B;  --sb-surface-2:#1C1C24;  --sb-hover:#24242E;
+  --sb-ink:#F4F4F6; --sb-ink-2:#B6B6C2;    --sb-ink-3:#8F8F9D;
+  /* Accent : corail clair #FB7B52, texte foncé à 7:1 (le blanc ne passe pas sur ce corail). */
+  --sb-accent:#FB7B52; --sb-accent-hover:#FC9E42; --sb-on-accent:#16161D;
+  --sb-degrade-texte:linear-gradient(90deg,#FB7B52,#FC9E42);
+  --sb-err:#F87171;
+}}
 ```
 
-Le logo officiel est `wwwroot/img/logo-starbank.svg` (étoile et texte marine, anneau or). Il s'utilise tel quel sur le fond clair.
+- Le dégradé complet ne porte jamais de texte courant : sur fond clair, `#FB7B52` et `#FC9E42` descendent sous 3:1.
+- Sur l'accent, le texte est blanc en clair et foncé en sombre : toujours passer par `--sb-on-accent`.
+
+Le logo existe en deux fichiers : `wwwroot/img/logo-starbank.svg` (texte foncé, pour le thème clair) et `logo-starbank-sombre.svg` (texte clair). L'anneau porte le dégradé corail. Ils s'insèrent avec `<picture>` et une `<source media="(prefers-color-scheme: dark)">`. L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.
 
 - **Une seule** action en accent par zone visible.
 - Les teintes d'état ne servent qu'aux statuts, aux alertes et aux résultats. Jamais comme fond décoratif.
