@@ -21,6 +21,60 @@ public sealed class Authentification
     public EmployeApi Employe { get; set; } = new();
 }
 
+/// <summary>Étapes du défi renvoyé par l'API Core après le mot de passe.</summary>
+public static class EtapesConnexion
+{
+    public const string Code = "Code";
+    public const string Enrolement = "Enrolement";
+}
+
+/// <summary>
+/// Réponse à POST api/auth/connexion : un défi, pas encore de jeton d'accès.
+/// Le jeton de défi reste côté serveur (ConnexionsEnAttente), jamais dans le navigateur.
+/// </summary>
+[XmlRoot("Defi")]
+public sealed class Defi
+{
+    public string Jeton { get; set; } = string.Empty;
+    public DateTime Expiration { get; set; }
+
+    /// <summary><see cref="EtapesConnexion.Code"/> ou <see cref="EtapesConnexion.Enrolement"/>.</summary>
+    public string Etape { get; set; } = EtapesConnexion.Code;
+    public EmployeApi Employe { get; set; } = new();
+
+    /// <summary>Présent seulement à l'étape Enrolement.</summary>
+    public EnrolementApi? Enrolement { get; set; }
+}
+
+[XmlType("Enrolement")]
+public sealed class EnrolementApi
+{
+    /// <summary>Secret en base32 (saisie manuelle).</summary>
+    public string Secret { get; set; } = string.Empty;
+
+    /// <summary>URI otpauth:// à afficher en QR code.</summary>
+    public string Uri { get; set; } = string.Empty;
+}
+
+[XmlRoot("SecondFacteur")]
+public sealed class SecondFacteurRequete
+{
+    public string Defi { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
+}
+
+[XmlRoot("Verification")]
+public sealed class VerificationRequete
+{
+    public string MotDePasse { get; set; } = string.Empty;
+}
+
+[XmlRoot("ResultatVerification")]
+public sealed class ResultatVerification
+{
+    public bool Valide { get; set; }
+}
+
 [XmlType("Employe")]
 public sealed class EmployeApi
 {

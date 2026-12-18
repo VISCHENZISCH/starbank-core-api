@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using StarBank.Application.Abstractions;
+using StarBank.Application.Auth;
 
 namespace StarBank.Api.Securite;
 
@@ -24,6 +25,7 @@ public static class AuthentificationExtensions
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IJetonService, JetonService>();
+        services.AddSingleton<IDefiService, DefiService>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -48,7 +50,7 @@ public static class AuthentificationExtensions
         services.AddSingleton<IAuthorizationHandler, MotDePasseAJourHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, MotDePasseProvisoireResultHandler>();
 
-        // Anti force brute : 10 tentatives par minute et par adresse IP (connexion + changement de mot de passe).
+        // Anti force brute : 10 tentatives par minute et par adresse IP (connexion, second facteur, vérification et changement de mot de passe).
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

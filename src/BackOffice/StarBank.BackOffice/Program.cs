@@ -33,9 +33,7 @@ builder.Services.AddOptions<ApiCoreOptions>()
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<JetonApiHandler>();
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
-builder.Services.AjouterClientApi<IAuthApi, HttpAuthApi, FakeAuthApi>(builder.Configuration, "Auth");
-builder.Services.AjouterClientFacticeSeulement<ISecondFacteurApi, FakeSecondFacteurApi>(builder.Configuration, "SecondFacteur");
-builder.Services.AjouterClientFacticeSeulement<IVerificationMotDePasseApi, FakeVerificationMotDePasseApi>(builder.Configuration, "VerificationMotDePasse");
+builder.Services.AjouterAuthApi(builder.Configuration);
 builder.Services.AjouterClientFacticeSeulement<ITableauDeBordApi, FakeTableauDeBordApi>(builder.Configuration, "TableauDeBord");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();

@@ -59,6 +59,10 @@
                         <span class="journal-corps">
                             <span class="t-14">@j.Action</span>
                             <span class="journal-quand">@j.Meta</span>
+                            @if (j.Motif is not null)
+                            {
+                                <span class="journal-quand">Motif : @j.Motif</span>
+                            }
                         </span>
                     </li>
                 }
@@ -79,12 +83,34 @@
             else if (vue.PeutDesactiver)
             {
                 <p class="sb-aide">La désactivation coupe l'accès immédiatement, sessions en cours comprises. Le compte et son journal sont conservés.</p>
-                <sb-bouton variante="DangerContour" href="@vue.Adresse(DecisionEmploye.Desactiver)" compact class="self-start">Désactiver le compte</sb-bouton>
+                <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.Desactiver)" compact class="self-start">Désactiver le compte</sb-bouton>
             }
             else
             {
                 <p class="alerte-info">Compte désactivé : l'employé ne peut plus se connecter. La réactivation lui rend l'accès avec son rôle actuel.</p>
-                <sb-bouton variante="Principal" href="@vue.Adresse(DecisionEmploye.Reactiver)" compact class="self-start">Réactiver le compte</sb-bouton>
+                <sb-bouton variante="Principal" href="@vue.Adresse(ActionCompte.Reactiver)" compact class="self-start">Réactiver le compte</sb-bouton>
+            }
+        </section>
+        <section aria-labelledby="t-securite" class="sb-carte">
+            <div class="sb-carte-tete">
+                <h2 id="t-securite" class="sb-titre-carte">Sécurité du compte</h2>
+                <sb-pastille statut="@vue.SecondFacteur.Statut">Second facteur : @vue.SecondFacteur.Libelle.ToLowerInvariant()</sb-pastille>
+            </div>
+            <p class="sb-aide">@vue.ExplicationSecondFacteur</p>
+            @if (vue.Interdit is not null)
+            {
+                <p class="sb-aide">@vue.Interdit</p>
+            }
+            else if (vue.PeutReinitialiser)
+            {
+                <div class="sb-rangee">
+                    <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.ReinitialiserMotDePasse)" compact>Réinitialiser le mot de passe</sb-bouton>
+                    <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.ReinitialiserSecondFacteur)" compact>Réinitialiser le second facteur</sb-bouton>
+                </div>
+            }
+            else
+            {
+                <p class="sb-aide">Compte désactivé : réactivez-le pour réinitialiser son mot de passe ou son second facteur.</p>
             }
         </section>
         @if (vue.Provisoire)
@@ -97,30 +123,28 @@
     </div>
 </div>
 
-@if (Model.Fenetre is { } decision)
+@if (Model.Fenetre is { } action)
 {
-    var desactiver = decision == DecisionEmploye.Desactiver;
-    <sb-fenetre id="fenetre-employe" titre="@(desactiver ? "Désactiver le compte" : "Réactiver le compte")" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(desactiver ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+    var texte = vue.Texte(action);
+    <sb-fenetre id="fenetre-employe" titre="@texte.Titre" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(texte.Danger ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
         <div class="sb-bloc">
             <p class="sb-caption"><span class="mono">@vue.Matricule</span></p>
             <p class="compte-nom">@vue.Nom</p>
-            <p class="sb-meta">@(desactiver
-                ? "L'employé ne pourra plus se connecter ; ses sessions et jetons en cours sont coupés immédiatement."
-                : "L'employé pourra de nouveau se connecter avec son rôle actuel.")</p>
+            <p class="sb-meta">@texte.Explication</p>
         </div>
         @if (Model.ErreurAction is not null)
         {
             <p class="alerte-err" role="alert">@Model.ErreurAction</p>
         }
         <form method="post" asp-route-id="@vue.Id" class="sb-pile-16" novalidate>
-            <input type="hidden" name="decision" value="@VueFicheEmploye.Code(decision)">
+            <input type="hidden" name="decision" value="@VueFicheEmploye.Code(action)">
             <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueFicheEmploye.MotifMax"
                       aide="Entre 20 et 500 caractères : le motif est lu par l'audit."
-                      placeholder="@(desactiver ? "Ex. fin de contrat au 31/12, demande de la direction d'agence" : "Ex. retour de congé, accès validé par la direction d'agence")" />
+                      placeholder="@texte.Exemple" />
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
                 <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
-                @(desactiver ? $"Je confirme la désactivation du compte de {vue.Nom}" : $"Je confirme la réactivation du compte de {vue.Nom}")
+                @texte.Confirmation
             </label>
             @if (Model.ConfirmationManquante)
             {
@@ -130,9 +154,21 @@
                 <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
                 <div class="sb-rangee">
                     <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
-                    <sb-bouton variante="@(desactiver ? VarianteBouton.Danger : VarianteBouton.Principal)" type="submit">@(desactiver ? "Désactiver le compte" : "Réactiver le compte")</sb-bouton>
+                    <sb-bouton variante="@(texte.Danger ? VarianteBouton.Danger : VarianteBouton.Principal)" type="submit">@texte.Bouton</sb-bouton>
                 </div>
             </div>
         </form>
+    </sb-fenetre>
+}
+
+@if (Model.MotDePasseProvisoire is { } motDePasse)
+{
+    <sb-fenetre id="fenetre-succes" titre="Mot de passe réinitialisé" succes serree fermer-href="@vue.Url">
+        <p class="sb-aide"><span class="c-ink">@vue.Nom</span> · <span class="mono c-ink">@vue.Matricule</span>. Mot de passe provisoire, affiché une seule fois :</p>
+        <p class="compte-nom mono" id="mot-de-passe-provisoire">@motDePasse</p>
+        <p class="sb-aide">L'employé devra le changer à sa prochaine connexion. Si ce mot de passe est perdu, réinitialisez-le de nouveau pour en obtenir un autre.</p>
+        <div class="sb-rangee">
+            <sb-bouton variante="Principal" href="@vue.Url">Fermer</sb-bouton>
+        </div>
     </sb-fenetre>
 }

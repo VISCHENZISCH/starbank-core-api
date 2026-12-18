@@ -27,7 +27,7 @@ public sealed class DemoOptions
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(attendu), Encoding.UTF8.GetBytes(saisi));
 }
 
-public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi
+public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi
 {
     /// <summary>Employés des maquettes (Tableau-de-bord : A. Hounkpè ; Action-sensible : M. Kpossou).</summary>
     public static readonly IReadOnlyList<EmployeApi> Employes =
@@ -40,11 +40,30 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi
         new() { Id = Guid.Parse("6f1c2a4e-0000-4000-8000-000000000501"), Matricule = "CNS-009", Nom = "B. Nouveau", Login = "conseiller.09", Role = RolesApi.Conseiller, Actif = true, DoitChangerMotDePasse = true },
     ];
 
-    public Task<Authentification?> ConnexionAsync(string login, string motDePasse, CancellationToken ct)
+    private const string PrefixeDefi = "defi-factice:";
+
+    /// <summary>Démonstration : toujours l'étape Code (jamais d'enrôlement).</summary>
+    public Task<Defi?> ConnexionAsync(string login, string motDePasse, CancellationToken ct)
     {
         var employe = Employes.FirstOrDefault(e => string.Equals(e.Login, login, StringComparison.OrdinalIgnoreCase));
         var ok = DemoOptions.Egal(demo.Value.MotDePasse, motDePasse);
-        if (employe is null || !ok) return Task.FromResult<Authentification?>(null);
+        if (employe is null || !ok) return Task.FromResult<Defi?>(null);
+        return Task.FromResult<Defi?>(new Defi
+        {
+            Jeton = PrefixeDefi + employe.Id,
+            Expiration = DateTime.UtcNow.AddMinutes(5),
+            Etape = EtapesConnexion.Code,
+            Employe = employe
+        });
+    }
+
+    public Task<Authentification?> VerifierCodeAsync(string jetonDefi, string code, CancellationToken ct)
+    {
+        var employe = jetonDefi.StartsWith(PrefixeDefi, StringComparison.Ordinal) && Guid.TryParse(jetonDefi[PrefixeDefi.Length..], out var id)
+            ? Employes.FirstOrDefault(e => e.Id == id)
+            : null;
+        if (employe is null || !DemoOptions.Egal(demo.Value.CodeSecondFacteur, code))
+            return Task.FromResult<Authentification?>(null);
         return Task.FromResult<Authentification?>(new Authentification
         {
             Jeton = "jeton-factice-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
@@ -52,17 +71,8 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi
             Employe = employe
         });
     }
-}
 
-public sealed class FakeSecondFacteurApi(IOptions<DemoOptions> demo) : ISecondFacteurApi
-{
-    public Task<bool> VerifierCodeAsync(Guid employeId, string code, CancellationToken ct) =>
-        Task.FromResult(DemoOptions.Egal(demo.Value.CodeSecondFacteur, code));
-}
-
-/// <summary>Le mot de passe de démonstration (ApiCore:Demo:MotDePasse) est celui de tous les employés.</summary>
-public sealed class FakeVerificationMotDePasseApi(IOptions<DemoOptions> demo) : IVerificationMotDePasseApi
-{
+    /// <summary>Le mot de passe de démonstration (ApiCore:Demo:MotDePasse) est celui de tous les employés.</summary>
     public Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct) =>
         Task.FromResult(DemoOptions.Egal(demo.Value.MotDePasse, motDePasse));
 }

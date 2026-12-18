@@ -12,12 +12,15 @@ namespace StarBank.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(AuthService auth, EmployeService employes) : ControllerBase
 {
-    /// <summary>Échange login + mot de passe contre un jeton Bearer.</summary>
+    /// <summary>
+    /// Première étape : login + mot de passe. Renvoie un défi (5 minutes) à relever par le code à 6 chiffres,
+    /// avec le secret à enrôler la première fois. Aucun jeton d'accès à ce stade.
+    /// </summary>
     [HttpPost("connexion")]
     [AllowAnonymous]
     [EnableRateLimiting(AuthentificationExtensions.LimiteConnexion)]
     [Consumes("application/xml")]
-    public async Task<AuthentificationDto> Connexion(ConnexionRequest req, CancellationToken ct)
+    public async Task<DefiDto> Connexion(ConnexionRequest req, CancellationToken ct)
     {
         // Pour le journal d'audit : login tenté (succès ou échec) et employé reconnu.
         HttpContext.Items[AuditMiddleware.CleLogin] = req.Login;
@@ -25,6 +28,26 @@ public class AuthController(AuthService auth, EmployeService employes) : Control
         HttpContext.Items[AuditMiddleware.CleEmployeId] = resultat.Employe.Id;
         return resultat;
     }
+
+    /// <summary>Seconde étape : défi + code à 6 chiffres contre le jeton Bearer complet.</summary>
+    [HttpPost("second-facteur")]
+    [AllowAnonymous]
+    [EnableRateLimiting(AuthentificationExtensions.LimiteConnexion)]
+    [Consumes("application/xml")]
+    public Task<AuthentificationDto> SecondFacteur(SecondFacteurRequest req, CancellationToken ct) =>
+        auth.ValiderSecondFacteurAsync(req, (login, id) =>
+        {
+            HttpContext.Items[AuditMiddleware.CleLogin] = login;
+            HttpContext.Items[AuditMiddleware.CleEmployeId] = id;
+        }, ct);
+
+    /// <summary>Vérifie le mot de passe de l'employé connecté (re-saisie avant une action critique). Toujours 200 : valide ou non.</summary>
+    [HttpPost("verification")]
+    [Authorize(Policy = Politiques.MotDePasseProvisoireAccepte)]
+    [EnableRateLimiting(AuthentificationExtensions.LimiteConnexion)]
+    [Consumes("application/xml")]
+    public Task<ResultatVerificationDto> Verification(VerificationRequest req, CancellationToken ct) =>
+        auth.VerifierMotDePasseAsync(User.EmployeId(), req, ct);
 
     /// <summary>L'employé connecté.</summary>
     [HttpGet("moi")]

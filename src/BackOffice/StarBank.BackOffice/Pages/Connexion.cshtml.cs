@@ -17,8 +17,11 @@ namespace StarBank.BackOffice.Pages;
 /// Connexion employé en deux étapes dans le même panneau :
 /// 1. identifiant et mot de passe ; 2. code à 6 chiffres de l'application d'authentification.
 /// La session ne s'ouvre qu'après le code.
+/// La première fois, l'étape 2 commence par l'enrôlement de l'application d'authentification (QR code et clé).
 /// </summary>
 [EnableRateLimiting(LimiteConnexion.Nom)]
+// L'étape d'enrôlement affiche la clé du second facteur : aucune version de la page ne doit rester en cache (ni retour arrière).
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class ConnexionModel(
     IAuthApi auth,
     ISecondFacteurApi secondFacteur,
@@ -59,6 +62,15 @@ public class ConnexionModel(
     /// <summary>Identifiant rappelé à l'étape 2.</summary>
     public string? LoginEnAttente { get; private set; }
 
+    /// <summary>Étape 2 d'un employé qui n'a pas encore d'application d'authentification : QR code et clé à saisir.</summary>
+    public bool Enrolement { get; private set; }
+
+    /// <summary>QR code de l'URI otpauth, en image « data: » ; seulement pendant l'enrôlement.</summary>
+    public string? QrCode { get; private set; }
+
+    /// <summary>Clé de l'enrôlement groupée par 4 caractères, pour une saisie manuelle.</summary>
+    public string? CleManuelle { get; private set; }
+
     public string? Erreur { get; private set; }
     public ReseauInterne.Poste Poste { get; private set; } = new("poste inconnu", "—", false);
 
@@ -92,10 +104,16 @@ public class ConnexionModel(
             return Refuser(MessageRefus);
         }
 
-        Authentification? reponse;
+        Defi? reponse;
         try
         {
             reponse = await auth.ConnexionAsync(Identifiant.Trim(), MotDePasse, ct);
+        }
+        catch (ApiCoreException e) when (e.EstRefusMetier && !string.IsNullOrWhiteSpace(e.Probleme?.Detail))
+        {
+            // Second facteur bloqué : le détail de l'API dit quoi faire.
+            journal.LogWarning("Connexion de {Login} refusée par l'API Core : second facteur bloqué", Identifiant);
+            return Refuser(e.Probleme!.Detail!);
         }
         catch (ApiCoreException e)
         {
@@ -115,7 +133,7 @@ public class ConnexionModel(
             HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true,
             MaxAge = ConnexionsEnAttente.Duree
         });
-        journal.LogInformation("Mot de passe accepté pour {Login} depuis {AdresseIp} : code demandé", reponse.Employe.Login, Poste.Adresse);
+        journal.LogInformation("Mot de passe accepté pour {Login} depuis {AdresseIp} : {Etape} demandé", reponse.Employe.Login, Poste.Adresse, reponse.Etape);
         // Redirection : un rechargement de la page ne renvoie jamais le mot de passe.
         return RedirectToPage(new { retour = Retour });
     }
@@ -129,24 +147,31 @@ public class ConnexionModel(
         var attente = AttenteCourante();
         if (attente is null) { AbandonnerAttente(); return Refuser(MessageExpire); }
 
-        var reponse = attente.Reponse;
+        var defi = attente.Defi;
         var code = CodeSaisi(Code);
-        bool valide;
+        Authentification? reponse = null;
         try
         {
-            valide = code is not null && await secondFacteur.VerifierCodeAsync(reponse.Employe.Id, code, ct);
+            if (code is not null) reponse = await secondFacteur.VerifierCodeAsync(defi.Jeton, code, ct);
+        }
+        catch (ApiCoreException e) when (e.EstRefusMetier && !string.IsNullOrWhiteSpace(e.Probleme?.Detail))
+        {
+            // Second facteur bloqué après trop d'erreurs : seule la RH peut le réinitialiser.
+            journal.LogWarning("Connexion de {Login} refusée par l'API Core : second facteur bloqué", defi.Employe.Login);
+            AbandonnerAttente();
+            return Refuser(e.Probleme!.Detail!);
         }
         catch (ApiCoreException e)
         {
-            journal.LogError(e, "API Core indisponible pendant la vérification du code de {Login} ({Statut})", reponse.Employe.Login, e.CodeAffiche);
+            journal.LogError(e, "API Core indisponible pendant la vérification du code de {Login} ({Statut})", defi.Employe.Login, e.CodeAffiche);
             return RefuserCode(attente, MessageIndisponible);
         }
 
-        if (!valide)
+        if (reponse is null)
         {
-            journal.LogWarning("Code refusé pour {Login} depuis {AdresseIp}", reponse.Employe.Login, Poste.Adresse);
+            journal.LogWarning("Code refusé pour {Login} depuis {AdresseIp}", defi.Employe.Login, Poste.Adresse);
             if (attente.CompterEchec()) return RefuserCode(attente, MessageCodeRefuse);
-            journal.LogWarning("Connexion de {Login} annulée : trop de codes incorrects", reponse.Employe.Login);
+            journal.LogWarning("Connexion de {Login} annulée : trop de codes incorrects", defi.Employe.Login);
             AbandonnerAttente();
             return Refuser(MessageTropDEssais);
         }
@@ -192,7 +217,13 @@ public class ConnexionModel(
     private void PasserAuCode(ConnexionsEnAttente.Attente attente)
     {
         Etape = 2;
-        LoginEnAttente = attente.Reponse.Employe.Login;
+        LoginEnAttente = attente.Defi.Employe.Login;
+        if (attente.Defi.Etape == EtapesConnexion.Enrolement && attente.Defi.Enrolement is { } enrolement)
+        {
+            Enrolement = true;
+            QrCode = VueEnrolement.QrCodeImage(enrolement.Uri);
+            CleManuelle = VueEnrolement.CleGroupee(enrolement.Secret);
+        }
     }
 
     private async Task OuvrirSessionAsync(Authentification reponse)

@@ -25,14 +25,24 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
         EmployeDto.From(await db.Employes.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct)
             ?? throw new NotFoundException("Employé", id));
 
-    public async Task<EmployeDto> CreerAsync(NouvelEmployeRequest req, Guid acteurId, CancellationToken ct)
+    /// <summary>
+    /// Crée le compte. Avec une clé d'idempotence déjà vue, renvoie le compte créé la première fois (Cree = false)
+    /// au lieu d'en créer un second ou de signaler un doublon.
+    /// </summary>
+    public async Task<(EmployeDto Employe, bool Cree)> CreerAsync(
+        NouvelEmployeRequest req, Guid acteurId, Guid? cle, CancellationToken ct)
     {
+        if (cle is { } k && await TrouverParCleAsync(k, ct) is { } existant)
+            return (EmployeDto.From(existant), false);
+
         var acteur = await ChargerAsync(acteurId, ct);
         if (req.Role == Role.Administrateur && acteur.Role != Role.Administrateur)
             throw new AccesRefuseException("Seul un administrateur peut créer un administrateur.");
 
-        if (await db.Employes.AnyAsync(e => e.Matricule == req.Matricule || e.Login == req.Login, ct))
-            throw new DomainException("Un employé avec ce matricule ou ce login existe déjà.");
+        if (await db.Employes.AnyAsync(e => e.Matricule == req.Matricule, ct))
+            throw new DoublonException("Matricule", "Un employé avec ce matricule existe déjà.");
+        if (await db.Employes.AnyAsync(e => e.Login == req.Login, ct))
+            throw new DoublonException("Login", "Un employé avec ce login existe déjà.");
 
         var employe = new Employe
         {
@@ -41,11 +51,66 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
             Login = req.Login,
             MotDePasseHash = hasher.Hasher(req.MotDePasse),
             Role = req.Role,
-            DoitChangerMotDePasse = true // mot de passe choisi par la RH/l'admin : provisoire
+            DoitChangerMotDePasse = true, // mot de passe choisi par la RH/l'admin : provisoire
+            CleCreation = cle
         };
         db.Employes.Add(employe);
-        await db.SaveChangesAsync(ct);
-        return EmployeDto.From(employe);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (cle is { } cleDejaVue)
+        {
+            // Deux envois simultanés avec la même clé : l'index unique a refusé le second, qui reçoit le compte du premier.
+            db.Employes.Entry(employe).State = EntityState.Detached;
+            if (await TrouverParCleAsync(cleDejaVue, ct) is { } premier) return (EmployeDto.From(premier), false);
+            throw;
+        }
+        return (EmployeDto.From(employe), true);
+    }
+
+    /// <summary>Complément d'audit d'une création (« id=… ») : relie l'entrée POST api/employes au compte créé.</summary>
+    public static string MarqueCreation(Guid id) => $"id={id}";
+
+    private Task<Employe?> TrouverParCleAsync(Guid cle, CancellationToken ct) =>
+        db.Employes.AsNoTracking().FirstOrDefaultAsync(e => e.CleCreation == cle, ct);
+
+    /// <summary>
+    /// Entrées du journal d'audit qui concernent l'employé : actions (hors lectures) sur sa ressource par d'autres
+    /// ou par lui, et ses propres connexions (mot de passe et second facteur). Les plus récentes d'abord, 50 au plus.
+    /// </summary>
+    public async Task<JournalEmployeDto> JournalAsync(Guid id, CancellationToken ct)
+    {
+        var employe = await db.Employes.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct)
+            ?? throw new NotFoundException("Employé", id);
+
+        var ressource = $"/api/employes/{id}";
+        var marqueLogin = $"(login={employe.Login})";
+        var marqueCreation = $"({MarqueCreation(id)})";
+        var entrees = await db.JournauxAudit.AsNoTracking()
+            .Where(j => (j.Ressource.Contains(ressource) && !j.Action.StartsWith("GET"))
+                        || (j.Action == "POST api/employes" && j.Ressource.Contains(marqueCreation))
+                        || ((j.Action.StartsWith("POST api/auth/connexion") || j.Action.StartsWith("POST api/auth/second-facteur"))
+                            && (j.EmployeId == id || j.Ressource.Contains(marqueLogin))))
+            .OrderByDescending(j => j.Horodatage)
+            .Take(50)
+            .ToListAsync(ct);
+
+        var idsAuteurs = entrees.Where(j => j.EmployeId is not null).Select(j => j.EmployeId!.Value).Distinct().ToList();
+        var logins = await db.Employes.AsNoTracking().Where(e => idsAuteurs.Contains(e.Id))
+            .ToDictionaryAsync(e => e.Id, e => e.Login, ct);
+
+        return new JournalEmployeDto
+        {
+            Entrees = entrees.Select(j => new EntreeJournalDto
+            {
+                Horodatage = DateTime.SpecifyKind(j.Horodatage, DateTimeKind.Utc),
+                Auteur = j.EmployeId is { } a && logins.TryGetValue(a, out var login) ? login : "inconnu",
+                Action = j.Action,
+                Resultat = j.Resultat,
+                Motif = j.Motif
+            }).ToList()
+        };
     }
 
     public async Task<EmployeDto> DesactiverAsync(Guid id, Guid acteurId, CancellationToken ct)
@@ -61,6 +126,22 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
     {
         var cible = await ChargerCibleAsync(id, acteurId, "réactiver", ct);
         cible.Actif = true;
+        await db.SaveChangesAsync(ct);
+        return EmployeDto.From(cible);
+    }
+
+    /// <summary>
+    /// Efface l'enrôlement du second facteur : l'employé devra s'enrôler de nouveau à sa prochaine connexion.
+    /// Les sessions en cours sont coupées (VersionJeton).
+    /// </summary>
+    public async Task<EmployeDto> ReinitialiserSecondFacteurAsync(Guid id, Guid acteurId, CancellationToken ct)
+    {
+        var cible = await ChargerCibleAsync(id, acteurId, "réinitialiser le second facteur de", ct);
+        cible.SecondFacteurSecret = null;
+        cible.SecondFacteurActif = false;
+        cible.EchecsSecondFacteur = 0;
+        cible.SecondFacteurDernierPas = null;
+        cible.VersionJeton++;
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }

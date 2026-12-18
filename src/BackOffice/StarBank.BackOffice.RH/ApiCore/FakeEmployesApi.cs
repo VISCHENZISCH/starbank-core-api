@@ -9,8 +9,9 @@ namespace StarBank.BackOffice.RH.ApiCore;
 
 /// <summary>
 /// Effectif de démonstration : les six comptes de connexion de FakeAuthApi, puis seize employés de l'agence
-/// (deux désactivés, un mot de passe provisoire). Les créations, désactivations et le journal sont gardés en mémoire
-/// tant que l'application tourne. ApiCore:Demo:EtatClients = « erreur » simule une panne de l'API.
+/// (deux désactivés, un mot de passe provisoire, un second facteur bloqué). Les créations, changements d'état,
+/// réinitialisations et le journal sont gardés en mémoire tant que l'application tourne. Mêmes règles que l'API Core :
+/// motif de 20 à 500 caractères, pas d'action sur son propre compte, administrateur protégé, clé d'idempotence. ApiCore:Demo:EtatClients = « erreur » simule une panne de l'API.
 /// </summary>
 public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider horloge) : IEmployesApi
 {
@@ -59,13 +60,15 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
         var liste = FakeAuthApi.Employes.Select((e, i) => new Etat
         {
             Employe = new Employe(e.Id, e.Matricule, e.Nom, e.Login, e.Role, e.Actif, e.DoitChangerMotDePasse,
-                e.DoitChangerMotDePasse ? null : Il_y_a(i % 2, i)),
+                e.DoitChangerMotDePasse ? null : Il_y_a(i % 2, i),
+                e.DoitChangerMotDePasse ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif),
             EntreLe = aujourdhui.AddDays(-(400 + i * 170)),
         }).ToList();
         liste.AddRange(Agence.Select(a => new Etat
         {
             Employe = new Employe(IdDe(a.N), a.Matricule, a.Nom, a.Login, a.Role, a.Actif, a.Provisoire,
-                a.Jours is { } j ? Il_y_a(j, a.N) : null),
+                a.Jours is { } j ? Il_y_a(j, a.N) : null,
+                a.N == 1011 ? EtatSecondFacteur.Bloque : a.Jours is null ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif),
             EntreLe = aujourdhui.AddDays(-(a.Provisoire ? 2 : 200 + a.N % 37 * 31)),
         }));
         foreach (var e in liste)
@@ -123,7 +126,7 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
             var id = Guid.NewGuid();
             var etat = new Etat
             {
-                Employe = new Employe(id, d.Matricule, d.Nom, d.Login, d.Role, true, true, null),
+                Employe = new Employe(id, d.Matricule, d.Nom, d.Login, d.Role, true, true, null, EtatSecondFacteur.AEnroler),
                 EntreLe = DateOnly.FromDateTime(Format.EnAgence(maintenant).DateTime),
             };
             etat.Journal.Add(new(maintenant, auteur.Login, "Création du compte · mot de passe provisoire", false));
@@ -135,31 +138,63 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
 
     public Task<ResultatChangementEmploye> ChangerEtatAsync(AuteurRH auteur, Guid id, DecisionEmploye decision, string motif, CancellationToken ct)
     {
+        var desactiver = decision == DecisionEmploye.Desactiver;
+        return Agir(auteur, id, motif, desactiver ? "désactiver" : "réactiver", (liste, cible) =>
+        {
+            var actif = !desactiver;
+            if (cible.Employe.Actif == actif) return new ResultatChangementEmploye(IssueChangementEmploye.SansEffet);
+            if (desactiver && cible.Employe.Role == RolesApi.Administrateur
+                && !liste.Any(e => e != cible && e.Employe.Role == RolesApi.Administrateur && e.Employe.Actif))
+                return Refus("Opération impossible : c'est le dernier administrateur actif.");
+
+            cible.Employe = cible.Employe with { Actif = actif };
+            Tracer(cible, auteur, actif ? "Réactivation du compte" : "Désactivation du compte · sessions coupées", !actif, motif);
+            return Fait;
+        });
+    }
+
+    public Task<ResultatChangementEmploye> ReinitialiserMotDePasseAsync(AuteurRH auteur, Guid id, string motDePasseProvisoire, string motif, CancellationToken ct) =>
+        Agir(auteur, id, motif, "réinitialiser le mot de passe de", (_, cible) =>
+        {
+            if (motDePasseProvisoire.Length < 12)
+                return Refus("Le mot de passe provisoire doit faire au moins 12 caractères.");
+            cible.Employe = cible.Employe with { DoitChangerMotDePasse = true };
+            Tracer(cible, auteur, "Réinitialisation du mot de passe · mot de passe provisoire", true, motif);
+            return Fait;
+        });
+
+    public Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
+        Agir(auteur, id, motif, "réinitialiser le second facteur de", (_, cible) =>
+        {
+            cible.Employe = cible.Employe with { SecondFacteur = EtatSecondFacteur.AEnroler };
+            Tracer(cible, auteur, "Réinitialisation du second facteur · sessions coupées", true, motif);
+            return Fait;
+        });
+
+    private static readonly ResultatChangementEmploye Fait = new(IssueChangementEmploye.Fait);
+
+    private static ResultatChangementEmploye Refus(string raison) => new(IssueChangementEmploye.Refuse, raison);
+
+    private void Tracer(Etat cible, AuteurRH auteur, string action, bool sensible, string motif) =>
+        cible.Journal.Add(new(horloge.GetUtcNow(), auteur.Login, action, sensible, motif.Trim()));
+
+    /// <summary>Règles communes aux actions sur un compte : motif, employé connu, pas soi-même, administrateur protégé.</summary>
+    private Task<ResultatChangementEmploye> Agir(AuteurRH auteur, Guid id, string motif, string verbe,
+        Func<List<Etat>, Etat, ResultatChangementEmploye> action)
+    {
         SimulerPanne();
         lock (_employes)
         {
             var liste = _employes.Value;
             var cible = liste.FirstOrDefault(e => e.Employe.Id == id);
             if (cible is null) return Task.FromResult(new ResultatChangementEmploye(IssueChangementEmploye.Introuvable));
-
-            var verbe = decision == DecisionEmploye.Desactiver ? "désactiver" : "réactiver";
+            var longueur = motif?.Trim().Length ?? 0;
+            if (longueur is < 20 or > 500) return Task.FromResult(Refus("Le motif doit faire entre 20 et 500 caractères."));
             if (string.Equals(cible.Employe.Login, auteur.Login, StringComparison.OrdinalIgnoreCase))
-                return Refus($"Vous ne pouvez pas {verbe} votre propre compte.");
+                return Task.FromResult(Refus($"Vous ne pouvez pas {verbe} votre propre compte."));
             if (cible.Employe.Role == RolesApi.Administrateur && !auteur.Administrateur)
-                return Refus("Seul un administrateur peut agir sur le compte d'un administrateur.");
-
-            var actif = decision == DecisionEmploye.Reactiver;
-            if (cible.Employe.Actif == actif) return Task.FromResult(new ResultatChangementEmploye(IssueChangementEmploye.SansEffet));
-            if (!actif && cible.Employe.Role == RolesApi.Administrateur
-                && !liste.Any(e => e != cible && e.Employe.Role == RolesApi.Administrateur && e.Employe.Actif))
-                return Refus("Opération impossible : c'est le dernier administrateur actif.");
-
-            cible.Employe = cible.Employe with { Actif = actif };
-            cible.Journal.Add(new(horloge.GetUtcNow(), auteur.Login, actif ? "Réactivation du compte" : "Désactivation du compte · sessions coupées", !actif));
-            return Task.FromResult(new ResultatChangementEmploye(IssueChangementEmploye.Fait));
+                return Task.FromResult(Refus("Seul un administrateur peut agir sur le compte d'un administrateur."));
+            return Task.FromResult(action(liste, cible));
         }
-
-        static Task<ResultatChangementEmploye> Refus(string raison) =>
-            Task.FromResult(new ResultatChangementEmploye(IssueChangementEmploye.Refuse, raison));
     }
 }

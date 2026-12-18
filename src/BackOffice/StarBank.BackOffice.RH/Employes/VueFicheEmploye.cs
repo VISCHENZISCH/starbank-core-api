@@ -8,7 +8,13 @@ namespace StarBank.BackOffice.RH.Employes;
 
 public sealed record InfoVue(string Terme, string Valeur, bool Mono = false);
 
-public sealed record EvenementVue(string Action, string Meta, bool Sensible);
+public sealed record EvenementVue(string Action, string Meta, bool Sensible, string? Motif = null);
+
+/// <summary>Action sensible proposée sur la fiche (fenêtre avec motif, case de confirmation, POST puis redirection).</summary>
+public enum ActionCompte { Desactiver, Reactiver, ReinitialiserMotDePasse, ReinitialiserSecondFacteur }
+
+/// <summary>Textes de la fenêtre d'une action : la page ne compose rien.</summary>
+public sealed record TexteAction(string Titre, string Explication, string Exemple, string Confirmation, string Bouton, bool Danger);
 
 /// <summary>Fiche employé, déjà mise en forme : la vue ne calcule rien.</summary>
 public sealed class VueFicheEmploye
@@ -23,6 +29,8 @@ public sealed class VueFicheEmploye
     public required string Matricule { get; init; }
     public required string SousTitre { get; init; }
     public required (string Libelle, StatutPastille Statut) Statut { get; init; }
+    public required (string Libelle, StatutPastille Statut) SecondFacteur { get; init; }
+    public required string ExplicationSecondFacteur { get; init; }
     public required bool Provisoire { get; init; }
     public required bool Actif { get; init; }
     public required IReadOnlyList<InfoVue> Informations { get; init; }
@@ -35,15 +43,53 @@ public sealed class VueFicheEmploye
     public bool PeutDesactiver => Interdit is null && Actif;
     public bool PeutReactiver => Interdit is null && !Actif;
 
-    public string Adresse(DecisionEmploye d) => $"{Url}?decision={Code(d)}";
+    /// <summary>Les réinitialisations n'ont de sens que sur un compte actif (un compte désactivé ne se connecte pas).</summary>
+    public bool PeutReinitialiser => Interdit is null && Actif;
 
-    public static string Code(DecisionEmploye d) => d == DecisionEmploye.Desactiver ? "desactiver" : "reactiver";
-
-    public static DecisionEmploye? LireDecision(string? code) => code switch
+    public bool Autorise(ActionCompte a) => a switch
     {
-        "desactiver" => DecisionEmploye.Desactiver,
-        "reactiver" => DecisionEmploye.Reactiver,
+        ActionCompte.Desactiver => PeutDesactiver,
+        ActionCompte.Reactiver => PeutReactiver,
+        _ => PeutReinitialiser
+    };
+
+    public string Adresse(ActionCompte a) => $"{Url}?decision={Code(a)}";
+
+    public static string Code(ActionCompte a) => a switch
+    {
+        ActionCompte.Desactiver => "desactiver",
+        ActionCompte.Reactiver => "reactiver",
+        ActionCompte.ReinitialiserMotDePasse => "mot-de-passe",
+        _ => "second-facteur"
+    };
+
+    public static ActionCompte? LireAction(string? code) => code switch
+    {
+        "desactiver" => ActionCompte.Desactiver,
+        "reactiver" => ActionCompte.Reactiver,
+        "mot-de-passe" => ActionCompte.ReinitialiserMotDePasse,
+        "second-facteur" => ActionCompte.ReinitialiserSecondFacteur,
         _ => null
+    };
+
+    public TexteAction Texte(ActionCompte a) => a switch
+    {
+        ActionCompte.Desactiver => new("Désactiver le compte",
+            "L'employé ne pourra plus se connecter ; ses sessions et jetons en cours sont coupés immédiatement.",
+            "Ex. fin de contrat au 31/12, demande de la direction d'agence",
+            $"Je confirme la désactivation du compte de {Nom}", "Désactiver le compte", true),
+        ActionCompte.Reactiver => new("Réactiver le compte",
+            "L'employé pourra de nouveau se connecter avec son rôle actuel.",
+            "Ex. retour de congé, accès validé par la direction d'agence",
+            $"Je confirme la réactivation du compte de {Nom}", "Réactiver le compte", false),
+        ActionCompte.ReinitialiserMotDePasse => new("Réinitialiser le mot de passe",
+            "Un mot de passe provisoire est tiré et affiché une seule fois ; l'ancien mot de passe ne fonctionne plus et l'employé devra en choisir un à sa prochaine connexion.",
+            "Ex. mot de passe oublié, identité vérifiée au guichet RH",
+            $"Je confirme la réinitialisation du mot de passe de {Nom}", "Réinitialiser le mot de passe", true),
+        _ => new("Réinitialiser le second facteur",
+            "L'application d'authentification liée au compte est déliée et les sessions en cours sont coupées. L'employé se réenrôlera à sa prochaine connexion.",
+            "Ex. téléphone perdu, identité vérifiée au guichet RH",
+            $"Je confirme la réinitialisation du second facteur de {Nom}", "Réinitialiser le second facteur", true)
     };
 
     private static string Date(DateOnly d) => d.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
@@ -53,9 +99,16 @@ public sealed class VueFicheEmploye
         var e = f.Employe;
         string? interdit = null;
         if (string.Equals(e.Login, auteur.Login, StringComparison.OrdinalIgnoreCase))
-            interdit = "C'est votre propre compte : un autre employé de la RH doit le désactiver ou le réactiver.";
+            interdit = "C'est votre propre compte : un autre employé de la RH doit agir dessus.";
         else if (e.Role == RolesApi.Administrateur && !auteur.Administrateur)
-            interdit = "Compte administrateur : seul un administrateur peut le désactiver ou le réactiver.";
+            interdit = "Compte administrateur : seul un administrateur peut agir dessus.";
+
+        var (libelle2f, pastille2f, explication2f) = e.SecondFacteur switch
+        {
+            EtatSecondFacteur.Actif => ("Actif", StatutPastille.Ok, "Un code à 6 chiffres est demandé à chaque connexion."),
+            EtatSecondFacteur.Bloque => ("Bloqué", StatutPastille.Erreur, "Trop de codes faux : l'employé est bloqué. Réinitialisez le second facteur pour qu'il se réenrôle."),
+            _ => ("À enrôler", StatutPastille.Attente, "L'employé liera son application d'authentification à sa prochaine connexion.")
+        };
 
         return new VueFicheEmploye
         {
@@ -65,6 +118,8 @@ public sealed class VueFicheEmploye
             Matricule = e.Matricule,
             SousTitre = RolesApi.Libelle(e.Role) + (f.EntreLe is { } entre ? $" · depuis {Format.Mois[entre.Month - 1]} {entre.Year}" : ""),
             Statut = VueEmployes.Statut(e),
+            SecondFacteur = (libelle2f, pastille2f),
+            ExplicationSecondFacteur = explication2f,
             Provisoire = e.Actif && e.DoitChangerMotDePasse,
             Actif = e.Actif,
             Informations =
@@ -75,16 +130,21 @@ public sealed class VueFicheEmploye
                 new("Entré le", f.EntreLe is { } d ? Date(d) : "—"),
                 new("Dernière connexion", e.DerniereConnexion is { } c ? Format.JourEtHeure(c, maintenant) : "jamais"),
                 new("Mot de passe", e.DoitChangerMotDePasse ? "provisoire, à changer à la 1re connexion" : "choisi par l'employé"),
+                new("Second facteur", libelle2f.ToLowerInvariant()),
             ],
             Journal = f.Journal.Take(EvenementsAffiches)
-                .Select(j => new EvenementVue(j.Action, $"{Format.JourEtHeure(j.Quand, maintenant)} · {j.Auteur}", j.Sensible)).ToList(),
+                .Select(j => new EvenementVue(j.Action, $"{Format.JourEtHeure(j.Quand, maintenant)} · {j.Auteur}", j.Sensible, j.Motif)).ToList(),
             Interdit = interdit,
         };
     }
 
-    public static string Toast(DecisionEmploye d, IssueChangementEmploye issue) => issue == IssueChangementEmploye.SansEffet
+    public static string Toast(ActionCompte a, IssueChangementEmploye issue) => issue == IssueChangementEmploye.SansEffet
         ? "Aucun changement : le compte avait déjà été modifié."
-        : d == DecisionEmploye.Desactiver
-            ? "Compte désactivé · sessions coupées, motif enregistré dans le journal d'audit"
-            : "Compte réactivé · motif enregistré dans le journal d'audit";
+        : a switch
+        {
+            ActionCompte.Desactiver => "Compte désactivé · sessions coupées, motif enregistré dans le journal d'audit",
+            ActionCompte.Reactiver => "Compte réactivé · motif enregistré dans le journal d'audit",
+            ActionCompte.ReinitialiserMotDePasse => "Mot de passe réinitialisé · motif enregistré dans le journal d'audit",
+            _ => "Second facteur réinitialisé · sessions coupées, l'employé se réenrôlera à sa prochaine connexion"
+        };
 }

@@ -664,6 +664,13 @@ fieldset.seg { border: 0; margin: 0; min-width: 0; }
 /* Boutons : « Continuer » en accent plein, action secondaire en contour. */
 .cx-cote .bp, .cx-cote .bo { width: 100%; height: 46px; justify-content: center; font-size: 14px; }
 .cx-continuer { font-weight: 700; }
+
+/* Enrôlement de l'application d'authentification : QR code sur fond blanc (zone de silence exigée par les lecteurs), puis la clé en clair. */
+.cx-enrolement { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cx-qr { display: block; width: 176px; height: 176px; padding: 10px; box-sizing: content-box; border-radius: var(--sb-r-block); background: #fff; image-rendering: pixelated; }
+.cx-enrolement-legende { font-size: 12px; line-height: 1.4; text-align: center; color: var(--sb-ink-2); }
+.cx-cle { max-width: 100%; padding: 8px 14px; border: 1px solid var(--sb-border); border-radius: var(--sb-r-pill); background: var(--sb-surface-2);
+  font-family: var(--sb-mono); font-size: 13px; font-weight: 500; letter-spacing: 1px; text-align: center; overflow-wrap: anywhere; color: var(--sb-ink); user-select: all; }
 .cx-cote .bo { font-weight: 500; }
 .cx-separateur { display: flex; align-items: center; gap: 16px; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--sb-ink-2); }
 .cx-separateur::before, .cx-separateur::after { content: ""; flex: 1; height: 1px; background: var(--sb-line); }

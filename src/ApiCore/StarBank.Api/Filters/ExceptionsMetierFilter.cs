@@ -19,6 +19,7 @@ public class ExceptionsMetierFilter : IExceptionFilter
             IdentifiantsInvalidesException => (StatusCodes.Status401Unauthorized, "Authentification refusée"),
             AccesRefuseException => (StatusCodes.Status403Forbidden, "Accès refusé"),
             NotFoundException => (StatusCodes.Status404NotFound, "Ressource introuvable"),
+            DoublonException => (StatusCodes.Status409Conflict, "Doublon"),
             DomainException => (StatusCodes.Status422UnprocessableEntity, "Règle métier non respectée"),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflit de mise à jour"),
             _ => null
@@ -29,14 +30,17 @@ public class ExceptionsMetierFilter : IExceptionFilter
             ? "La ressource a été modifiée par une autre opération. Réessayez."
             : context.Exception.Message;
 
-        context.Result = new ObjectResult(new ProblemDetails
+        var probleme = new ProblemDetails
         {
             Status = m.status,
             Title = m.titre,
             Detail = detail,
             Instance = context.HttpContext.Request.Path
-        })
-        { StatusCode = m.status };
+        };
+        if (context.Exception is DoublonException doublon)
+            probleme.Extensions["champ"] = doublon.Champ; // Matricule ou Login : le client sait quel champ signaler
+
+        context.Result = new ObjectResult(probleme) { StatusCode = m.status };
         context.ExceptionHandled = true;
     }
 }

@@ -40,8 +40,6 @@ public class UsineBackOffice : WebApplicationFactory<Program>
             ["ApiCore:Factices:Clients"] = "true",
             ["ApiCore:Factices:Comptes"] = "true",
             ["ApiCore:Factices:TableauDeBord"] = "true",
-            ["ApiCore:Factices:SecondFacteur"] = "true",
-            ["ApiCore:Factices:VerificationMotDePasse"] = "true",
             ["ApiCore:Factices:TransactionsEnAttente"] = "true",
             ["ApiCore:Factices:Auth"] = "true",
             ["ApiCore:Factices:DecisionsTransactions"] = "true",

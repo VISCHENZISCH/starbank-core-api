@@ -53,3 +53,4 @@ app.MapHealthChecks("/health").AllowAnonymous();
 await app.Services.AmorcerAdministrateurAsync();
 
 await app.RunAsync();
+public partial class Program;

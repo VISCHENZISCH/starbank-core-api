@@ -2,6 +2,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/ApiCore/">
     <Project Path="src/ApiCore/StarBank.Api/StarBank.Api.csproj" />
+    <Project Path="src/ApiCore/StarBank.Api.Tests/StarBank.Api.Tests.csproj" />
     <Project Path="src/ApiCore/StarBank.Application/StarBank.Application.csproj" />
     <Project Path="src/ApiCore/StarBank.Domain/StarBank.Domain.csproj" />
     <Project Path="src/ApiCore/StarBank.Infrastructure/StarBank.Infrastructure.csproj" />

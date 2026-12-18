@@ -64,6 +64,7 @@ src/ApiCore/
 cd src/ApiCore/StarBank.Api
 dotnet user-secrets set "ConnectionStrings:StarBank" "Host=localhost;Database=starbank;Username=starbank_api;Password=..."
 dotnet user-secrets set "Jwt:Cle" "<base64, 32 octets minimum>"
+dotnet user-secrets set "SecondFacteur:Cle" "<base64, 32 octets>"
 dotnet user-secrets set "Amorcage:Administrateur:Login" "admin"
 dotnet user-secrets set "Amorcage:Administrateur:MotDePasse" "..."
 

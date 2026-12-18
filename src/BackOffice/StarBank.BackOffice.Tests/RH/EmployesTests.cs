@@ -33,6 +33,17 @@ public class EmployesVueTests
         Assert.True(a.Length >= 12);
         Assert.NotEqual(a, VueNouvelEmploye.MotDePasseProvisoire());
     }
+
+    [Fact]
+    public void Un_401_de_l_api_parle_de_session_et_non_de_refus()
+    {
+        Assert.Equal(VueEmployes.MessageSessionExpiree,
+            VueEmployes.MessageErreurApi(new StarBank.BackOffice.Commun.ApiCore.ApiCoreException(HttpStatusCode.Unauthorized, "401")));
+        Assert.Contains("refusé la demande (403)",
+            VueEmployes.MessageErreurApi(new StarBank.BackOffice.Commun.ApiCore.ApiCoreException(HttpStatusCode.Forbidden, "403")));
+        Assert.Contains("ne répond pas (503)",
+            VueEmployes.MessageErreurApi(new StarBank.BackOffice.Commun.ApiCore.ApiCoreException(null, "panne")));
+    }
 }
 
 public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
@@ -113,6 +124,124 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
     {
         var r = await usine.Client(RolesApi.RH).PostAsync(Fiche(1001), new FormUrlEncodedContent(new Dictionary<string, string>()));
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Fact]
+    public async Task Fiche_affiche_l_etat_du_second_facteur()
+    {
+        var c = usine.Client(RolesApi.RH);
+        Assert.Contains("Second facteur : actif", await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+        Assert.Contains("Second facteur : bloqué", System.Net.WebUtility.HtmlDecode(await (await c.GetAsync(Fiche(1011))).Content.ReadAsStringAsync()));
+        Assert.Contains("Second facteur : à enrôler", System.Net.WebUtility.HtmlDecode(await (await c.GetAsync(Fiche(1007))).Content.ReadAsStringAsync()));
+    }
+
+    [Theory]
+    [InlineData("mot-de-passe", "Réinitialiser le mot de passe")]
+    [InlineData("second-facteur", "Réinitialiser le second facteur")]
+    public async Task Fenetre_de_reinitialisation_avec_motif_et_confirmation(string decision, string titre)
+    {
+        var c = usine.Client(RolesApi.RH);
+        var html = await (await c.GetAsync(Fiche(1001) + "?decision=" + decision)).Content.ReadAsStringAsync();
+        Assert.Contains("fenetre-employe", html);
+        Assert.Contains(titre, System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("name=\"Motif\"", html);
+        Assert.Contains("name=\"Confirme\"", html);
+        Assert.DoesNotContain(" style=\"", html);
+    }
+
+    [Theory]
+    [InlineData(RolesApi.Conseiller)]
+    [InlineData(RolesApi.Guichetier)]
+    [InlineData(RolesApi.Comptable)]
+    public async Task Reinitialisation_refusee_aux_autres_roles(string role)
+    {
+        var c = usine.Client(role);
+        Assert.Equal(HttpStatusCode.Redirect, (await c.GetAsync(Fiche(1001) + "?decision=second-facteur")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await c.PostAsync(Fiche(1001), new FormUrlEncodedContent(new Dictionary<string, string> { ["decision"] = "second-facteur" }))).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("mot-de-passe")]
+    [InlineData("second-facteur")]
+    public async Task Reinitialisation_sans_jeton_antiforgery_refusee(string decision)
+    {
+        var r = await usine.Client(RolesApi.RH).PostAsync(Fiche(1001), new FormUrlEncodedContent(new Dictionary<string, string> { ["decision"] = decision, ["Motif"] = Motif, ["Confirme"] = "true" }));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("mot-de-passe")]
+    [InlineData("second-facteur")]
+    public async Task Reinitialisation_exige_motif_et_confirmation(string decision)
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        var jeton = await Formulaires.JetonAsync(c, Fiche(1001));
+
+        var court = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", decision), ("Motif", "court"), ("Confirme", "true")));
+        Assert.Equal(HttpStatusCode.OK, court.StatusCode);
+        Assert.Contains("aria-invalid=\"true\"", await court.Content.ReadAsStringAsync());
+
+        var sans = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", decision), ("Motif", Motif)));
+        Assert.Equal(HttpStatusCode.OK, sans.StatusCode);
+        Assert.Contains("Cochez la case pour confirmer.", await sans.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Reinitialisation_du_second_facteur_redirige_et_remet_le_compte_a_enroler()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        var jeton = await Formulaires.JetonAsync(c, Fiche(1011));
+
+        var r = await c.PostAsync(Fiche(1011), Formulaires.Champs(jeton, ("decision", "second-facteur"), ("Motif", Motif), ("Confirme", "true")));
+
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal(Fiche(1011), r.Headers.Location!.OriginalString);
+        var page = await c.GetAsync(Fiche(1011));
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.Contains("Second facteur : à enrôler", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("Second facteur réinitialisé", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("Réinitialisation du second facteur", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("Motif : " + Motif, System.Net.WebUtility.HtmlDecode(html));
+    }
+
+    [Fact]
+    public async Task Reinitialisation_du_mot_de_passe_affiche_un_nouveau_mot_de_passe_une_seule_fois_sans_cache()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        var jeton = await Formulaires.JetonAsync(c, Fiche(1001));
+
+        var r = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Motif", Motif), ("Confirme", "true")));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+
+        var page = await c.GetAsync(Fiche(1001));
+        var html = await page.Content.ReadAsStringAsync();
+        Assert.Contains("mot-de-passe-provisoire", html);
+        Assert.Contains("no-store", page.Headers.CacheControl!.ToString());
+        Assert.Contains("provisoire, à changer", System.Net.WebUtility.HtmlDecode(html));
+        Assert.DoesNotContain("mot-de-passe-provisoire", await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+
+        // Mot de passe perdu : on en tire un autre.
+        var encore = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Motif", Motif), ("Confirme", "true")));
+        Assert.Equal(HttpStatusCode.Redirect, encore.StatusCode);
+        Assert.Contains("mot-de-passe-provisoire", await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Reinitialisation_d_un_administrateur_par_la_rh_est_refusee()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        var jeton = await Formulaires.JetonAsync(c, Fiche(1016));
+
+        var fenetre = await (await c.GetAsync(Fiche(1016) + "?decision=second-facteur")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("fenetre-employe", fenetre);
+
+        var r = await c.PostAsync(Fiche(1016), Formulaires.Champs(jeton, ("decision", "second-facteur"), ("Motif", Motif), ("Confirme", "true")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("seul un administrateur", System.Net.WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()).ToLowerInvariant());
     }
 
     [Fact]

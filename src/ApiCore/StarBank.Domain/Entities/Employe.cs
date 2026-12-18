@@ -18,6 +18,29 @@ public class Employe
     /// <summary>Incrémentée pour révoquer d'un coup tous les jetons déjà émis pour cet employé.</summary>
     public int VersionJeton { get; set; }
 
+    /// <summary>Date de création du compte (affichée « entré le » par la RH).</summary>
+    public DateTime CreeLe { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Dernière connexion complète (mot de passe puis second facteur).</summary>
+    public DateTime? DerniereConnexion { get; set; }
+
+    /// <summary>Clé d'idempotence de la création : un second envoi avec la même clé renvoie ce compte au lieu d'en créer un autre.</summary>
+    public Guid? CleCreation { get; set; }
+
+    // ---------- Second facteur (TOTP, RFC 6238) ----------
+
+    /// <summary>Secret TOTP chiffré (AES-256-GCM). Null tant que l'employé ne s'est pas enrôlé, ou après une réinitialisation.</summary>
+    public byte[]? SecondFacteurSecret { get; set; }
+
+    /// <summary>Vrai une fois le premier code confirmé : le secret est alors exigé à chaque connexion.</summary>
+    public bool SecondFacteurActif { get; set; }
+
+    /// <summary>Dernier pas de temps TOTP accepté : un code déjà utilisé est refusé (anti-rejeu).</summary>
+    public long? SecondFacteurDernierPas { get; set; }
+
+    /// <summary>Échecs consécutifs du second facteur ; au-delà du seuil, le second facteur est bloqué jusqu'à réinitialisation.</summary>
+    public int EchecsSecondFacteur { get; set; }
+
     // Employe 0..1 -- conseiller de --> 0..* Client
     public ICollection<Client> ClientsConseilles { get; set; } = new List<Client>();
 

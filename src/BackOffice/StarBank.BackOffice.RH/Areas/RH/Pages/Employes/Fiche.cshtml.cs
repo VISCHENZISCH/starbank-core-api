@@ -11,9 +11,11 @@ using StarBank.BackOffice.RH.Employes;
 namespace StarBank.BackOffice.RH.Areas.RH.Pages.Employes;
 
 /// <summary>
-/// Fiche employé : informations du compte, journal, désactivation et réactivation.
-/// La décision passe par une fenêtre rendue par le serveur (?decision=desactiver), avec motif obligatoire
+/// Fiche employé : informations du compte, journal, désactivation, réactivation et réinitialisations (mot de passe,
+/// second facteur). L'action passe par une fenêtre rendue par le serveur (?decision=desactiver), avec motif obligatoire
 /// et case de confirmation, puis POST protégé et redirection (PRG). Le motif n'est jamais écrit dans le journal applicatif.
+/// Le mot de passe provisoire d'une réinitialisation est tiré ici, montré une seule fois (TempData, page no-store) :
+/// s'il est perdu, on en tire un nouveau.
 /// </summary>
 public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheModel> journal) : PageModel
 {
@@ -21,10 +23,13 @@ public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheMod
     [BindProperty] public string? Motif { get; set; }
     [BindProperty] public bool Confirme { get; set; }
 
+    public const string CleMotDePasse = "sb:mot-de-passe-reinitialise";
+
     public VueFicheEmploye? Vue { get; private set; }
-    public DecisionEmploye? Fenetre { get; private set; }
+    public ActionCompte? Fenetre { get; private set; }
     public bool ConfirmationManquante { get; private set; }
     public string? ErreurAction { get; private set; }
+    public string? MotDePasseProvisoire { get; private set; }
     public string? MessageErreur { get; private set; }
     public string? ReferenceIncident { get; private set; }
 
@@ -33,13 +38,19 @@ public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheMod
     public async Task<IActionResult> OnGetAsync(Guid id)
     {
         if (!await ChargerAsync(id)) return NotFound();
-        if (Vue is not null && VueFicheEmploye.LireDecision(Decision) is { } d && Autorisee(Vue, d)) Fenetre = d;
+        if (TempData[CleMotDePasse] is string motDePasse)
+        {
+            MotDePasseProvisoire = motDePasse;
+            // La page qui montre le mot de passe provisoire ne doit être gardée par aucun cache (ni retour arrière).
+            Response.Headers.CacheControl = "no-store";
+        }
+        if (Vue is not null && VueFicheEmploye.LireAction(Decision) is { } a && Vue.Autorise(a)) Fenetre = a;
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync(Guid id)
     {
-        if (VueFicheEmploye.LireDecision(Decision) is not { } decision) return BadRequest();
+        if (VueFicheEmploye.LireAction(Decision) is not { } action) return BadRequest();
         var motif = string.IsNullOrWhiteSpace(Motif) ? null : Motif.Trim();
         if (motif is null || motif.Length < VueFicheEmploye.MotifMin || motif.Length > VueFicheEmploye.MotifMax)
             ModelState.AddModelError(nameof(Motif), $"Le motif doit faire entre {VueFicheEmploye.MotifMin} et {VueFicheEmploye.MotifMax} caractères.");
@@ -49,7 +60,8 @@ public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheMod
         {
             try
             {
-                var r = await api.ChangerEtatAsync(Auteur, id, decision, motif!, HttpContext.RequestAborted);
+                var motDePasse = action == ActionCompte.ReinitialiserMotDePasse ? VueNouvelEmploye.MotDePasseProvisoire() : null;
+                var r = await Executer(action, id, motif!, motDePasse);
                 switch (r.Issue)
                 {
                     case IssueChangementEmploye.Introuvable:
@@ -58,26 +70,37 @@ public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheMod
                         ErreurAction = r.Refus ?? "L'API Core a refusé la demande.";
                         break;
                     default:
-                        journal.LogInformation("Compte employé {EmployeId} : {Decision} par {Login} ({Issue})", id, decision, User.Login(), r.Issue);
-                        TempData[Toast.Cle] = VueFicheEmploye.Toast(decision, r.Issue);
+                        journal.LogInformation("Compte employé {EmployeId} : {Action} par {Login} ({Issue})", id, action, User.Login(), r.Issue);
+                        if (motDePasse is not null && r.Issue == IssueChangementEmploye.Fait) TempData[CleMotDePasse] = motDePasse;
+                        TempData[Toast.Cle] = VueFicheEmploye.Toast(action, r.Issue);
                         return Redirect(LiensRH.FicheEmploye(id));
                 }
             }
             catch (ApiCoreException e)
             {
                 var reference = Format.ReferenceIncident();
-                journal.LogError(e, "Changement d'état d'un compte employé impossible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
+                journal.LogError(e, "Action sur un compte employé impossible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
                 ErreurAction = $"{VueEmployes.MessageErreurApi(e)} Référence : {reference}.";
             }
         }
 
         if (!await ChargerAsync(id)) return NotFound();
-        if (Vue is not null && (Autorisee(Vue, decision) || ErreurAction is not null)) Fenetre = decision;
+        if (Vue is not null && (Vue.Autorise(action) || ErreurAction is not null)) Fenetre = action;
         else if (Vue is not null) return Redirect(LiensRH.FicheEmploye(id));
         return Page();
     }
 
-    private static bool Autorisee(VueFicheEmploye v, DecisionEmploye d) => d == DecisionEmploye.Desactiver ? v.PeutDesactiver : v.PeutReactiver;
+    private Task<ResultatChangementEmploye> Executer(ActionCompte action, Guid id, string motif, string? motDePasse)
+    {
+        var ct = HttpContext.RequestAborted;
+        return action switch
+        {
+            ActionCompte.Desactiver => api.ChangerEtatAsync(Auteur, id, DecisionEmploye.Desactiver, motif, ct),
+            ActionCompte.Reactiver => api.ChangerEtatAsync(Auteur, id, DecisionEmploye.Reactiver, motif, ct),
+            ActionCompte.ReinitialiserMotDePasse => api.ReinitialiserMotDePasseAsync(Auteur, id, motDePasse!, motif, ct),
+            _ => api.ReinitialiserSecondFacteurAsync(Auteur, id, motif, ct)
+        };
+    }
 
     private async Task<bool> ChargerAsync(Guid id)
     {

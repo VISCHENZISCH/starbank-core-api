@@ -132,8 +132,23 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Actif")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("CleCreation")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreeLe")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTime?>("DerniereConnexion")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("DoitChangerMotDePasse")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("EchecsSecondFacteur")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
 
                     b.Property<string>("Login")
                         .IsRequired()
@@ -160,10 +175,26 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<bool>("SecondFacteurActif")
+                        .IsConcurrencyToken()
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("SecondFacteurDernierPas")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("SecondFacteurSecret")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(128)
+                        .HasColumnType("bytea");
+
                     b.Property<int>("VersionJeton")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CleCreation")
+                        .IsUnique();
 
                     b.HasIndex("Login")
                         .IsUnique();
@@ -195,6 +226,10 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("Horodatage")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Motif")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Ressource")
                         .IsRequired()

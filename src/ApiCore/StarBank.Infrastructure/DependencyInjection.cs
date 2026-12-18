@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Application.Abstractions;
+using StarBank.Application.Auth;
 using StarBank.Infrastructure.Persistence;
 using StarBank.Infrastructure.Securite;
 
@@ -20,6 +22,13 @@ public static class DependencyInjection
 
         services.AddScoped<IStarBankDbContext>(sp => sp.GetRequiredService<StarBankDbContext>());
         services.AddSingleton<IMotDePasseHasher, MotDePasseHasher>();
+
+        services.AddOptions<SecondFacteurOptions>()
+            .Bind(configuration.GetSection(SecondFacteurOptions.Section))
+            .Validate(o => SecondFacteurOptions.CleValide(o.Cle), "SecondFacteur:Cle doit être une clé base64 de 32 octets exactement.")
+            .ValidateOnStart();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ISecondFacteurService, SecondFacteurService>();
 
         return services;
     }

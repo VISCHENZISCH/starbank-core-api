@@ -12,7 +12,7 @@
         <div class="cx-carte">
             <section class="cx-accueil" aria-label="Présentation">
                 <p class="cx-accroche">Bienvenue <strong>sur votre</strong><br>espace <strong class="cx-degrade">StarBank</strong></p>
-                <p class="cx-accroche-texte">Clients, comptes, crédits et opérations de l'agence : tous vos outils de travail, réunis au même endroit.</p>
+                <p class="cx-accroche-texte">Vos clients, leurs comptes et chaque opération, réunis dans un même espace de travail.</p>
                 <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo-grand" width="340" height="88">
             </section>
 
@@ -67,10 +67,26 @@
                                 <li aria-current="step"><sb-icone nom="code-otp" taille="16" />Code</li>
                             </ol>
 
-                            <div class="cx-entete">
-                                <h1 class="cx-titre">Code de vérification</h1>
-                                <p class="cx-sous-titre">Saisissez le code à 6 chiffres affiché dans votre application d'authentification.</p>
-                            </div>
+                            @if (Model.Enrolement)
+                            {
+                                <div class="cx-entete">
+                                    <h1 class="cx-titre">Activer la double vérification</h1>
+                                    <p class="cx-sous-titre">Scannez ce QR code avec une application d'authentification (Microsoft Authenticator, Google Authenticator, FreeOTP…), puis saisissez le code à 6 chiffres qu'elle affiche.</p>
+                                </div>
+
+                                <div class="cx-enrolement">
+                                    <img src="@Model.QrCode" alt="QR code à scanner avec votre application d'authentification" class="cx-qr" width="176" height="176">
+                                    <p class="cx-enrolement-legende">Pas de caméra ? Saisissez cette clé dans l'application :</p>
+                                    <p class="cx-cle" translate="no">@Model.CleManuelle</p>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="cx-entete">
+                                    <h1 class="cx-titre">Code de vérification</h1>
+                                    <p class="cx-sous-titre">Saisissez le code à 6 chiffres affiché dans votre application d'authentification.</p>
+                                </div>
+                            }
 
                             <div class="cx-flottant cx-flottant--lecture">
                                 <span id="IdentifiantLu" class="cx-saisie cx-saisie--mono">@Model.LoginEnAttente</span>

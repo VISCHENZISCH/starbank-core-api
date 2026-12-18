@@ -19,11 +19,37 @@ public abstract class XmlApiClient(HttpClient http)
     protected Task<T> GetAsync<T>(string chemin, CancellationToken ct) =>
         EnvoyerAsync<T>(new HttpRequestMessage(HttpMethod.Get, chemin), ct);
 
-    protected Task<TReponse> PostAsync<TCorps, TReponse>(string chemin, TCorps? corps, CancellationToken ct)
+    /// <summary>Renvoie null sur 404 (ressource inexistante) au lieu de lever.</summary>
+    protected async Task<T?> GetOuNullSi404Async<T>(string chemin, CancellationToken ct) where T : class
     {
-        var requete = new HttpRequestMessage(HttpMethod.Post, chemin);
+        try { return await GetAsync<T>(chemin, ct); }
+        catch (ApiCoreException e) when (e.Statut == HttpStatusCode.NotFound) { return null; }
+    }
+
+    protected Task<TReponse> PostAsync<TCorps, TReponse>(string chemin, TCorps? corps, CancellationToken ct,
+        IReadOnlyDictionary<string, string>? enTetes = null) =>
+        EnvoyerAsync<TReponse>(Requete(HttpMethod.Post, chemin, corps, enTetes), ct);
+
+    /// <summary>POST qui rend aussi le statut de succès : 201 (créé) se distingue ainsi de 200 (déjà fait, clé d'idempotence connue).</summary>
+    protected Task<(HttpStatusCode Statut, TReponse Corps)> PostAvecStatutAsync<TCorps, TReponse>(string chemin, TCorps? corps,
+        CancellationToken ct, IReadOnlyDictionary<string, string>? enTetes = null) =>
+        EnvoyerAvecStatutAsync<TReponse>(Requete(HttpMethod.Post, chemin, corps, enTetes), ct, lireCorps: true);
+
+    /// <summary>POST dont la réponse n'a pas de corps utile (204, ou corps ignoré).</summary>
+    protected Task PostSansReponseAsync<TCorps>(string chemin, TCorps? corps, CancellationToken ct) =>
+        EnvoyerAsync<object?>(Requete(HttpMethod.Post, chemin, corps, null), ct, lireCorps: false);
+
+    protected Task<TReponse> PutAsync<TCorps, TReponse>(string chemin, TCorps corps, CancellationToken ct) =>
+        EnvoyerAsync<TReponse>(Requete(HttpMethod.Put, chemin, corps, null), ct);
+
+    private static HttpRequestMessage Requete<TCorps>(HttpMethod methode, string chemin, TCorps? corps,
+        IReadOnlyDictionary<string, string>? enTetes)
+    {
+        var requete = new HttpRequestMessage(methode, chemin);
         if (corps is not null) requete.Content = Serialiser(corps);
-        return EnvoyerAsync<TReponse>(requete, ct);
+        foreach (var (nom, valeur) in enTetes ?? new Dictionary<string, string>())
+            requete.Headers.TryAddWithoutValidation(nom, valeur);
+        return requete;
     }
 
     /// <summary>Renvoie null sur 401 (identifiants refusés) au lieu de lever.</summary>
@@ -34,7 +60,10 @@ public abstract class XmlApiClient(HttpClient http)
         catch (ApiCoreException e) when (e.Statut == HttpStatusCode.Unauthorized) { return null; }
     }
 
-    private async Task<T> EnvoyerAsync<T>(HttpRequestMessage requete, CancellationToken ct)
+    private async Task<T> EnvoyerAsync<T>(HttpRequestMessage requete, CancellationToken ct, bool lireCorps = true) =>
+        (await EnvoyerAvecStatutAsync<T>(requete, ct, lireCorps)).Corps;
+
+    private async Task<(HttpStatusCode Statut, T Corps)> EnvoyerAvecStatutAsync<T>(HttpRequestMessage requete, CancellationToken ct, bool lireCorps)
     {
         requete.Headers.Accept.Add(Xml);
         HttpResponseMessage reponse;
@@ -54,11 +83,42 @@ public abstract class XmlApiClient(HttpClient http)
         using (reponse)
         {
             if (!reponse.IsSuccessStatusCode)
-                throw new ApiCoreException(reponse.StatusCode, $"L'API Core a répondu {(int)reponse.StatusCode}.");
+                throw new ApiCoreException(reponse.StatusCode, $"L'API Core a répondu {(int)reponse.StatusCode}.",
+                    probleme: await LireProblemeAsync(reponse, ct));
+            if (!lireCorps) return (reponse.StatusCode, default!);
 
             await using var flux = await reponse.Content.ReadAsStreamAsync(ct);
             using var lecteur = XmlReader.Create(flux, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, Async = true });
-            return (T)new XmlSerializer(typeof(T)).Deserialize(lecteur)!;
+            return (reponse.StatusCode, (T)new XmlSerializer(typeof(T)).Deserialize(lecteur)!);
+        }
+    }
+
+    /// <summary>
+    /// ProblemDetails (RFC 9457) en XML que l'API Core renvoie sur une erreur métier :
+    /// on garde le détail (message destiné à l'employé) et les extensions (« champ » d'un doublon…).
+    /// Un corps absent ou illisible donne null : l'erreur reste signalée par son statut.
+    /// </summary>
+    private static async Task<ProblemeApi?> LireProblemeAsync(HttpResponseMessage reponse, CancellationToken ct)
+    {
+        try
+        {
+            var texte = await reponse.Content.ReadAsStringAsync(ct);
+            if (string.IsNullOrWhiteSpace(texte)) return null;
+            using var lecteur = XmlReader.Create(new StringReader(texte),
+                new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            var racine = System.Xml.Linq.XElement.Load(lecteur);
+            if (racine.Name.LocalName != "problem") return null;
+            string? Valeur(string nom) => racine.Elements().FirstOrDefault(e => e.Name.LocalName == nom)?.Value;
+            var connus = new HashSet<string> { "type", "title", "status", "detail", "instance" };
+            var extensions = racine.Elements()
+                .Where(e => !connus.Contains(e.Name.LocalName))
+                .GroupBy(e => e.Name.LocalName)
+                .ToDictionary(g => g.Key, g => g.First().Value);
+            return new ProblemeApi(Valeur("title"), Valeur("detail"), extensions);
+        }
+        catch (Exception e) when (e is XmlException or InvalidOperationException or HttpRequestException)
+        {
+            return null;
         }
     }
 

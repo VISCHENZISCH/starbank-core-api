@@ -2,15 +2,10 @@ namespace StarBank.BackOffice.RH.ApiCore;
 
 /// <summary>
 /// Comptes employés du back-office, pour la RH (policy GestionEmployes de l'API Core, rôle RH).
-/// L'API Core expose déjà EmployesController (api/employes) : GET liste, GET {id}, POST (création, mot de passe
-/// provisoire, DoitChangerMotDePasse = true), POST {id}/desactiver, POST {id}/reactiver, PUT {id}/role,
-/// POST {id}/reinitialiser-mot-de-passe. Il lui manque, avant de brancher un client HTTP :
-/// - la date d'entrée et la dernière connexion dans EmployeDto ;
-/// - le journal du compte (GET api/employes/{id}/journal) ;
-/// - un motif dans le corps de desactiver / reactiver (aujourd'hui sans corps : l'audit ne sait pas pourquoi) ;
-/// - une clé d'idempotence sur POST api/employes (un double envoi renvoie aujourd'hui « existe déjà ») ;
-/// - un code d'erreur distinct pour le doublon de matricule et celui d'identifiant (un seul message aujourd'hui).
-/// Seule l'implémentation factice existe (ApiCore:Factices:RH).
+/// Routes de l'API Core (api/employes) : GET liste, GET {id}, GET {id}/journal, POST (création, en-tête Idempotency-Key),
+/// POST {id}/desactiver, {id}/reactiver, {id}/reinitialiser-mot-de-passe, {id}/reinitialiser-second-facteur
+/// (corps avec motif de 20 à 500 caractères), PUT {id}/role (non utilisé par le back-office).
+/// Implémentation HTTP : <see cref="HttpEmployesApi"/> ; implémentation factice (ApiCore:Factices:RH) : <see cref="FakeEmployesApi"/>.
 /// </summary>
 public interface IEmployesApi
 {
@@ -18,7 +13,7 @@ public interface IEmployesApi
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<IReadOnlyList<Employe>> ListerAsync(CancellationToken ct);
 
-    /// <summary>Fiche d'un employé (GET api/employes/{id}) et son journal (ENDPOINT MANQUANT).</summary>
+    /// <summary>Fiche d'un employé (GET api/employes/{id}) et son journal (GET api/employes/{id}/journal, 50 entrées au plus).</summary>
     /// <returns>null si l'employé n'existe pas.</returns>
     Task<FicheEmploye?> LireAsync(Guid id, CancellationToken ct);
 
@@ -34,13 +29,26 @@ public interface IEmployesApi
     /// le dernier administrateur actif ne peut pas être désactivé.
     /// </summary>
     Task<ResultatChangementEmploye> ChangerEtatAsync(AuteurRH auteur, Guid id, DecisionEmploye decision, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Remplace le mot de passe par un mot de passe provisoire (POST api/employes/{id}/reinitialiser-mot-de-passe) :
+    /// l'employé devra en choisir un à sa prochaine connexion. Mêmes règles d'acteur que <see cref="ChangerEtatAsync"/>.
+    /// </summary>
+    Task<ResultatChangementEmploye> ReinitialiserMotDePasseAsync(AuteurRH auteur, Guid id, string motDePasseProvisoire, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Efface l'enrôlement du second facteur et coupe les sessions (POST api/employes/{id}/reinitialiser-second-facteur) :
+    /// l'employé se réenrôlera à sa prochaine connexion. Mêmes règles d'acteur que <see cref="ChangerEtatAsync"/>.
+    /// </summary>
+    Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct);
 }
 
 /// <summary>Employé qui agit : identifiant de connexion pour le journal et les règles « pas sur soi-même ».</summary>
 public sealed record AuteurRH(Guid Id, string Login, bool Administrateur);
 
 /// <param name="Role">Rôle tel que l'API Core l'émet (RolesApi : Guichetier, Conseiller, Comptable, RH, Administrateur).</param>
-/// <param name="DerniereConnexion">Absente d'EmployeDto aujourd'hui.</param>
+/// <param name="DerniereConnexion">Dernière connexion complète ; null si l'employé ne s'est jamais connecté.</param>
+/// <param name="SecondFacteur">État du second facteur (code à 6 chiffres) du compte.</param>
 public sealed record Employe(
     Guid Id,
     string Matricule,
@@ -49,11 +57,16 @@ public sealed record Employe(
     string Role,
     bool Actif,
     bool DoitChangerMotDePasse,
-    DateTimeOffset? DerniereConnexion);
+    DateTimeOffset? DerniereConnexion,
+    EtatSecondFacteur SecondFacteur = EtatSecondFacteur.AEnroler);
 
-public sealed record EvenementEmploye(DateTimeOffset Quand, string Auteur, string Action, bool Sensible);
+/// <summary>AEnroler : pas encore d'application d'authentification liée (ou réinitialisé). Bloque : trop de codes faux, il faut réinitialiser.</summary>
+public enum EtatSecondFacteur { AEnroler, Actif, Bloque }
 
-/// <param name="EntreLe">Absente d'EmployeDto aujourd'hui.</param>
+/// <param name="Motif">Motif saisi par l'auteur pour une action sensible.</param>
+public sealed record EvenementEmploye(DateTimeOffset Quand, string Auteur, string Action, bool Sensible, string? Motif = null);
+
+/// <param name="EntreLe">Jour de création du compte, en heure d'agence.</param>
 /// <param name="Journal">Les plus récents d'abord.</param>
 public sealed record FicheEmploye(Employe Employe, DateOnly? EntreLe, IReadOnlyList<EvenementEmploye> Journal);
 

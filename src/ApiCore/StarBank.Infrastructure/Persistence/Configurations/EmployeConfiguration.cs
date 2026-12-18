@@ -19,5 +19,16 @@ public class EmployeConfiguration : IEntityTypeConfiguration<Employe>
 
         builder.HasIndex(e => e.Matricule).IsUnique();
         builder.HasIndex(e => e.Login).IsUnique();
+        builder.HasIndex(e => e.CleCreation).IsUnique();
+
+        builder.Property(e => e.CreeLe).HasDefaultValueSql("now()");
+        builder.Property(e => e.SecondFacteurSecret).HasMaxLength(128);
+
+        // Second facteur : deux requêtes simultanées (même code rejoué, codes faux en rafale, enrôlement pendant
+        // une confirmation) ne doivent jamais écrire toutes les deux. Jetons de concurrence, sans effet sur le schéma.
+        builder.Property(e => e.SecondFacteurSecret).IsConcurrencyToken();
+        builder.Property(e => e.SecondFacteurActif).IsConcurrencyToken();
+        builder.Property(e => e.SecondFacteurDernierPas).IsConcurrencyToken();
+        builder.Property(e => e.EchecsSecondFacteur).IsConcurrencyToken();
     }
 }

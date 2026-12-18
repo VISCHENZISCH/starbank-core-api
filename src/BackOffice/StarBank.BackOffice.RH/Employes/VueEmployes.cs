@@ -132,9 +132,16 @@ public sealed class VueEmployes
         ReferenceIncident = reference,
     };
 
-    public static string MessageErreurApi(ApiCoreException e) => e.EstIndisponible
-        ? $"L'API Core ne répond pas ({e.CodeAffiche}). Vos données ne sont pas perdues."
-        : $"L'API Core a refusé la demande ({e.CodeAffiche}). Vos données ne sont pas perdues.";
+    public const string MessageSessionExpiree =
+        "Votre session a expiré ou a été coupée (second facteur réinitialisé, rôle changé…) : déconnectez-vous puis reconnectez-vous.";
+
+    /// <summary>401 = jeton refusé par l'API (session expirée ou révoquée), à ne pas confondre avec un refus métier ou une panne.</summary>
+    public static string MessageErreurApi(ApiCoreException e) => e switch
+    {
+        { EstIndisponible: true } => $"L'API Core ne répond pas ({e.CodeAffiche}). Vos données ne sont pas perdues.",
+        { Statut: System.Net.HttpStatusCode.Unauthorized } => MessageSessionExpiree,
+        _ => $"L'API Core a refusé la demande ({e.CodeAffiche}). Vos données ne sont pas perdues."
+    };
 
     public static (string Libelle, StatutPastille Statut) Statut(Employe e) =>
         e.Actif ? ("Actif", StatutPastille.Ok) : ("Désactivé", StatutPastille.Erreur);
