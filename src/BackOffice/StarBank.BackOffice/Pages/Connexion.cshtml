@@ -34,13 +34,11 @@
                             </div>
 
                             <div class="cx-flottant">
-                                <span class="cx-champ-icone"><sb-icone nom="personne" taille="18" /></span>
                                 <input asp-for="Identifiant" class="cx-saisie cx-saisie--mono" placeholder="ex. conseiller.02" autocomplete="username" maxlength="50" autofocus="@string.IsNullOrEmpty(Model.Identifiant)">
                                 <label for="Identifiant">Identifiant employé</label>
                             </div>
 
                             <div class="cx-flottant">
-                                <span class="cx-champ-icone"><sb-icone nom="cadenas" taille="18" /></span>
                                 <input id="MotDePasse" name="MotDePasse" type="password" class="cx-saisie cx-saisie--oeil" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required autofocus="@(!string.IsNullOrEmpty(Model.Identifiant))">
                                 <label for="MotDePasse">Mot de passe</label>
                                 <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="MotDePasse" aria-pressed="false" data-sb-oeil>
@@ -54,11 +52,11 @@
                                 <p role="alert" class="alerte-err">@Model.Erreur</p>
                             }
 
-                            <button type="submit" class="bp cx-continuer tr"><sb-icone nom="connexion" taille="20" />Continuer</button>
+                            <button type="submit" class="bp cx-continuer tr">Continuer</button>
                         </form>
 
                         <p class="cx-separateur">ou</p>
-                        <sb-bouton variante="Secondaire" href="#aide" icone="bouclier">Mot de passe oublié ?</sb-bouton>
+                        <sb-bouton variante="Secondaire" href="#aide">Mot de passe oublié ?</sb-bouton>
                     }
                     else
                     {
@@ -74,14 +72,12 @@
                             </div>
 
                             <div class="cx-flottant cx-flottant--lecture">
-                                <span class="cx-champ-icone"><sb-icone nom="personne" taille="18" /></span>
                                 <span id="IdentifiantLu" class="cx-saisie cx-saisie--mono">@Model.LoginEnAttente</span>
                                 <span class="cx-libelle" aria-hidden="true">Identifiant employé</span>
                                 <button type="submit" class="cx-modifier" asp-page-handler="Annuler" asp-route-retour="@Model.Retour" aria-describedby="IdentifiantLu" formnovalidate>Modifier</button>
                             </div>
 
                             <div class="cx-flottant">
-                                <span class="cx-champ-icone"><sb-icone nom="qr" taille="18" /></span>
                                 <input id="Code" name="Code" class="cx-saisie cx-saisie--code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000 000" autofocus required>
                                 <label for="Code">Code</label>
                             </div>
@@ -91,11 +87,11 @@
                                 <p role="alert" class="alerte-err">@Model.Erreur</p>
                             }
 
-                            <button type="submit" class="bp cx-continuer tr"><sb-icone nom="connexion" taille="20" />Continuer</button>
+                            <button type="submit" class="bp cx-continuer tr">Continuer</button>
                         </form>
 
                         <p class="cx-separateur">ou</p>
-                        <sb-bouton variante="Secondaire" href="#aide" icone="bouclier">Code indisponible ?</sb-bouton>
+                        <sb-bouton variante="Secondaire" href="#aide">Code indisponible ?</sb-bouton>
                     }
 
                     <p id="aide" class="cx-aide sb-aide">Identifiants perdus, code indisponible ou compte bloqué : contactez l'administrateur sécurité. Pour votre sécurité, le message d'erreur ne précise jamais lequel des champs est faux.</p>

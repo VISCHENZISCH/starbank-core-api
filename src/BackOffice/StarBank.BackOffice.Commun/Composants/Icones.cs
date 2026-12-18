@@ -39,7 +39,6 @@ public static class Icones
         ["debit"] = """<path d="M12 19V5M5 12l7-7 7 7"/>""",
         ["credit"] = """<path d="M12 5v14M5 12l7 7 7-7"/>""",
         ["qr"] = """<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/>""",
-        ["connexion"] = """<path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/>""",
         ["bouclier"] = """<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>""",
     };
 
