@@ -561,7 +561,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 /* Deux volets posés sur le fond de page : accueil à gauche, formulaire à droite.
    Thème sombre ; netteté : bordures fines plutôt que des ombres portées. */
 .cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center; background: var(--sb-bg); }
-.cx-carte { width: 100%; max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 64px; color: var(--sb-ink); }
+.cx-carte { width: 100%; max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; gap: 64px; color: var(--sb-ink); }
 
 /* Volet d'accueil : le message de bienvenue, puis le logo en grand. */
 .cx-accueil { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -645,7 +645,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 
 /* Écran moyen : la présentation se resserre. */
 @container sb (max-width: 1080px) {
-  .cx-carte { grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 40px; }
+  .cx-carte { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 40px; }
   .cx-accroche { font-size: 28px; }
   .cx-logo-grand { width: 280px; }
   .cx-panneau { padding: 28px 30px; }
