@@ -28,7 +28,7 @@ public sealed class ModuleComptabilite : IModuleBackOffice
 
     public IReadOnlyList<EntreeMenu> Raccourcis =>
     [
-        new("État du jour", "/AVenir?ecran=État du jour", "telecharger"),
+        new("État du jour", "/Comptabilite/EtatDuJour", "telecharger"),
     ];
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)

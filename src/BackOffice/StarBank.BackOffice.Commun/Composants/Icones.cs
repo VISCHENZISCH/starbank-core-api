@@ -36,6 +36,7 @@ public static class Icones
         ["plus"] = """<path d="M12 5v14M5 12h14"/>""",
         ["fleche"] = """<path d="M7.5 16.5l9-9M9.5 7.5h7v7"/>""",
         ["retour"] = """<path d="M15 6l-6 6 6 6"/>""",
+        ["suivant"] = """<path d="M9 6l6 6-6 6"/>""",
         ["actualiser"] = """<path d="M19.5 12a7.5 7.5 0 0 1-12.9 5.2M4.5 12a7.5 7.5 0 0 1 12.9-5.2M17.75 3.75v3.5h-3.5M6.25 20.25v-3.5h3.5"/>""",
         ["alerte"] = $"""<path {D}d="M10.3 4.3a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z"/><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3zM12 9.5v4"/><path {Point}d="M12 16.9h.01"/>""",
         ["info"] = $"""<circle {D}cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="8.75"/><path d="M12 11v5"/><path {Point}d="M12 7.6h.01"/>""",

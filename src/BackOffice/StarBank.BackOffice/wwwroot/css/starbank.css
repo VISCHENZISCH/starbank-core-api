@@ -238,6 +238,7 @@ svg { flex: none; }
 .ib:hover { background: var(--sb-hover); border-color: var(--sb-border-ib-hover); color: var(--sb-ink); }
 .ib--40 { width: 40px; height: 40px; }
 .ib--s2 { background: var(--sb-surface-2); }
+.ib--inactif { opacity: .35; cursor: default; pointer-events: none; }
 .ib--champ { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; color: var(--sb-label); border-color: var(--sb-border-ib); }
 .ib-point { position: absolute; top: 10px; right: 10px; width: 8px; height: 8px; border-radius: var(--sb-r-pill); background: var(--sb-accent); }
 .ra { width: 34px; height: 34px; border-radius: var(--sb-r-pill); border: 1px solid var(--sb-border-ra); display: inline-grid; place-items: center; color: var(--sb-ink); flex: none; }
@@ -376,6 +377,22 @@ fieldset.seg { border: 0; margin: 0; min-width: 0; }
 .t-client > span:last-child { min-width: 0; }
 .t-actions { display: inline-flex; gap: 8px; }
 .t--attente td { height: 64px; }
+/* État du jour */
+.etat-grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.etat-grille > .sb-carte, .etat-rejets { display: flex; flex-direction: column; gap: 16px; }
+.t--synthese { min-width: 600px; }
+.t--synthese thead th { white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.t--synthese tbody th, .t--synthese tfoot th { text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--sb-ink); }
+.t--synthese tbody th { height: 48px; padding: 0 14px; font-weight: 500; text-align: left; border-bottom: 1px solid var(--sb-line-soft); }
+.t--synthese tfoot th, .t--synthese tfoot td { height: 48px; padding: 0 14px; font-weight: 700; text-align: left; border-top: 1px solid var(--sb-line); }
+.t--synthese tfoot .droite, .t--synthese tfoot .montant { text-align: right; }
+.etat-comptables { display: flex; flex-direction: column; }
+.etat-comptables li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--sb-line-soft); }
+.etat-comptables li:last-child { border-bottom: 0; }
+.etat-rejets li { padding: 16px; border-radius: var(--sb-r-block); background: var(--sb-surface-2); display: flex; flex-direction: column; gap: 4px; }
+.etat-rejet-tete { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+@container sb (max-width: 1080px) { .etat-grille { grid-template-columns: minmax(0, 1fr); } }
 .motif-complet { margin: 8px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .col-6 { width: 6%; } .col-7 { width: 7%; } .col-9 { width: 9%; } .col-12 { width: 12%; }
 .col-13 { width: 13%; } .col-14 { width: 14%; } .col-15 { width: 15%; } .col-22 { width: 22%; }

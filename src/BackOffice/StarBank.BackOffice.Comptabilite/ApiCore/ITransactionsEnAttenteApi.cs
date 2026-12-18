@@ -26,7 +26,17 @@ public interface ITransactionsEnAttenteApi
     /// <summary>Null si la transaction n'a pas encore de décision ou n'existe pas.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<DecisionPassee?> LireDecisionAsync(Validateur comptable, Guid transactionId, CancellationToken ct);
+
+    /// <summary>
+    /// Les décisions d'une journée (heure de l'agence), dans l'ordre chronologique, et pour aujourd'hui ce qui reste à valider.
+    /// ENDPOINT MANQUANT : GET /api/transactions/etat-du-jour?jour=AAAA-MM-JJ (ou l'historique filtré sur une date).
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<EtatDuJour> LireEtatDuJourAsync(Validateur comptable, DateOnly jour, CancellationToken ct);
 }
+
+/// <param name="EnAttente">Transactions encore en attente : seulement pour aujourd'hui (null pour un jour passé).</param>
+public sealed record EtatDuJour(DateOnly Jour, IReadOnlyList<DecisionPassee> Decisions, IReadOnlyList<TransactionEnAttente>? EnAttente);
 
 public enum PeriodeHistorique { Aujourdhui, SeptJours, TrenteJours }
 

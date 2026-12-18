@@ -121,6 +121,19 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
         return Task.FromResult(Toutes(_horloge.GetUtcNow()).FirstOrDefault(d => d.Id == transactionId));
     }
 
+    public async Task<EtatDuJour> LireEtatDuJourAsync(Validateur comptable, DateOnly jour, CancellationToken ct)
+    {
+        SimulerPanne();
+        var maintenant = _horloge.GetUtcNow();
+        var decisions = Toutes(maintenant)
+            .Where(d => DateOnly.FromDateTime(Format.EnAgence(d.DecideLe).DateTime) == jour)
+            .OrderBy(d => d.DecideLe)
+            .ToList();
+        var aujourdhui = DateOnly.FromDateTime(Format.EnAgence(maintenant).DateTime);
+        var enAttente = jour == aujourdhui ? await ListerAsync(comptable, ct) : null;
+        return new EtatDuJour(jour, decisions, enAttente);
+    }
+
     /// <summary>Début de la période, à minuit heure de l'agence : aujourd'hui, ou les 7 / 30 derniers jours, aujourd'hui compris.</summary>
     public static DateTimeOffset DebutPeriode(PeriodeHistorique p, DateTimeOffset maintenant)
     {

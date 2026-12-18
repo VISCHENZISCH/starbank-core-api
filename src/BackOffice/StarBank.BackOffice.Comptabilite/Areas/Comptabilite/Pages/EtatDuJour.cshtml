@@ -1,0 +1,151 @@
+@page
+@model StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.EtatDuJourModel
+@using StarBank.BackOffice.Comptabilite.Transactions
+@{
+    ViewData["Title"] = "État du jour";
+    var vue = Model.Vue;
+}
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <p class="sb-caption">@vue.SurTitre</p>
+        <h1 class="sb-h1">@vue.Titre</h1>
+        @if (!vue.EnErreur)
+        {
+            <p class="sb-texte-2">@vue.SousTitre</p>
+        }
+    </div>
+    <div class="sb-rangee">
+        <nav class="sb-rangee" aria-label="Changer de jour">
+            @if (vue.UrlPrecedent is { } precedent)
+            {
+                <a href="@precedent" class="ib tr" aria-label="Jour précédent"><sb-icone nom="retour" taille="18" /></a>
+            }
+            else
+            {
+                <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="retour" taille="18" /></span>
+            }
+            @if (vue.UrlSuivant is { } suivant)
+            {
+                <a href="@suivant" class="ib tr" aria-label="Jour suivant"><sb-icone nom="suivant" taille="18" /></a>
+            }
+            else
+            {
+                <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="suivant" taille="18" /></span>
+            }
+        </nav>
+        @if (!vue.EnErreur && !vue.Vide)
+        {
+            <sb-bouton variante="Principal" href="@vue.UrlCsv" icone="telecharger" download>Télécharger (CSV)</sb-bouton>
+        }
+    </div>
+</div>
+
+<sb-kpis libelle-aria="Chiffres clés de la journée">
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger l'état du jour" reference="@vue.ReferenceIncident" reessayer-href="@vue.Url">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+@if (vue.Vide)
+{
+    <section class="sb-carte" aria-label="Décisions de la journée">
+        <div class="vide vide--centre vide--h280">
+            <div>
+                <p class="vide-titre">Aucune décision ce jour-là</p>
+                <p class="vide-texte">Les transactions validées ou rejetées apparaîtront ici, avec leur synthèse.</p>
+            </div>
+        </div>
+    </section>
+    return;
+}
+
+<div class="etat-grille">
+    <section aria-labelledby="t-operations" class="sb-carte">
+        <h2 id="t-operations" class="sb-titre-carte">Par opération</h2>
+        <div class="t-defil">
+            <table class="t t--synthese">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-28">Opération</th>
+                        <th scope="col" class="col-12 droite">Validées</th>
+                        <th scope="col" class="col-24 droite">Montant validé</th>
+                        <th scope="col" class="col-12 droite">Rejetées</th>
+                        <th scope="col" class="col-24 droite">Montant rejeté</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in vue.ParOperation)
+                    {
+                        <tr>
+                            <th scope="row" title="@s.Libelle"><span class="ell">@s.Libelle</span></th>
+                            <td class="droite">@s.Validees</td>
+                            <td class="montant">@s.MontantValide</td>
+                            <td class="droite">@s.Rejetees</td>
+                            <td class="montant">@s.MontantRejete</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (vue.Total is { } total)
+                {
+                    <tfoot>
+                        <tr>
+                            <th scope="row">Total</th>
+                            <td class="droite">@total.Validees</td>
+                            <td class="montant">@total.MontantValide</td>
+                            <td class="droite">@total.Rejetees</td>
+                            <td class="montant">@total.MontantRejete</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+    </section>
+
+    <section aria-labelledby="t-comptables" class="sb-carte">
+        <h2 id="t-comptables" class="sb-titre-carte">Par comptable</h2>
+        <ul class="liste-nue etat-comptables">
+            @foreach (var c in vue.ParComptable)
+            {
+                <li>
+                    <span class="mono fw-500">@c.Libelle</span>
+                    <span class="t-14 c-ink-2">@c.Decompte</span>
+                    <span class="t-14 c-ink-3">@c.MontantValide validés</span>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+<section aria-labelledby="t-rejets" class="sb-carte">
+    <h2 id="t-rejets" class="sb-titre-carte">Rejets du jour</h2>
+    @if (vue.Rejets.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucun rejet</p>
+            <p class="vide-texte">Toutes les décisions de la journée sont des validations.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="liste-nue etat-rejets">
+            @foreach (var r in vue.Rejets)
+            {
+                <li>
+                    <div class="etat-rejet-tete">
+                        <span><span class="mono-14">@r.Reference</span> · <span class="fw-500">@r.Client</span> <span class="mono t-14 c-ink-3 nowrap">@r.Compte</span></span>
+                        <span class="t-14 c-ink-3 nowrap">@r.Par</span>
+                    </div>
+                    <p class="t-14 c-ink-2">@r.Operation · <span class="fw-600 c-ink">@r.Montant</span></p>
+                    <p class="motif-complet">@r.Motif</p>
+                </li>
+            }
+        </ul>
+    }
+</section>
