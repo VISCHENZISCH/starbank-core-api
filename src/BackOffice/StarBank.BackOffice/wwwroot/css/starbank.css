@@ -325,7 +325,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .seg-btn--24 { padding: 0 24px; }
 .sg:hover { color: var(--sb-ink); }
 .seg-btn[aria-pressed="true"], .seg-btn[aria-selected="true"], .seg-btn[aria-current="true"], .seg-btn:has(:checked) { background: var(--sb-ink); color: var(--sb-bg); }
-.seg-btn--danger:has(:checked) { background: var(--sb-err); color: var(--sb-bg); }
+.seg-btn--danger:has(:checked), .seg-btn--danger[aria-current="true"] { background: var(--sb-err); color: var(--sb-bg); }
 .seg-btn:has(:focus-visible) { outline: 2px solid var(--sb-accent-texte); outline-offset: 3px; }
 .seg-btn input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 
@@ -373,6 +373,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .t-client { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .t-client > span:last-child { min-width: 0; }
 .t-actions { display: inline-flex; gap: 8px; }
+.t--attente td { height: 64px; }
 .col-6 { width: 6%; } .col-7 { width: 7%; } .col-9 { width: 9%; } .col-12 { width: 12%; }
 .col-13 { width: 13%; } .col-14 { width: 14%; } .col-15 { width: 15%; } .col-22 { width: 22%; }
 .col-18 { width: 18%; } .col-24 { width: 24%; } .col-25 { width: 25%; } .col-27 { width: 27%; } .col-28 { width: 28%; } .col-29 { width: 29%; }

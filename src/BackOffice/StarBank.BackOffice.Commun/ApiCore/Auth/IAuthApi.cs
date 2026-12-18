@@ -16,6 +16,17 @@ public interface ISecondFacteurApi
     Task<bool> VerifierCodeAsync(Guid employeId, string code, CancellationToken ct);
 }
 
+/// <summary>
+/// Nouvelle saisie du mot de passe avant une action sensible (Action-sensible.dc.html).
+/// ENDPOINT MANQUANT : POST /api/auth/verification (vérifie sans ouvrir de session ni compter comme connexion).
+/// Seule l'implémentation factice existe.
+/// </summary>
+public interface IVerificationMotDePasseApi
+{
+    /// <exception cref="ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct);
+}
+
 public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi
 {
     public Task<Authentification?> ConnexionAsync(string login, string motDePasse, CancellationToken ct) =>

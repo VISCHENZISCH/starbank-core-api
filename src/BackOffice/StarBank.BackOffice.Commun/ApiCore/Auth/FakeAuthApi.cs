@@ -59,3 +59,10 @@ public sealed class FakeSecondFacteurApi(IOptions<DemoOptions> demo) : ISecondFa
     public Task<bool> VerifierCodeAsync(Guid employeId, string code, CancellationToken ct) =>
         Task.FromResult(DemoOptions.Egal(demo.Value.CodeSecondFacteur, code));
 }
+
+/// <summary>Le mot de passe de démonstration (ApiCore:Demo:MotDePasse) est celui de tous les employés.</summary>
+public sealed class FakeVerificationMotDePasseApi(IOptions<DemoOptions> demo) : IVerificationMotDePasseApi
+{
+    public Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct) =>
+        Task.FromResult(DemoOptions.Egal(demo.Value.MotDePasse, motDePasse));
+}

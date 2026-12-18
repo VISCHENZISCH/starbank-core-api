@@ -1,0 +1,111 @@
+@page
+@model StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.TransactionsEnAttenteModel
+@using StarBank.BackOffice.Comptabilite.ApiCore
+@using StarBank.BackOffice.Comptabilite.Transactions
+@{
+    ViewData["Title"] = "Transactions en attente";
+    var url = VueTransactionsEnAttente.Url;
+}
+<div class="sb-entete">
+    <p class="sb-caption">@(Model.MessageErreur is null ? VueTransactionsEnAttente.SurTitre(Model.Lignes.Count) : "VALIDATION")</p>
+    <h1 class="sb-h1">Transactions en attente</h1>
+    <p class="sb-texte-2">Au-delà de 1 000 000 F ou sur pièce, une opération attend la validation de la comptabilité.</p>
+</div>
+
+@if (Model.MessageErreur is not null)
+{
+    <sb-bandeau-erreur titre="Impossible de charger les transactions" reference="@Model.ReferenceIncident" reessayer-href="@url">@Model.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-attente" class="sb-carte">
+    <h2 id="t-attente" class="sr-only">Transactions à valider</h2>
+    @if (Model.Lignes.Count == 0)
+    {
+        <div class="vide vide--centre vide--h280">
+            <div>
+                <p class="vide-titre">Plus rien à valider</p>
+                <p class="vide-texte">Toutes les décisions du jour sont dans l'historique et le journal d'audit.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--attente">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-12">Réf.</th>
+                        <th scope="col" class="col-29">Client</th>
+                        <th scope="col" class="col-22">Opération</th>
+                        <th scope="col" class="col-14 droite">Montant</th>
+                        <th scope="col" class="col-22 droite">Décision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Lignes)
+                    {
+                        <tr>
+                            <td><span class="mono-14">@t.Reference</span></td>
+                            <td title="@t.Client"><span class="ell fw-500">@t.Client</span><span class="ell t-14 c-ink-3 mono">@t.Compte</span></td>
+                            <td><span class="ell">@t.Operation</span><span class="ell t-14 c-ink-3">@t.Saisie</span></td>
+                            <td class="montant">@t.Montant</td>
+                            <td class="droite">
+                                <span class="t-actions">
+                                    <sb-bouton variante="Secondaire" compact href="@t.UrlValider" aria-label="@($"Valider {t.Reference}")">Valider</sb-bouton>
+                                    <sb-bouton variante="DangerContour" compact href="@t.UrlRejeter" aria-label="@($"Rejeter {t.Reference}")">Rejeter</sb-bouton>
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.Fenetre is { } f)
+{
+    var rejet = f.Decision == DecisionTransaction.Rejeter;
+    var l = f.Ligne;
+    <sb-fenetre id="fenetre-decision" titre="@f.Titre" sur-titre="ACTION SENSIBLE · IRRÉVERSIBLE" ton="@(rejet ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@url">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@l.Reference · @l.Compte</span></p>
+            <p class="compte-nom">@l.Client</p>
+            <p class="sb-meta">@l.Operation · <span class="fw-600 c-ink">@l.Montant</span></p>
+            <p class="sb-meta">@l.Saisie</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <nav class="seg seg--debut" aria-label="Décision">
+            <a href="@f.UrlValider" class="seg-btn seg-btn--24 tr" aria-current="@(rejet ? null : "true")">Valider</a>
+            <a href="@f.UrlRejeter" class="seg-btn seg-btn--24 seg-btn--danger tr" aria-current="@(rejet ? "true" : null)">Rejeter</a>
+        </nav>
+        <form method="post" asp-page-handler="Decider" class="sb-pile-16" novalidate>
+            <input type="hidden" name="transaction" value="@l.Id">
+            <input type="hidden" name="decision" value="@f.Code">
+            <sb-champ for="Motif" libelle="Motif (obligatoire)" type="textarea" lignes="3" maxlength="@VueTransactionsEnAttente.MotifMax"
+                      aide="@($"{f.AideMotif} Entre {VueTransactionsEnAttente.MotifMin} et {VueTransactionsEnAttente.MotifMax} caractères.")"
+                      placeholder="Expliquez la décision : elle sera lue par le conseiller et par l'audit." />
+            <sb-champ for="MotDePasse" libelle="Confirmez avec votre mot de passe" type="password" autocomplete="current-password" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                @f.Confirmation
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@url">Annuler</sb-bouton>
+                    <sb-bouton variante="@(rejet ? VarianteBouton.Danger : VarianteBouton.Principal)" type="submit">@f.Bouton</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}
