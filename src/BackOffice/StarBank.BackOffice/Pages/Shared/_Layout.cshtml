@@ -5,6 +5,9 @@
     var menu = await Constructeur.ConstruireAsync(Context, ViewContext.RouteData.Values["area"] as string);
     var fil = ViewData["Fil"] as string ?? menu.LibelleModule;
 }
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
 <div class="sb-app">
     <div class="sb-shell">
         <aside class="sb-side" aria-label="Menu">

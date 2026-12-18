@@ -198,6 +198,9 @@ public sealed class ClientsEspion : IClientsApi
 
     public Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct) =>
         _donnees.ChangerAccesEnLigneAsync(conseiller, clientId, decision, motif, ct);
+
+    public Task<ResultatOuverture> OuvrirCompteAsync(Acteur conseiller, DemandeOuverture demande, CancellationToken ct) =>
+        _donnees.OuvrirCompteAsync(conseiller, demande, ct);
 }
 
 public class MesClientsIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>

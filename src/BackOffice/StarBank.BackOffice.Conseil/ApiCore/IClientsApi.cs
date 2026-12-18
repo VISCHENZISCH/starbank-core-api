@@ -29,7 +29,39 @@ public interface IClientsApi
     /// </summary>
     /// <returns>Résultat ; <see cref="ResultatAcces.Introuvable"/> hors du portefeuille.</returns>
     Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Ouvre un compte pour un client du portefeuille ; le dépôt initial reste à confirmer au guichet.
+    /// L'API Core expose POST /api/comptes (ClientId, Type Courant|Epargne, Devise) mais il lui manque :
+    /// le type Professionnel, l'intitulé, le dépôt initial et son origine, la référence du justificatif,
+    /// le motif d'audit et la clé d'idempotence. ENDPOINT À COMPLÉTER avant de brancher le client HTTP.
+    /// Deux demandes portant la même <see cref="DemandeOuverture.Cle"/> n'ouvrent qu'un seul compte.
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<ResultatOuverture> OuvrirCompteAsync(Acteur conseiller, DemandeOuverture demande, CancellationToken ct);
 }
+
+public enum OrigineDepot { Especes, Virement }
+
+/// <param name="CompteSource">Compte du client débité, pour un virement ; null pour des espèces.</param>
+/// <param name="Cle">Clé d'idempotence choisie par le back-office (un double envoi n'ouvre pas deux comptes).</param>
+public sealed record DemandeOuverture(
+    Guid Cle,
+    Guid ClientId,
+    TypeCompte Type,
+    string Intitule,
+    string Devise,
+    decimal DepotInitial,
+    OrigineDepot Origine,
+    string? CompteSource,
+    string? Justificatif,
+    string Motif);
+
+public enum IssueOuverture { Ouvert, Introuvable, Refuse }
+
+/// <param name="Numero">Numéro du compte ouvert.</param>
+/// <param name="Refus">Raison lisible par l'employé, quand l'API refuse.</param>
+public sealed record ResultatOuverture(IssueOuverture Issue, string? Numero = null, string? Refus = null);
 
 /// <summary>Employé qui agit : identifiant pour les droits, identifiant de connexion pour le journal.</summary>
 public sealed record Acteur(Guid Id, string Login);

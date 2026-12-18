@@ -35,7 +35,15 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     {
         public AccesEnLigne? Acces { get; set; }
         public List<EvenementFiche> Journal { get; } = [];
+        public List<CompteClient> ComptesOuverts { get; } = [];
     }
+
+    /// <summary>Clé d'idempotence → numéro du compte ouvert.</summary>
+    private readonly ConcurrentDictionary<Guid, string> _ouvertures = new();
+
+    private int _prochainNumero = 5000;
+
+    public const decimal DepotMinimum = 10_000m;
 
     private void SimulerPanne()
     {
@@ -163,8 +171,11 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     {
         var aujourdhui = Format.EnAgence(maintenant);
         var id = IdDe(m.Numero);
-        var acces = _etats.TryGetValue(id, out var e) && e.Acces is { } a ? a : m.Acces;
-        return new ClientResume(id, m.Prenom, m.Nom, m.Type, $"CLI-{m.Numero:D6}", m.Comptes, m.Encours, acces,
+        var etat = _etats.TryGetValue(id, out var e) ? e : null;
+        var acces = etat?.Acces ?? m.Acces;
+        int ouverts;
+        if (etat is null) ouverts = 0; else lock (etat) ouverts = etat.ComptesOuverts.Count;
+        return new ClientResume(id, m.Prenom, m.Nom, m.Type, $"CLI-{m.Numero:D6}", m.Comptes + ouverts, m.Encours, acces,
             new DateTimeOffset(aujourdhui.Year, aujourdhui.Month, aujourdhui.Day, m.Heure, m.Minute, 0, aujourdhui.Offset).AddDays(-m.Jours));
     }
 
@@ -207,6 +218,52 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         }
         return Task.FromResult(ResultatAcces.Fait);
     }
+
+    public Task<ResultatOuverture> OuvrirCompteAsync(Acteur conseiller, DemandeOuverture demande, CancellationToken ct)
+    {
+        SimulerPanne();
+        var modele = Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == demande.ClientId);
+        if (modele is null) return Task.FromResult(new ResultatOuverture(IssueOuverture.Introuvable));
+
+        var etat = _etats.GetOrAdd(demande.ClientId, _ => new EtatFiche());
+        lock (etat)
+        {
+            if (_ouvertures.TryGetValue(demande.Cle, out var deja))
+                return Task.FromResult(new ResultatOuverture(IssueOuverture.Ouvert, deja));
+
+            if (demande.DepotInitial < DepotMinimum)
+                return Refus($"Le dépôt initial doit être d'au moins {Format.Francs(DepotMinimum)}.");
+            if (demande.Type == TypeCompte.Professionnel && string.IsNullOrWhiteSpace(demande.Justificatif))
+                return Refus("Un compte professionnel exige la référence d'un justificatif (RCCM).");
+            if (demande.Origine == OrigineDepot.Virement)
+            {
+                var source = Fiche(modele, conseiller, etat, horloge.GetUtcNow()).Comptes.FirstOrDefault(c => c.Numero == demande.CompteSource);
+                if (source is null || source.Type == TypeCompte.Epargne)
+                    return Refus("Le compte à débiter n'est pas un compte courant de ce client.");
+                if (source.Statut != StatutCompte.Actif)
+                    return Refus($"Le compte {source.Numero} n'est pas actif.");
+                if (source.Solde < demande.DepotInitial)
+                    return Refus($"Solde insuffisant sur {source.Numero} ({Format.Francs(source.Solde)}).");
+            }
+
+            var numero = $"CPT-{Interlocked.Increment(ref _prochainNumero):D4}";
+            var maintenant = horloge.GetUtcNow();
+            etat.ComptesOuverts.Add(new CompteClient(numero, demande.Type, 0m, StatutCompte.Actif, DateOnly.FromDateTime(Format.EnAgence(maintenant).DateTime)));
+            etat.Journal.Add(new EvenementFiche(maintenant, conseiller.Login,
+                $"Ouverture du compte {VueType(demande.Type)} {numero}", false));
+            _ouvertures[demande.Cle] = numero;
+            return Task.FromResult(new ResultatOuverture(IssueOuverture.Ouvert, numero));
+        }
+
+        static Task<ResultatOuverture> Refus(string raison) => Task.FromResult(new ResultatOuverture(IssueOuverture.Refuse, Refus: raison));
+    }
+
+    private static string VueType(TypeCompte t) => t switch
+    {
+        TypeCompte.Epargne => "épargne",
+        TypeCompte.Professionnel => "professionnel",
+        _ => "courant"
+    };
 
     public const string ActionConsultation = "A consulté la fiche";
 
@@ -317,7 +374,11 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
                 journal.Insert(0, new(retrait.Date, "guichet.01", $"Retrait de {Format.Francs(retrait.Montant)} sur {retrait.Compte}", false));
         }
 
-        lock (etat) journal.AddRange(etat.Journal);
+        lock (etat)
+        {
+            journal.AddRange(etat.Journal);
+            comptes.AddRange(etat.ComptesOuverts);
+        }
         return new FicheClient(client, depuis, verifiee, comptes, operations, acces, coordonnees, referent,
             journal.OrderByDescending(j => j.Quand).ToList());
     }

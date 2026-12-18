@@ -1,0 +1,239 @@
+@page
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients.OuvrirCompteModel
+@using StarBank.BackOffice.Conseil.ApiCore
+@{
+    ViewData["Title"] = "Ouvrir un compte";
+    var vue = Model.Vue;
+    var retour = vue?.UrlFiche ?? LiensConseil.MesClients;
+    string? Erreur(string champ) =>
+        ViewData.ModelState.TryGetValue(champ, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+}
+@section Scripts {
+    <script src="~/js/ouverture.js" asp-append-version="true" defer></script>
+}
+
+<div class="sb-entete-ligne">
+    <div class="sb-entete-id">
+        <a href="@retour" class="ib tr" aria-label="@(vue is null ? "Retour à mes clients" : "Retour à la fiche client")"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}NOUVEAU COMPTE</p>
+            <h1 class="sb-h1">Ouvrir un compte</h1>
+        </div>
+    </div>
+    <ol class="etapes" aria-label="Étapes">
+        @foreach (var e in VueOuvertureCompte.Etapes(Model.Etape))
+        {
+            <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+            </li>
+        }
+    </ol>
+</div>
+
+@if (Model.MessageErreur is not null)
+{
+    <sb-bandeau-erreur titre="Impossible de préparer l'ouverture" reference="@Model.ReferenceIncident" reessayer-href="@(Request.Path + Request.QueryString)">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else if (Model.Etape == EtapeOuverture.Client)
+{
+    <section aria-labelledby="t-choix" class="sb-carte">
+        <div class="sb-carte-tete">
+            <div class="sb-pile">
+                <h2 id="t-choix" class="sb-titre-carte">Pour quel client ?</h2>
+                <p class="sb-meta">Seuls les clients de votre portefeuille apparaissent.</p>
+            </div>
+            <form method="get" action="@LiensConseil.OuvrirCompte" role="search">
+                <label class="fw tr fw--recherche">
+                    <sb-icone nom="recherche" taille="18" />
+                    <input type="search" name="q" value="@Model.Q" aria-label="Rechercher un client" placeholder="Nom ou n° client…" maxlength="@VueMesClients.LongueurMaxRecherche" autocomplete="off">
+                </label>
+                <button type="submit" class="sr-only">Rechercher</button>
+            </form>
+        </div>
+        @if (Model.Choix.Count == 0)
+        {
+            <div class="vide">
+                <p class="vide-titre">Aucun client ne correspond</p>
+                <p class="vide-texte">Vérifiez le nom ou le numéro.</p>
+            </div>
+        }
+        else
+        {
+            <div class="liste-8">
+                @foreach (var c in Model.Choix)
+                {
+                    <a href="@c.Href" class="tk tr">
+                        <span class="avatar">@c.Initiales</span>
+                        <span class="op-corps">
+                            <span class="ell op-libelle">@c.Nom</span>
+                            <span class="ell op-meta">@c.Ligne</span>
+                        </span>
+                        <span class="ra"><sb-icone nom="fleche" taille="16" /></span>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+}
+else if (vue is not null)
+{
+    <div class="sb-grid2 sb-grid2--haut">
+        <form method="post" asp-page-handler="Verifier" asp-route-client="@vue.ClientId" class="sb-col" novalidate data-sb-ouverture>
+            <section aria-labelledby="t-client" class="sb-carte">
+                <div class="sb-carte-tete">
+                    <div class="sb-rangee-16">
+                        <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
+                        <div class="sb-pile">
+                            <h2 id="t-client" class="sb-titre-carte">@vue.Nom</h2>
+                            <p class="sb-meta">@vue.Ligne</p>
+                        </div>
+                    </div>
+                    <sb-bouton variante="Secondaire" href="@LiensConseil.OuvrirCompte" compact>Changer de client</sb-bouton>
+                </div>
+            </section>
+
+            <section aria-labelledby="t-type" class="sb-carte">
+                <h2 id="t-type" class="sb-titre-carte">Type de compte</h2>
+                <fieldset class="choix-groupe" aria-describedby="@(Erreur("Type") is null ? null : "type-err")">
+                    <legend class="sr-only">Type de compte</legend>
+                    @foreach (var t in vue.Types)
+                    {
+                        <label class="tc tr">
+                            <input type="radio" name="Type" value="@t.Code" checked="@t.Choisi" data-sb-intitule="@t.IntituleParDefaut" data-sb-libelle="Compte @t.Libelle.ToLowerInvariant()">
+                            <span class="tc-rond"></span>
+                            <span class="tc-corps">
+                                <span class="tc-titre">@t.Libelle</span>
+                                <span class="tc-desc">@t.Description</span>
+                            </span>
+                            @if (t.Tag is not null)
+                            {
+                                <span class="tc-tag">@t.Tag</span>
+                            }
+                        </label>
+                    }
+                </fieldset>
+                @if (Erreur("Type") is { } errType)
+                {
+                    <p id="type-err" class="champ-erreur" role="alert">@errType</p>
+                }
+            </section>
+
+            <section aria-labelledby="t-details" class="sb-carte">
+                <h2 id="t-details" class="sb-titre-carte">Détails</h2>
+                <div class="sb-grid-moitie">
+                    <sb-champ for="Intitule" libelle="Intitulé du compte" maxlength="@VueOuvertureCompte.IntituleMax" autocomplete="off" data-sb-champ-intitule />
+                    <div class="champ">
+                        <span class="champ-libelle">Devise</span>
+                        <span class="fld fld--lecture">FCFA&nbsp;<span class="mono c-ink-3">@VueOuvertureCompte.Devise</span></span>
+                    </div>
+                </div>
+
+                <fieldset class="champ champ-groupe" aria-describedby="@(Erreur("Origine") is null ? null : "origine-err")">
+                    <legend class="champ-libelle">Origine du dépôt</legend>
+                    <div class="seg seg--nuit seg--debut">
+                        @foreach (var o in vue.Origines)
+                        {
+                            <label class="seg-btn@(o.Choisie ? "" : " sg tr")"><input type="radio" name="Origine" value="@o.Code" checked="@o.Choisie" data-sb-court="@o.Court">@o.Libelle</label>
+                        }
+                    </div>
+                    @if (Erreur("Origine") is { } errOrigine)
+                    {
+                        <p id="origine-err" class="champ-erreur" role="alert">@errOrigine</p>
+                    }
+                </fieldset>
+
+                <div class="sb-grid-moitie">
+                    <div class="sb-pile">
+                        <sb-champ for="Depot" libelle="Dépôt initial" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 50 000" data-sb-champ-depot />
+                        <div class="sb-rangee" data-sb-rapides hidden>
+                            @foreach (var m in VueOuvertureCompte.MontantsRapides)
+                            {
+                                <button type="button" class="qc tr" data-sb-montant="@m.ToString(System.Globalization.CultureInfo.InvariantCulture)">@StarBank.BackOffice.Commun.Formatage.Format.Francs(m)</button>
+                            }
+                        </div>
+                        @if (Erreur("Depot") is null)
+                        {
+                            <p class="champ-aide">Le dépôt initial doit être d'au moins @StarBank.BackOffice.Commun.Formatage.Format.Francs(VueOuvertureCompte.DepotMinimum).</p>
+                        }
+                    </div>
+                    <sb-champ for="Justificatif" libelle="Référence du justificatif" facultatif placeholder="ex. RCCM ou n° de pièce" maxlength="@VueOuvertureCompte.JustificatifMax" autocomplete="off" />
+                </div>
+
+                <sb-champ for="Motif" libelle="Motif de l'ouverture" type="textarea" lignes="3" maxlength="@VueOuvertureCompte.MotifMax"
+                          aide="Entre 20 et 500 caractères. Ce motif est enregistré dans le journal d'audit."
+                          placeholder="Ex. épargne pour un projet immobilier, demandée en agence" />
+            </section>
+
+            @if (Model.ErreurAction is not null)
+            {
+                <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+            }
+
+            <div class="sb-fin">
+                <sb-bouton variante="Secondaire" href="@vue.UrlFiche">Annuler</sb-bouton>
+                <sb-bouton variante="Principal" type="submit" icone="fleche">Continuer vers la vérification</sb-bouton>
+            </div>
+        </form>
+
+        <aside class="sb-col" aria-label="Récapitulatif">
+            <section aria-labelledby="t-recap" class="sb-carte">
+                <h2 id="t-recap" class="sb-caption">RÉCAPITULATIF</h2>
+                <div class="sb-pile">
+                    <p class="sb-display" data-sb-recap="montant">@vue.RecapMontant</p>
+                    <p class="sb-texte-2" data-sb-recap="type">@vue.RecapType</p>
+                </div>
+                <dl class="infos">
+                    <div><dt>Titulaire</dt><dd>@vue.NomCourt</dd></div>
+                    <div><dt>Intitulé</dt><dd data-sb-recap="intitule">@vue.Intitule</dd></div>
+                    <div><dt>Devise</dt><dd>FCFA</dd></div>
+                    <div><dt>Origine</dt><dd data-sb-recap="origine">@vue.RecapOrigine</dd></div>
+                </dl>
+            </section>
+            <section aria-labelledby="t-apres" class="sb-carte">
+                <h2 id="t-apres" class="sb-titre-carte">Après validation</h2>
+                <ol class="numerotee">
+                    <li><span class="numerotee-n">1</span><span class="numerotee-t">Le compte est créé par l'API Core, avec ce motif dans le journal d'audit.</span></li>
+                    <li><span class="numerotee-n">2</span><span class="numerotee-t">Le dépôt initial est confirmé au guichet.</span></li>
+                    <li><span class="numerotee-n">3</span><span class="numerotee-t">Le compte apparaît dans l'espace client en ligne.</span></li>
+                </ol>
+            </section>
+        </aside>
+    </div>
+
+    @if (Model.Etape == EtapeOuverture.Verification && Model.Demande is { } d)
+    {
+        <sb-fenetre id="fenetre-verification" titre="Confirmer l'ouverture ?" sur-titre="VÉRIFICATION" ton="Accent" serree>
+            <div class="sb-bloc">
+                <p class="compte-nom">@vue.RecapType · @StarBank.BackOffice.Commun.Formatage.Format.Francs(d.DepotInitial)</p>
+                <p class="sb-meta">@vue.Nom · <span class="mono">@vue.Numero</span> · @vue.RecapOrigine</p>
+                <p class="sb-meta">Intitulé : @d.Intitule@(d.Justificatif is null ? "" : " · justificatif " + d.Justificatif)</p>
+            </div>
+            <p class="sb-aide">Motif enregistré dans le journal d'audit : « @d.Motif »</p>
+            <form method="post" asp-page-handler="Confirmer" asp-route-client="@vue.ClientId" class="fenetre-pied">
+                <input type="hidden" name="Type" value="@VueOuvertureCompte.CodeType(d.Type)">
+                <input type="hidden" name="Intitule" value="@d.Intitule">
+                <input type="hidden" name="Origine" value="@(d.Origine == OrigineDepot.Virement ? "virement" : "especes")">
+                <input type="hidden" name="Depot" value="@d.DepotInitial.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <input type="hidden" name="Justificatif" value="@d.Justificatif">
+                <input type="hidden" name="Motif" value="@d.Motif">
+                <input type="hidden" name="Cle" value="@d.Cle">
+                <p class="fenetre-pied-note">Enregistré avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <button type="submit" class="bo tr" asp-page-handler="Modifier" asp-route-client="@vue.ClientId">Revenir</button>
+                    <sb-bouton variante="Principal" type="submit">Confirmer l'ouverture</sb-bouton>
+                </div>
+            </form>
+        </sb-fenetre>
+    }
+
+    @if (Model.Succes is { } s)
+    {
+        <sb-fenetre id="fenetre-succes" titre="Compte @s.Type créé" succes serree fermer-href="@VueOuvertureCompte.Adresse(vue.ClientId)">
+            <p class="sb-aide"><span class="mono c-ink">@s.Numero</span> · dépôt initial de @s.Montant à confirmer au guichet. Il apparaîtra dans l'espace client dès la prochaine synchronisation.</p>
+            <div class="sb-rangee">
+                <sb-bouton variante="Principal" href="@vue.UrlFiche">Retour à la fiche</sb-bouton>
+                <sb-bouton variante="Secondaire" href="@VueOuvertureCompte.Adresse(vue.ClientId)">Ouvrir un autre compte</sb-bouton>
+            </div>
+        </sb-fenetre>
+    }
+}
