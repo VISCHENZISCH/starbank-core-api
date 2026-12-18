@@ -21,41 +21,32 @@ Chargement : auto-hébergées dans `wwwroot/fonts` (licence OFL, sources Fontsou
 
 ## 2. Couleur : une dominante, un accent
 
-Orange exact : `#FF6A1F` (principal : boutons, barre active du graphique, accents) et `#FF8443` (le même orange au survol). Deux thèmes, choisis par le réglage du système (`prefers-color-scheme`) : un blanc net en clair, un noir profond en sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+Orange exact : `#FF6A1F` (principal : boutons, barre active du graphique, accents) et `#FF8443` (le même orange au survol). **La plateforme interne n'a qu'un thème : sombre.** Pas de thème clair, pas de bascule. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 ```css
-:root{                                   /* thème clair */
+:root{
+  color-scheme:dark;
   --sb-orange:#FF6A1F; --sb-orange-survol:#FF8443;
-  --sb-bg:#F6F6F8;  --sb-surface:#FFFFFF;  --sb-surface-2:#F3F3F6;  --sb-hover:#ECECF1;
-  --sb-ink:#16161D; --sb-ink-2:#4B4B57;    --sb-ink-3:#686874;
-  /* Accent : orange en fond, UNE action principale par zone (texte #0C0C0C à 6,8:1). */
-  --sb-accent:#FF6A1F; --sb-accent-hover:#FF8443; --sb-on-accent:#0C0C0C;
-  /* L'orange posé en texte, en contour de focus ou en bordure active : orange brûlé (5,2:1 sur blanc). */
-  --sb-accent-texte:#C2410C; --sb-accent-texte-hover:#9A3412;
-  --sb-degrade:linear-gradient(90deg,#FF6A1F,#FF8443);        /* décors seulement */
-  --sb-degrade-texte:linear-gradient(90deg,#C2410C,#E8590C);  /* gros titres seulement */
-  /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
-  --sb-ok:#E3F3E6;   --sb-ok-ink:#17462A;
-  --sb-warn:#FFF1D6; --sb-warn-ink:#5C3D00;
-  --sb-err:#B42318;  --sb-err-bg:rgba(180,35,24,.08);
-}
-@media (prefers-color-scheme: dark){ :root{   /* thème sombre */
   --sb-bg:#0C0C0C;         /* fond de page (et texte posé sur l'orange) */
   --sb-surface:#171717;    /* cartes, barre latérale */
   --sb-surface-2:#1F1F1F;  /* champs, pastilles, éléments posés sur une carte */
   --sb-hover:#242424;      /* survol */
   --sb-ink:#F5F5F5; --sb-ink-2:#B8B8B8; --sb-ink-3:#8F8F8F;
-  --sb-accent-texte:#FF6A1F; --sb-accent-texte-hover:#FF8443;  /* lisible sur le noir (6,3:1) */
-  --sb-degrade-texte:linear-gradient(90deg,#FF6A1F,#FF8443);
-  --sb-err:#F87171;
-}}
+  /* Accent : orange en fond, UNE action principale par zone (texte #0C0C0C à 6,8:1). */
+  --sb-accent:#FF6A1F; --sb-accent-hover:#FF8443; --sb-on-accent:#0C0C0C;
+  --sb-accent-texte:#FF6A1F;  /* orange posé en texte, contour de focus, bordure active (6,3:1 sur #171717) */
+  --sb-degrade:linear-gradient(90deg,#FF6A1F,#FF8443);
+  /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
+  --sb-ok:#12301D;   --sb-ok-ink:#8FE0A8;
+  --sb-warn:#3A2C0C; --sb-warn-ink:#F5D27A;
+  --sb-err:#F87171;  --sb-err-bg:rgba(248,113,113,.12);
+}
 ```
 
 - Sur l'orange, le texte est toujours `#0C0C0C` (`--sb-on-accent`) : le blanc tombe à 2,9:1.
-- Un texte, un contour ou une bordure en orange passe par `--sb-accent-texte`, jamais par `--sb-accent` (2,9:1 sur blanc).
-- Le dégradé `--sb-degrade` ne porte jamais de texte.
+- Le dégradé `--sb-degrade` porte un texte foncé ou aucun texte.
 
-Le logo existe en deux fichiers : `wwwroot/img/logo-starbank.svg` (texte foncé, pour le thème clair) et `logo-starbank-sombre.svg` (texte clair). L'anneau porte le dégradé orange. Ils s'insèrent avec `<picture>` et une `<source media="(prefers-color-scheme: dark)">`. L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.
+Le logo officiel est `wwwroot/img/logo-starbank.svg` (texte clair, anneau en dégradé orange). L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.
 
 - **Une seule** action en accent par zone visible.
 - Les teintes d'état ne servent qu'aux statuts, aux alertes et aux résultats. Jamais comme fond décoratif.

@@ -32,60 +32,59 @@
 
 /* ---------- 2. Variables ---------- */
 :root {
-  /* DESIGN.md §2 — palette corail : #E35252, #EC5F4A, #FB7B52, #FC9E42.
-     Thème clair : blanc net. Le thème sombre (plus bas) suit le réglage du système. */
-  color-scheme: light;
+  /* DESIGN.md §2 — thème sombre uniquement : noir #0C0C0C, gris #171717 / #1F1F1F / #242424, orange #FF6A1F. */
+  color-scheme: dark;
   --sb-orange: #FF6A1F;          /* orange principal : boutons, barre active, accents */
   --sb-orange-survol: #FF8443;   /* le même orange au survol */
   --sb-degrade: linear-gradient(90deg, var(--sb-orange) 0%, var(--sb-orange-survol) 100%);
-  /* Dégradé posé sur du texte : orange brûlé en clair (≥ 3:1 sur blanc, gros titres seulement). */
-  --sb-degrade-texte: linear-gradient(90deg, #C2410C 0%, #E8590C 100%);
+  /* Dégradé posé sur du texte : gros titres seulement. */
+  --sb-degrade-texte: linear-gradient(90deg, var(--sb-orange) 0%, var(--sb-orange-survol) 100%);
 
-  --sb-bg: #F6F6F8;
-  --sb-surface: #FFFFFF;
-  --sb-surface-2: #F3F3F6;
-  --sb-hover: #ECECF1;
-  --sb-line: rgba(22,22,29,.08);
-  --sb-ink: #16161D;
-  --sb-ink-2: #4B4B57;
-  --sb-ink-3: #686874;
+  --sb-bg: #0C0C0C;              /* fond de page */
+  --sb-surface: #171717;         /* cartes, barre latérale */
+  --sb-surface-2: #1F1F1F;       /* champs, pastilles, éléments posés sur une carte */
+  --sb-hover: #242424;           /* survol */
+  --sb-line: rgba(255,255,255,.08);
+  --sb-ink: #F5F5F5;
+  --sb-ink-2: #B8B8B8;
+  --sb-ink-3: #8F8F8F;
   /* accent : orange #FF6A1F, une action principale par zone (texte #0C0C0C à 6,8:1 : le blanc ne passe pas) */
   --sb-accent: var(--sb-orange);
   --sb-accent-hover: var(--sb-orange-survol);
   --sb-on-accent: #0C0C0C;
-  /* accent posé en texte, contour de focus ou bordure active : orange brûlé (5,2:1 sur blanc ; #FF6A1F n'y fait que 2,9:1) */
-  --sb-accent-texte: #C2410C;
-  --sb-accent-texte-hover: #9A3412;
+  /* accent posé en texte, contour de focus ou bordure active (6,3:1 sur #171717) */
+  --sb-accent-texte: var(--sb-orange);
+  --sb-accent-texte-hover: var(--sb-orange-survol);
   /* teintes d'état */
-  --sb-ok: #E3F3E6;   --sb-ok-ink: #17462A;
-  --sb-warn: #FFF1D6; --sb-warn-ink: #5C3D00;
-  --sb-err: #B42318;  --sb-err-bg: rgba(180,35,24,.08);
+  --sb-ok: #12301D;   --sb-ok-ink: #8FE0A8;
+  --sb-warn: #3A2C0C; --sb-warn-ink: #F5D27A;
+  --sb-err: #F87171;  --sb-err-bg: rgba(248,113,113,.12);
 
   /* Valeurs présentes dans les maquettes sans variable dans DESIGN.md §2 */
-  --sb-ok-text: #1E7A3E;          /* montants crédités, tendance positive */
-  --sb-ok-hover: #D2EBD8;
-  --sb-ok-dot: #2E9E55;           /* point « Réseau interne » */
-  --sb-label: #2E2E38;            /* libellés de champ */
-  --sb-bar: #E3E3E9;              /* barres inactives, interrupteur éteint */
-  --sb-sk-hi: #F8F8FA;            /* reflet du squelette */
-  --sb-link-hover: #9A3412;
-  --sb-err-hover: #9A1C13;        /* survol du bouton danger */
+  --sb-ok-text: #6BD48E;          /* montants crédités, tendance positive */
+  --sb-ok-hover: #183D26;
+  --sb-ok-dot: #4CC274;           /* point « Réseau interne » */
+  --sb-label: #D4D4D4;            /* libellés de champ */
+  --sb-bar: #2A2A2A;              /* barres inactives, interrupteur éteint */
+  --sb-sk-hi: #242424;            /* reflet du squelette */
+  --sb-link-hover: var(--sb-orange-survol);
+  --sb-err-hover: #FCA5A5;        /* survol du bouton danger */
   --sb-white: #FFFFFF;            /* curseur de l'interrupteur */
-  --sb-line-soft: rgba(22,22,29,.05);
-  --sb-border: rgba(22,22,29,.14);       /* bouton secondaire, filtre inactif */
-  --sb-border-ib: rgba(22,22,29,.10);    /* bouton-icône */
-  --sb-border-ra: rgba(22,22,29,.14);    /* flèche de ligne */
-  --sb-border-hover: rgba(22,22,29,.32);
-  --sb-border-fp-hover: rgba(22,22,29,.32);
-  --sb-border-qc-hover: rgba(22,22,29,.34);
-  --sb-border-ib-hover: rgba(22,22,29,.26);
-  --sb-bo-hover: rgba(22,22,29,.04);
-  --sb-err-line: rgba(180,35,24,.3);
-  --sb-err-line-hover: rgba(180,35,24,.5);
-  --sb-err-bg-hover: rgba(180,35,24,.12);
-  --sb-err-icon-bg: rgba(180,35,24,.14);
-  --sb-veil: rgba(12,12,16,.45);
-  --sb-shadow-float: 0 16px 40px rgba(22,22,29,.12);
+  --sb-line-soft: rgba(255,255,255,.05);
+  --sb-border: rgba(255,255,255,.14);       /* bouton secondaire, filtre inactif */
+  --sb-border-ib: rgba(255,255,255,.10);    /* bouton-icône */
+  --sb-border-ra: rgba(255,255,255,.14);    /* flèche de ligne */
+  --sb-border-hover: rgba(255,255,255,.32);
+  --sb-border-fp-hover: rgba(255,255,255,.32);
+  --sb-border-qc-hover: rgba(255,255,255,.34);
+  --sb-border-ib-hover: rgba(255,255,255,.26);
+  --sb-bo-hover: rgba(255,255,255,.05);
+  --sb-err-line: rgba(248,113,113,.35);
+  --sb-err-line-hover: rgba(248,113,113,.55);
+  --sb-err-bg-hover: rgba(248,113,113,.18);
+  --sb-err-icon-bg: rgba(248,113,113,.16);
+  --sb-veil: rgba(0,0,0,.6);
+  --sb-shadow-float: 0 16px 40px rgba(0,0,0,.5);
 
   /* §3 — rythme de 8 px */
   --sb-s1: 8px; --sb-s2: 16px; --sb-s3: 24px; --sb-s4: 32px; --sb-s6: 48px; --sb-s8: 64px;
@@ -96,49 +95,6 @@
   --sb-mono: 'Red Hat Mono', monospace;
 }
 
-/* Thème sombre : noir profond, surfaces à peine relevées ; l'accent orange garde son texte foncé. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --sb-degrade-texte: linear-gradient(90deg, var(--sb-orange) 0%, var(--sb-orange-survol) 100%);
-    --sb-bg: #0C0C0C;              /* fond de page */
-    --sb-surface: #171717;         /* cartes, barre latérale */
-    --sb-surface-2: #1F1F1F;       /* champs, pastilles, éléments posés sur une carte */
-    --sb-hover: #242424;           /* survol */
-    --sb-line: rgba(255,255,255,.08);
-    --sb-ink: #F5F5F5;
-    --sb-ink-2: #B8B8B8;
-    --sb-ink-3: #8F8F8F;
-    --sb-accent-texte: var(--sb-orange);
-    --sb-accent-texte-hover: var(--sb-orange-survol);
-    --sb-ok: #12301D;   --sb-ok-ink: #8FE0A8;
-    --sb-warn: #3A2C0C; --sb-warn-ink: #F5D27A;
-    --sb-err: #F87171;  --sb-err-bg: rgba(248,113,113,.12);
-    --sb-ok-text: #6BD48E;
-    --sb-ok-hover: #183D26;
-    --sb-ok-dot: #4CC274;
-    --sb-label: #D4D4D4;
-    --sb-bar: #2A2A2A;
-    --sb-sk-hi: #242424;
-    --sb-link-hover: var(--sb-orange-survol);
-    --sb-err-hover: #FCA5A5;
-    --sb-line-soft: rgba(255,255,255,.05);
-    --sb-border: rgba(255,255,255,.14);
-    --sb-border-ib: rgba(255,255,255,.10);
-    --sb-border-ra: rgba(255,255,255,.14);
-    --sb-border-hover: rgba(255,255,255,.32);
-    --sb-border-fp-hover: rgba(255,255,255,.32);
-    --sb-border-qc-hover: rgba(255,255,255,.34);
-    --sb-border-ib-hover: rgba(255,255,255,.26);
-    --sb-bo-hover: rgba(255,255,255,.05);
-    --sb-err-line: rgba(248,113,113,.35);
-    --sb-err-line-hover: rgba(248,113,113,.55);
-    --sb-err-bg-hover: rgba(248,113,113,.18);
-    --sb-err-icon-bg: rgba(248,113,113,.16);
-    --sb-veil: rgba(0,0,0,.6);
-    --sb-shadow-float: 0 16px 40px rgba(0,0,0,.5);
-  }
-}
 
 /* ---------- 3. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -603,13 +559,13 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 
 /* ---------- 19. Connexion ---------- */
 /* Deux volets posés sur le fond de page : accueil à gauche, formulaire à droite.
-   Couleurs du thème courant (clair ou sombre) ; netteté : bordures fines plutôt que des ombres portées. */
+   Thème sombre ; netteté : bordures fines plutôt que des ombres portées. */
 .cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center; background: var(--sb-bg); }
 .cx-carte { width: 100%; max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 64px; color: var(--sb-ink); }
 
 /* Volet d'accueil : le message de bienvenue, puis le logo en grand. */
 .cx-accueil { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; }
-.cx-accroche { font-size: 44px; font-weight: 500; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
+.cx-accroche { font-size: 38px; font-weight: 500; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
 .cx-accroche strong { font-weight: 800; }
 .cx-degrade { background: var(--sb-degrade-texte); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cx-logo-grand { display: block; width: 340px; max-width: 100%; height: auto; }
@@ -624,18 +580,23 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .cx-cote { width: 100%; display: flex; flex-direction: column; gap: 18px; }
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
-/* Étapes en onglets : l'étape en cours est éclairée et soulignée du dégradé orange. */
-.cx-etapes { list-style: none; margin: 0 0 4px; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
-  border: 1px solid var(--sb-border); border-radius: var(--sb-r-block); background: transparent; }
-.cx-etapes li { position: relative; height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px;
-  border-radius: 12px; font-size: 14px; font-weight: 500; color: var(--sb-ink-3); white-space: nowrap; }
-.cx-etapes li[aria-current="step"] { background: var(--sb-surface-2); color: var(--sb-ink); font-weight: 600; }
-.cx-etapes li[aria-current="step"] svg { color: var(--sb-accent-texte); }
-.cx-etapes li[aria-current="step"]::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -3px; height: 3px; border-radius: var(--sb-r-pill); background: var(--sb-degrade); }
+/* Étapes en bande à chevrons : l'étape en cours est un segment orange en forme de flèche. */
+.cx-etapes { list-style: none; margin: 0 0 4px; padding: 0; display: flex; height: 42px; overflow: hidden;
+  border: 1px solid var(--sb-border); border-radius: var(--sb-r-pill); background: var(--sb-surface-2); }
+.cx-etapes li { flex: 1 1 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+  font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sb-ink-3); }
+.cx-etapes .cx-etape-faite { color: var(--sb-ink-2); }
+.cx-etapes li[aria-current="step"] { position: relative; z-index: 1; background: var(--sb-degrade); color: var(--sb-on-accent); }
+/* Première étape en cours : pointe à droite, qui empiète sur l'étape suivante. */
+.cx-etapes li:first-child[aria-current="step"] { margin-right: -18px; padding-right: 18px;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); }
+/* Dernière étape en cours : encoche à gauche, qui épouse la pointe de l'étape précédente. */
+.cx-etapes li:last-child[aria-current="step"] { margin-left: -18px; padding-left: 18px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 18px 50%); }
 
 .cx-entete { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.cx-titre { font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -.6px; color: var(--sb-ink); }
-.cx-sous-titre { font-size: 14px; line-height: 1.5; color: var(--sb-ink-2); }
+.cx-titre { font-size: 24px; font-weight: 600; line-height: 1.15; letter-spacing: -.6px; color: var(--sb-ink); }
+.cx-sous-titre { font-size: 13px; line-height: 1.5; color: var(--sb-ink-2); }
 
 /* Champ à libellé flottant : le libellé est dans le champ, puis monte sur la bordure supérieure au focus ou une fois rempli. */
 .cx-flottant { position: relative; height: 52px; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 8px;
@@ -644,17 +605,17 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .cx-flottant:focus-within { border-color: var(--sb-accent-texte); }
 .cx-flottant:has([aria-invalid="true"]), .cx-flottant:has(.input-validation-error) { border-color: var(--sb-err); }
 .cx-flottant label, .cx-libelle { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding: 0 6px; background: var(--sb-surface);
-  color: var(--sb-ink-3); font-size: 15px; line-height: 1; pointer-events: none; transition: top .15s ease, font-size .15s ease, color .15s ease; }
-.cx-flottant:focus-within label, .cx-saisie:not(:placeholder-shown) + label, .cx-flottant--lecture .cx-libelle { top: -1px; font-size: 12px; color: var(--sb-ink-2); }
+  color: var(--sb-ink-3); font-size: 14px; line-height: 1; pointer-events: none; transition: top .15s ease, font-size .15s ease, color .15s ease; }
+.cx-flottant:focus-within label, .cx-saisie:not(:placeholder-shown) + label, .cx-flottant--lecture .cx-libelle { top: -1px; font-size: 11px; color: var(--sb-ink-2); }
 .cx-flottant:focus-within label { color: var(--sb-accent-texte); }
 .cx-flottant--lecture:hover { border-color: var(--sb-border); }
-.cx-saisie { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--sb-ink); font-size: 15px; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-saisie { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--sb-ink); font-size: 14px; display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cx-saisie::placeholder { color: transparent; }
 .cx-saisie:focus::placeholder { color: var(--sb-ink-3); }
 .cx-saisie:-webkit-autofill { -webkit-text-fill-color: var(--sb-ink); -webkit-box-shadow: 0 0 0 100px var(--sb-surface) inset; caret-color: var(--sb-ink); }
-.cx-saisie--mono { font-family: var(--sb-mono); font-weight: 500; font-size: 14px; }
-.cx-saisie--code { font-family: var(--sb-mono); font-weight: 500; font-size: 18px; letter-spacing: 5px; }
-.cx-modifier { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--sb-r-pill); background: transparent; color: var(--sb-accent-texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cx-saisie--mono { font-family: var(--sb-mono); font-weight: 500; font-size: 13px; }
+.cx-saisie--code { font-family: var(--sb-mono); font-weight: 500; font-size: 16px; letter-spacing: 5px; }
+.cx-modifier { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--sb-r-pill); background: transparent; color: var(--sb-accent-texte); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .cx-modifier:hover { background: var(--sb-hover); color: var(--sb-accent-texte-hover); }
 .cx-modifier:focus-visible, .cx-oeil:focus-visible { outline: 2px solid var(--sb-accent-texte); outline-offset: 2px; }
 
@@ -666,10 +627,10 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .cx-oeil[aria-pressed="true"] .cx-oeil-ouvert { display: grid; }
 
 /* Boutons : « Continuer » en accent plein, action secondaire en contour. */
-.cx-cote .bp, .cx-cote .bo { width: 100%; height: 48px; justify-content: center; font-size: 15px; }
+.cx-cote .bp, .cx-cote .bo { width: 100%; height: 46px; justify-content: center; font-size: 14px; }
 .cx-continuer { font-weight: 700; }
 .cx-cote .bo { font-weight: 500; }
-.cx-separateur { display: flex; align-items: center; gap: 16px; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--sb-ink-2); }
+.cx-separateur { display: flex; align-items: center; gap: 16px; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--sb-ink-2); }
 .cx-separateur::before, .cx-separateur::after { content: ""; flex: 1; height: 1px; background: var(--sb-line); }
 /* Aide affichée au clic sur « Mot de passe oublié ? » ou « Code indisponible ? » (ancre #aide, sans JavaScript). */
 .cx-aide { display: none; padding: 16px; border-radius: var(--sb-r-block); background: var(--sb-surface-2); border: 1px solid var(--sb-border); }
@@ -678,7 +639,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 /* Écran moyen : la présentation se resserre. */
 @container sb (max-width: 1080px) {
   .cx-carte { grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 40px; }
-  .cx-accroche { font-size: 36px; }
+  .cx-accroche { font-size: 32px; }
   .cx-logo-grand { width: 280px; }
   .cx-panneau { padding: 28px 30px; }
 }
@@ -704,5 +665,5 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   .cx-accueil { display: none; }
   .cx-panneau { padding: 28px 20px; }
   .cx-logo--panneau { display: block; }
-  .cx-titre { font-size: 24px; }
+  .cx-titre { font-size: 21px; }
 }
