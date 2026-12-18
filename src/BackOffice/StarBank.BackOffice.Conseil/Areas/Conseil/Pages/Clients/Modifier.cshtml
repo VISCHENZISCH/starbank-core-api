@@ -1,0 +1,90 @@
+@page "/Conseil/Clients/{id:guid}/Modifier"
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients.ModifierModel
+@{
+    ViewData["Title"] = "Modifier la fiche";
+    var vue = Model.Vue;
+    var generale = ViewData.ModelState.TryGetValue(VueModificationClient.ErreurGenerale, out var g) && g.Errors.Count > 0 ? g.Errors[0].ErrorMessage : null;
+}
+<div class="sb-entete-id">
+    <a href="@(vue?.UrlFiche ?? LiensConseil.MesClients)" class="ib tr" aria-label="Retour à la fiche client"><sb-icone nom="retour" taille="18" /></a>
+    @if (vue is not null)
+    {
+        <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
+    }
+    <div class="sb-entete">
+        <p class="sb-caption">MES CLIENTS / @if (vue is not null){<span class="mono">@vue.Numero</span>}else{<text>FICHE</text>}</p>
+        <h1 class="sb-h1">Modifier la fiche</h1>
+        @if (vue is not null)
+        {
+            <p class="sb-texte-2">@vue.Nom</p>
+        }
+    </div>
+</div>
+
+@if (vue is null)
+{
+    <sb-bandeau-erreur titre="Impossible de charger la fiche" reference="@Model.ReferenceIncident" reessayer-href="@(Request.Path + Request.QueryString)">@Model.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<div class="sb-grid2 sb-grid2--haut">
+    <form method="post" asp-route-id="@vue.Id" class="sb-col" novalidate>
+        <section aria-labelledby="t-coord" class="sb-carte">
+            <div class="sb-pile">
+                <h2 id="t-coord" class="sb-titre-carte">Coordonnées</h2>
+                <p class="sb-meta">Le nom, le type de client et la pièce d'identité ne changent qu'en agence, avec les justificatifs.</p>
+            </div>
+            <dl class="infos infos--serre">
+                <div><dt>Téléphone actuel</dt><dd class="mono">@vue.TelephoneActuel</dd></div>
+                <div><dt>E-mail actuel</dt><dd>@vue.EmailActuel</dd></div>
+            </dl>
+            <p class="sb-aide">Laissez un champ vide pour garder la valeur actuelle.</p>
+            <div class="sb-grid-moitie">
+                <sb-champ for="Telephone" libelle="Nouveau téléphone" type="tel" mono facultatif autocomplete="off" placeholder="01 97 45 45 12" />
+                <sb-champ for="Email" libelle="Nouvel e-mail" type="email" facultatif autocomplete="off" maxlength="@VueNouveauClient.EmailMax" placeholder="ex. prenom.nom@mail.bj" />
+            </div>
+            <sb-champ for="Adresse" libelle="Adresse" maxlength="@VueNouveauClient.AdresseMax" autocomplete="off" placeholder="ex. Cotonou, Fidjrossè" />
+        </section>
+
+        <section aria-labelledby="t-motif" class="sb-carte">
+            <h2 id="t-motif" class="sb-titre-carte">Motif</h2>
+            <sb-champ for="Motif" libelle="Motif de la modification" type="textarea" lignes="3" maxlength="@VueModificationClient.MotifMax"
+                      aide="Entre 20 et 500 caractères. Ce motif est enregistré dans le journal d'audit."
+                      placeholder="Ex. changement de numéro signalé par le client en agence, pièce présentée" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                J'ai vérifié l'identité de @vue.Nom avant de modifier ses coordonnées
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+        </section>
+
+        @if (generale is not null)
+        {
+            <p class="alerte-err" role="alert">@generale</p>
+        }
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+
+        <div class="sb-fin">
+            <sb-bouton variante="Secondaire" href="@vue.UrlFiche">Annuler</sb-bouton>
+            <sb-bouton variante="Principal" type="submit">Enregistrer les modifications</sb-bouton>
+        </div>
+    </form>
+
+    <aside class="sb-col" aria-label="Aide">
+        <section aria-labelledby="t-attention" class="sb-carte">
+            <h2 id="t-attention" class="sb-caption">AVANT D'ENREGISTRER</h2>
+            <ol class="numerotee">
+                <li><span class="numerotee-n">1</span><span class="numerotee-t">Le téléphone reçoit les codes de l'espace en ligne : un changement frauduleux ouvre l'accès au compte.</span></li>
+                <li><span class="numerotee-n">2</span><span class="numerotee-t">Demandez une pièce d'identité si le client n'est pas en agence.</span></li>
+                <li><span class="numerotee-n">3</span><span class="numerotee-t">Le journal de la fiche nomme les champs changés, jamais leurs valeurs.</span></li>
+            </ol>
+        </section>
+    </aside>
+</div>

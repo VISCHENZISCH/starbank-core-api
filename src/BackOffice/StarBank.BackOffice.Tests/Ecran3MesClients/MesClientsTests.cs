@@ -201,6 +201,27 @@ public sealed class ClientsEspion : IClientsApi
 
     public Task<ResultatOuverture> OuvrirCompteAsync(Acteur conseiller, DemandeOuverture demande, CancellationToken ct) =>
         _donnees.OuvrirCompteAsync(conseiller, demande, ct);
+
+    public Task<ResultatCreationClient> CreerClientAsync(Acteur conseiller, DemandeClient demande, CancellationToken ct) =>
+        _donnees.CreerClientAsync(conseiller, demande, ct);
+
+    public Task<PortefeuilleComptes> ListerComptesAsync(Guid conseillerId, RechercheComptes recherche, CancellationToken ct) =>
+        _donnees.ListerComptesAsync(conseillerId, recherche, ct);
+
+    public Task<DetailCompte?> LireCompteAsync(Acteur conseiller, string numero, CancellationToken ct) =>
+        _donnees.LireCompteAsync(conseiller, numero, ct);
+
+    public Task<PortefeuilleAcces> ListerAccesAsync(Guid conseillerId, RechercheAcces recherche, CancellationToken ct) =>
+        _donnees.ListerAccesAsync(conseillerId, recherche, ct);
+
+    public Task<ResultatAcces> TraiterDemandeAccesAsync(Acteur conseiller, Guid demandeId, DecisionDemande decision, string motif, CancellationToken ct) =>
+        _donnees.TraiterDemandeAccesAsync(conseiller, demandeId, decision, motif, ct);
+
+    public Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct) =>
+        _donnees.EnvoyerNouveauCodeAsync(conseiller, clientId, ct);
+
+    public Task<ResultatAcces> ModifierCoordonneesAsync(Acteur conseiller, Guid clientId, CoordonneesClient coordonnees, string motif, CancellationToken ct) =>
+        _donnees.ModifierCoordonneesAsync(conseiller, clientId, coordonnees, motif, ct);
 }
 
 public class MesClientsIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>

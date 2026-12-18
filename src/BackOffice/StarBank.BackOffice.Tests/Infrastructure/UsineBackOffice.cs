@@ -45,6 +45,10 @@ public class UsineBackOffice : WebApplicationFactory<Program>
             ["ApiCore:Factices:TransactionsEnAttente"] = "true",
             ["ApiCore:Factices:Auth"] = "true",
             ["ApiCore:Factices:DecisionsTransactions"] = "true",
+            ["ApiCore:Factices:Guichet"] = "true",
+            ["ApiCore:Factices:Rapprochements"] = "true",
+            ["ApiCore:Factices:RH"] = "true",
+            ["ApiCore:Factices:Administration"] = "true",
             ["ApiCore:Demo:MotDePasse"] = MotDePasseDemo,
             ["ApiCore:Demo:CodeSecondFacteur"] = CodeDemo,
             // TestServer ne fournit pas d'adresse IP distante : le contrôle réseau est testé à part.
@@ -93,6 +97,16 @@ public sealed class AuthentificationTest(IOptionsMonitor<AuthenticationSchemeOpt
 {
     public static readonly Guid EmployeId = Guid.Parse("6f1c2a4e-0000-4000-8000-000000000002");
 
+    /// <summary>Identifiant de connexion de l'employé fictif, selon son rôle (comptes de FakeAuthApi).</summary>
+    public static string Login(string role) => role switch
+    {
+        RolesApi.Comptable => "compta.01",
+        RolesApi.Guichetier => "guichet.01",
+        RolesApi.RH => "rh.01",
+        RolesApi.Administrateur => "admin",
+        _ => "conseiller.02"
+    };
+
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!Request.Headers.TryGetValue(UsineBackOffice.EnTeteRole, out var role))
@@ -101,8 +115,15 @@ public sealed class AuthentificationTest(IOptionsMonitor<AuthenticationSchemeOpt
         var identite = new ClaimsIdentity(
         [
             new Claim(ClaimTypes.NameIdentifier, EmployeId.ToString()),
-            new Claim(ClaimTypes.Name, role.ToString() == RolesApi.Comptable ? "compta.01" : "conseiller.02"),
-            new Claim(Revendications.NomComplet, role.ToString() == RolesApi.Comptable ? "M. Kpossou" : "Adjoa Hounkpè"),
+            new Claim(ClaimTypes.Name, Login(role.ToString())),
+            new Claim(Revendications.NomComplet, role.ToString() switch
+            {
+                RolesApi.Comptable => "M. Kpossou",
+                RolesApi.Guichetier => "S. Adjovi",
+                RolesApi.RH => "F. Dossa",
+                RolesApi.Administrateur => "Administrateur",
+                _ => "Adjoa Hounkpè"
+            }),
             new Claim(ClaimTypes.Role, role.ToString()),
             new Claim(Revendications.Poste, "poste-test-01"),
         ], UsineBackOffice.SchemaTest);

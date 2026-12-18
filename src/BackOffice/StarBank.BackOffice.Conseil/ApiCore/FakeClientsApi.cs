@@ -22,9 +22,13 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     public const int NombreClients = 248;
     public const decimal EncoursTotal = 412_800_000m;
     public const int AccesActifs = 191;
+    /// <summary>Demandes d'accès en ligne au démarrage (voir <see cref="DemandesDemo"/>).</summary>
     public const int DemandesEnAttente = 3;
 
-    private static readonly ResumePortefeuille Resume = new(NombreClients, 12, EncoursTotal, 4.2m, 18, 11, AccesActifs, DemandesEnAttente);
+    /// <summary>Chiffres du portefeuille : les clients créés depuis le démarrage s'y ajoutent.</summary>
+    private ResumePortefeuille Resume(DateTimeOffset maintenant) => new(NombreClients + _crees.Count, 12 + _crees.Count, EncoursTotal, 4.2m,
+        18 + _crees.Count, 11 + _crees.Values.Count(c => c.Demande.ComptePrincipal == TypeCompte.Epargne),
+        Portefeuille(maintenant).Count(c => c.Acces == AccesEnLigne.Actif), DemandesRestantes().Count);
 
     public static Guid IdDe(int numero) => Guid.Parse($"3b0d6c1e-0000-4000-8000-{numero:D12}");
 
@@ -36,12 +40,26 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         public AccesEnLigne? Acces { get; set; }
         public List<EvenementFiche> Journal { get; } = [];
         public List<CompteClient> ComptesOuverts { get; } = [];
+        public CoordonneesClient? Coordonnees { get; set; }
     }
 
     /// <summary>Clé d'idempotence → numéro du compte ouvert.</summary>
     private readonly ConcurrentDictionary<Guid, string> _ouvertures = new();
 
     private int _prochainNumero = 5000;
+
+    /// <summary>Clients créés depuis le démarrage (numéros CLI-000249 et suivants).</summary>
+    private readonly ConcurrentDictionary<Guid, ClientCree> _crees = new();
+
+    /// <summary>Clé d'idempotence → client créé.</summary>
+    private readonly ConcurrentDictionary<Guid, ResultatCreationClient> _creations = new();
+
+    private int _prochainClient = NombreClients;
+
+    private sealed record ClientCree(Modele Modele, DemandeClient Demande, DateTimeOffset CreeLe, string Compte, string Auteur);
+
+    private Modele? Trouver(Guid id) =>
+        Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == id) ?? (_crees.TryGetValue(id, out var c) ? c.Modele : null);
 
     public const decimal DepotMinimum = 10_000m;
 
@@ -64,11 +82,12 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         var taille = Math.Clamp(recherche.Taille, 1, 100);
         var pages = Math.Max(1, (int)Math.Ceiling(resultat.Count / (double)taille));
         var page = Math.Clamp(recherche.Page, 1, pages);
-        return Task.FromResult(new PortefeuilleClients(Resume,
+        return Task.FromResult(new PortefeuilleClients(Resume(horloge.GetUtcNow()),
             resultat.Skip((page - 1) * taille).Take(taille).ToList(), resultat.Count, page, taille));
     }
 
-    public Task<int> DemandesAccesEnAttenteAsync(Guid conseillerId, CancellationToken ct) => Task.FromResult(DemandesEnAttente);
+    /// <summary>Demandes restantes : les trois de démonstration, moins celles déjà traitées.</summary>
+    public Task<int> DemandesAccesEnAttenteAsync(Guid conseillerId, CancellationToken ct) => Task.FromResult(DemandesRestantes().Count);
 
     private static bool Correspond(ClientResume c, FiltreClients f) => f switch
     {
@@ -87,8 +106,9 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
 
     // ---------- Données ----------
 
+    /// <param name="Cree">Client créé depuis le démarrage : sa fiche vient de <see cref="_crees"/>.</param>
     private sealed record Modele(string Prenom, string Nom, TypeClient Type, int Numero, int Comptes, decimal Encours,
-        AccesEnLigne Acces, int Jours, int Heure, int Minute);
+        AccesEnLigne Acces, int Jours, int Heure, int Minute, bool Cree = false);
 
     private static readonly Modele[] Maquette =
     [
@@ -165,7 +185,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     }
 
     private IEnumerable<ClientResume> Portefeuille(DateTimeOffset maintenant) =>
-        Modeles.Value.Select(m => Resumer(m, maintenant)).OrderByDescending(c => c.DerniereOperation);
+        Modeles.Value.Concat(_crees.Values.Select(c => c.Modele)).Select(m => Resumer(m, maintenant)).OrderByDescending(c => c.DerniereOperation);
 
     private ClientResume Resumer(Modele m, DateTimeOffset maintenant)
     {
@@ -184,7 +204,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     public Task<FicheClient?> LireFicheAsync(Acteur conseiller, Guid clientId, CancellationToken ct)
     {
         SimulerPanne();
-        var modele = Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == clientId);
+        var modele = Trouver(clientId);
         if (modele is null) return Task.FromResult<FicheClient?>(null);
 
         var maintenant = horloge.GetUtcNow();
@@ -202,7 +222,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     public Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct)
     {
         SimulerPanne();
-        var modele = Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == clientId);
+        var modele = Trouver(clientId);
         if (modele is null) return Task.FromResult(ResultatAcces.Introuvable);
 
         var etat = _etats.GetOrAdd(clientId, _ => new EtatFiche());
@@ -222,7 +242,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     public Task<ResultatOuverture> OuvrirCompteAsync(Acteur conseiller, DemandeOuverture demande, CancellationToken ct)
     {
         SimulerPanne();
-        var modele = Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == demande.ClientId);
+        var modele = Trouver(demande.ClientId);
         if (modele is null) return Task.FromResult(new ResultatOuverture(IssueOuverture.Introuvable));
 
         var etat = _etats.GetOrAdd(demande.ClientId, _ => new EtatFiche());
@@ -300,7 +320,22 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         CoordonneesClient coordonnees;
         List<EvenementFiche> journal;
 
-        if (m.Numero == 231)
+        if (m.Cree && _crees.TryGetValue(IdDe(m.Numero), out var cree))
+        {
+            var d = cree.Demande;
+            depuis = DateOnly.FromDateTime(Format.EnAgence(cree.CreeLe).DateTime);
+            verifiee = depuis;
+            comptes = [new(cree.Compte, d.ComptePrincipal, 0m, StatutCompte.Actif, depuis)];
+            operations = [];
+            acces = new AccesEnLigneClient(client.Acces, null, null, false);
+            coordonnees = new CoordonneesClient(d.Telephone, d.Email ?? "", d.Adresse);
+            journal =
+            [
+                new(cree.CreeLe, cree.Auteur, $"Création du client {client.NumeroClient}", false),
+                new(cree.CreeLe, cree.Auteur, $"Ouverture du compte {VueType(d.ComptePrincipal)} {cree.Compte}", false),
+            ];
+        }
+        else if (m.Numero == 231)
         {
             // Fiche-client.dc.html
             depuis = new DateOnly(2021, 3, 3);
@@ -341,7 +376,12 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
                 var solde = i == m.Comptes - 1 ? reste : Math.Round(reste * (decimal)(0.3 + alea.NextDouble() * 0.4) / 50m) * 50m;
                 reste -= solde;
                 var ouvert = i == 0 ? depuis : depuis.AddDays(alea.Next(30, Math.Max(31, jour.DayNumber - depuis.DayNumber)));
-                comptes.Add(new($"CPT-{m.Numero * 4 + i:D4}", type, solde, StatutCompte.Actif, ouvert));
+                // CPT-0091 et CPT-0112 sont les comptes d'A. Houénou : jamais réutilisés.
+                var n = m.Numero * 4 + i;
+                if (n is 91 or 112) n += 1000;
+                // Quelques comptes d'épargne bloqués, pour le filtre « Bloqués » de l'écran Comptes.
+                var statut = i > 0 && m.Numero % 13 == 0 ? StatutCompte.Bloque : StatutCompte.Actif;
+                comptes.Add(new($"CPT-{n:D4}", type, solde, statut, ouvert));
             }
 
             operations = [];
@@ -378,9 +418,231 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         {
             journal.AddRange(etat.Journal);
             comptes.AddRange(etat.ComptesOuverts);
+            if (etat.Coordonnees is { } modifiees) coordonnees = modifiees;
         }
         return new FicheClient(client, depuis, verifiee, comptes, operations, acces, coordonnees, referent,
             journal.OrderByDescending(j => j.Quand).ToList());
+    }
+
+    // ---------- Comptes ----------
+
+    /// <summary>Tous les comptes du portefeuille (fiches générées), avec leur titulaire.</summary>
+    private List<(CompteResume Compte, FicheClient Fiche)> TousLesComptes(Guid conseillerId, DateTimeOffset maintenant)
+    {
+        var acteur = new Acteur(conseillerId, "");
+        var resultat = new List<(CompteResume, FicheClient)>();
+        foreach (var m in Modeles.Value.Concat(_crees.Values.Select(c => c.Modele)))
+        {
+            var etat = _etats.TryGetValue(IdDe(m.Numero), out var e) ? e : new EtatFiche();
+            var fiche = Fiche(m, acteur, etat, maintenant);
+            foreach (var c in fiche.Comptes)
+                resultat.Add((Resumer(c, fiche), fiche));
+        }
+        return resultat;
+    }
+
+    private static CompteResume Resumer(CompteClient c, FicheClient f) => new(c.Numero, c.Type, c.Solde, c.Statut, c.OuvertLe,
+        f.Client.Id, f.Client.NomComplet, f.Client.NumeroClient, f.Operations.Where(o => o.Compte == c.Numero).Select(o => (DateTimeOffset?)o.Date).FirstOrDefault());
+
+    public Task<PortefeuilleComptes> ListerComptesAsync(Guid conseillerId, RechercheComptes recherche, CancellationToken ct)
+    {
+        SimulerPanne();
+        var tous = TousLesComptes(conseillerId, horloge.GetUtcNow()).Select(x => x.Compte).ToList();
+        var resume = new ResumeComptes(tous.Count, tous.Sum(c => c.Solde),
+            tous.Count(c => c.Type == TypeCompte.Courant), tous.Count(c => c.Type == TypeCompte.Epargne),
+            tous.Count(c => c.Type == TypeCompte.Professionnel), tous.Count(c => c.Statut == StatutCompte.Bloque));
+
+        var texte = recherche.Texte?.Trim();
+        var filtres = tous
+            .Where(c => recherche.Type is null || c.Type == recherche.Type)
+            .Where(c => recherche.Statut is null || c.Statut == recherche.Statut)
+            .Where(c => string.IsNullOrEmpty(texte) || Contient(c.Numero, texte) || Contient(c.Titulaire, texte) || Contient(c.NumeroClient, texte))
+            .OrderByDescending(c => c.DerniereOperation ?? DateTimeOffset.MinValue).ThenBy(c => c.Numero, StringComparer.Ordinal)
+            .ToList();
+
+        var taille = Math.Clamp(recherche.Taille, 1, 100);
+        var pages = Math.Max(1, (int)Math.Ceiling(filtres.Count / (double)taille));
+        var page = Math.Clamp(recherche.Page, 1, pages);
+        return Task.FromResult(new PortefeuilleComptes(resume, filtres.Skip((page - 1) * taille).Take(taille).ToList(), filtres.Count, page, taille));
+    }
+
+    public Task<DetailCompte?> LireCompteAsync(Acteur conseiller, string numero, CancellationToken ct)
+    {
+        SimulerPanne();
+        var trouve = TousLesComptes(conseiller.Id, horloge.GetUtcNow())
+            .FirstOrDefault(x => string.Equals(x.Compte.Numero, numero, StringComparison.OrdinalIgnoreCase));
+        if (trouve.Fiche is null) return Task.FromResult<DetailCompte?>(null);
+        var operations = trouve.Fiche.Operations.Where(o => o.Compte == trouve.Compte.Numero).ToList();
+        return Task.FromResult<DetailCompte?>(new DetailCompte(trouve.Compte, trouve.Fiche.Client, operations));
+    }
+
+    // ---------- Accès en ligne ----------
+
+    /// <summary>Demandes de démonstration : deux clients de la maquette sans accès, et un client généré.</summary>
+    private static readonly (int Client, int JoursAvant, int Heure, int Minute, string Canal, bool Identite)[] DemandesDemo =
+    [
+        (118, 3, 11, 40, "Application StarBank", true),
+        (154, 1, 16, 2, "Agence de Cadjèhoun", true),
+        (PremierSansAcces(), 0, 9, 14, "Application StarBank", false),
+    ];
+
+    private static int PremierSansAcces() =>
+        Modeles.Value.Skip(Maquette.Length).First(m => m.Acces == AccesEnLigne.SansAcces).Numero;
+
+    public static Guid IdDemande(int client) => Guid.Parse($"d3e4a0c5-0000-4000-8000-{client:D12}");
+
+    /// <summary>Demandes déjà traitées (activées ou refusées).</summary>
+    private readonly ConcurrentDictionary<Guid, DecisionDemande> _demandesTraitees = new();
+
+    private List<(Guid Id, int Client, int JoursAvant, int Heure, int Minute, string Canal, bool Identite)> DemandesRestantes() =>
+        DemandesDemo.Where(d => !_demandesTraitees.ContainsKey(IdDemande(d.Client)))
+            .Select(d => (IdDemande(d.Client), d.Client, d.JoursAvant, d.Heure, d.Minute, d.Canal, d.Identite)).ToList();
+
+    public Task<PortefeuilleAcces> ListerAccesAsync(Guid conseillerId, RechercheAcces recherche, CancellationToken ct)
+    {
+        SimulerPanne();
+        var maintenant = horloge.GetUtcNow();
+        var aujourdhui = Format.EnAgence(maintenant);
+        var clients = Portefeuille(maintenant).ToList();
+
+        var demandes = DemandesRestantes()
+            .Select(d => new DemandeAcces(d.Id, clients.First(c => c.Id == IdDe(d.Client)),
+                new DateTimeOffset(aujourdhui.Year, aujourdhui.Month, aujourdhui.Day, d.Heure, d.Minute, 0, aujourdhui.Offset).AddDays(-d.JoursAvant),
+                d.Canal, d.Identite))
+            .OrderBy(d => d.Recue).ToList();
+
+        var etat = recherche.Filtre == FiltreAcces.Geles ? AccesEnLigne.Gele : AccesEnLigne.Actif;
+        var texte = recherche.Texte?.Trim();
+        var filtres = clients.Where(c => c.Acces == etat)
+            .Where(c => string.IsNullOrEmpty(texte) || Contient(c.NomComplet, texte) || Contient(c.NumeroClient, texte))
+            .ToList();
+
+        var taille = Math.Clamp(recherche.Taille, 1, 100);
+        var pages = Math.Max(1, (int)Math.Ceiling(filtres.Count / (double)taille));
+        var page = Math.Clamp(recherche.Page, 1, pages);
+        var acteur = new Acteur(conseillerId, "");
+        var acces = filtres.Skip((page - 1) * taille).Take(taille).Select(c =>
+        {
+            var m = Trouver(c.Id)!;
+            var e = _etats.TryGetValue(c.Id, out var x) ? x : new EtatFiche();
+            var a = Fiche(m, acteur, e, maintenant).Acces;
+            return new AccesResume(c, a.DerniereConnexion, a.DoubleAuthentification);
+        }).ToList();
+
+        return Task.FromResult(new PortefeuilleAcces(clients.Count(c => c.Acces == AccesEnLigne.Actif), clients.Count(c => c.Acces == AccesEnLigne.Gele),
+            demandes, acces, filtres.Count, page, taille));
+    }
+
+    public Task<ResultatAcces> TraiterDemandeAccesAsync(Acteur conseiller, Guid demandeId, DecisionDemande decision, string motif, CancellationToken ct)
+    {
+        SimulerPanne();
+        var demande = DemandesDemo.Where(d => IdDemande(d.Client) == demandeId).Select(d => (int?)d.Client).FirstOrDefault();
+        if (demande is not { } numero) return Task.FromResult(ResultatAcces.Introuvable);
+
+        var clientId = IdDe(numero);
+        var etat = _etats.GetOrAdd(clientId, _ => new EtatFiche());
+        lock (etat)
+        {
+            if (!_demandesTraitees.TryAdd(demandeId, decision)) return Task.FromResult(ResultatAcces.SansEffet);
+            if (decision == DecisionDemande.Activer) etat.Acces = AccesEnLigne.Actif;
+            etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login,
+                decision == DecisionDemande.Activer
+                    ? "Activation de l'accès en ligne · code envoyé par SMS"
+                    : "Refus de la demande d'accès en ligne", false));
+        }
+        return Task.FromResult(ResultatAcces.Fait);
+    }
+
+    public Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct)
+    {
+        SimulerPanne();
+        var modele = Trouver(clientId);
+        if (modele is null) return Task.FromResult(ResultatAcces.Introuvable);
+        var etat = _etats.GetOrAdd(clientId, _ => new EtatFiche());
+        lock (etat)
+        {
+            if ((etat.Acces ?? modele.Acces) != AccesEnLigne.Actif) return Task.FromResult(ResultatAcces.SansEffet);
+            etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login, "Nouveau code d'accès envoyé par SMS", true));
+        }
+        return Task.FromResult(ResultatAcces.Fait);
+    }
+
+    public Task<ResultatAcces> ModifierCoordonneesAsync(Acteur conseiller, Guid clientId, CoordonneesClient coordonnees, string motif, CancellationToken ct)
+    {
+        SimulerPanne();
+        var modele = Trouver(clientId);
+        if (modele is null) return Task.FromResult(ResultatAcces.Introuvable);
+        var maintenant = horloge.GetUtcNow();
+        var etat = _etats.GetOrAdd(clientId, _ => new EtatFiche());
+        lock (etat)
+        {
+            var actuelles = Fiche(modele, conseiller, etat, maintenant).Coordonnees;
+            var changes = new List<string>();
+            if (actuelles.Telephone != coordonnees.Telephone) changes.Add("téléphone");
+            if (!string.Equals(actuelles.Email, coordonnees.Email, StringComparison.OrdinalIgnoreCase)) changes.Add("e-mail");
+            if (actuelles.Adresse != coordonnees.Adresse) changes.Add("adresse");
+            if (changes.Count == 0) return Task.FromResult(ResultatAcces.SansEffet);
+            etat.Coordonnees = coordonnees;
+            // Le journal nomme les champs changés, jamais leurs valeurs.
+            etat.Journal.Add(new EvenementFiche(maintenant, conseiller.Login, $"Modification des coordonnées ({string.Join(", ", changes)})", true));
+        }
+        return Task.FromResult(ResultatAcces.Fait);
+    }
+
+    // ---------- Création d'un client ----------
+
+    public Task<ResultatCreationClient> CreerClientAsync(Acteur conseiller, DemandeClient demande, CancellationToken ct)
+    {
+        SimulerPanne();
+        lock (_creations)
+        {
+            if (_creations.TryGetValue(demande.Cle, out var deja)) return Task.FromResult(deja);
+
+            if (demande.Type == TypeClient.Professionnel && string.IsNullOrWhiteSpace(demande.Rccm))
+                return Refus("Un client professionnel exige son numéro RCCM.");
+            if (demande.Type == TypeClient.Particulier && (demande.Piece is null || string.IsNullOrWhiteSpace(demande.NumeroPiece)))
+                return Refus("Un client particulier exige une pièce d'identité.");
+            if ((demande.Type == TypeClient.Professionnel) != (demande.ComptePrincipal == TypeCompte.Professionnel))
+                return Refus("Le compte principal ne correspond pas au type de client.");
+
+            var maintenant = horloge.GetUtcNow();
+            if (Doublon(conseiller, demande, maintenant) is { } doublon) return Task.FromResult(doublon);
+
+            var numero = Interlocked.Increment(ref _prochainClient);
+            var id = IdDe(numero);
+            var compte = $"CPT-{Interlocked.Increment(ref _prochainNumero):D4}";
+            var heure = Format.EnAgence(maintenant);
+            var modele = new Modele(demande.Prenom, demande.Nom, demande.Type, numero, 1, 0m, AccesEnLigne.SansAcces,
+                0, heure.Hour, heure.Minute, Cree: true);
+            _crees[id] = new ClientCree(modele, demande, maintenant, compte, conseiller.Login);
+            var resultat = new ResultatCreationClient(IssueCreationClient.Cree, id, $"CLI-{numero:D6}", compte);
+            _creations[demande.Cle] = resultat;
+            return Task.FromResult(resultat);
+        }
+
+        static Task<ResultatCreationClient> Refus(string raison) =>
+            Task.FromResult(new ResultatCreationClient(IssueCreationClient.Refuse, Refus: raison));
+    }
+
+    /// <summary>Même téléphone, même e-mail ou même pièce qu'un client existant (fiches générées comprises).</summary>
+    private ResultatCreationClient? Doublon(Acteur conseiller, DemandeClient d, DateTimeOffset maintenant)
+    {
+        static string Chiffres(string t) => new(t.Where(char.IsAsciiDigit).ToArray());
+        var telephone = Chiffres(d.Telephone);
+        foreach (var m in Modeles.Value.Concat(_crees.Values.Select(c => c.Modele)))
+        {
+            var id = IdDe(m.Numero);
+            var etat = _etats.TryGetValue(id, out var e) ? e : new EtatFiche();
+            var fiche = Fiche(m, conseiller, etat, maintenant);
+            string? champ = null;
+            if (Chiffres(fiche.Coordonnees.Telephone) == telephone) champ = "téléphone";
+            else if (d.Email is { Length: > 0 } email && string.Equals(fiche.Coordonnees.Email, email, StringComparison.OrdinalIgnoreCase)) champ = "e-mail";
+            else if (d.NumeroPiece is { } piece && _crees.TryGetValue(id, out var c)
+                     && string.Equals(c.Demande.NumeroPiece, piece, StringComparison.OrdinalIgnoreCase)) champ = "pièce d'identité";
+            if (champ is not null)
+                return new ResultatCreationClient(IssueCreationClient.Doublon, Existant: fiche.Client, Champ: champ);
+        }
+        return null;
     }
 
     /// <summary>« Akpédjé » → « akpedje » (adresses e-mail de démonstration).</summary>

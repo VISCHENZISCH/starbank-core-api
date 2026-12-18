@@ -1,0 +1,118 @@
+@page
+@model StarBank.BackOffice.RH.Areas.RH.Pages.Employes.NouveauModel
+@{
+    ViewData["Title"] = "Nouvel employé";
+    var vue = Model.Vue;
+}
+
+<div class="sb-entete-ligne">
+    <div class="sb-entete-id">
+        <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">EMPLOYÉS / NOUVEAU</p>
+            <h1 class="sb-h1">Nouvel employé</h1>
+        </div>
+    </div>
+    <ol class="etapes" aria-label="Étapes">
+        @foreach (var e in VueNouvelEmploye.Etapes(Model.Etape))
+        {
+            <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+            </li>
+        }
+    </ol>
+</div>
+
+<div class="sb-grid2 sb-grid2--haut">
+    <form method="post" asp-page-handler="Verifier" class="sb-col" novalidate>
+        <section aria-labelledby="t-id" class="sb-carte">
+            <h2 id="t-id" class="sb-titre-carte">Identité</h2>
+            <sb-champ for="Nom" libelle="Nom complet" maxlength="@VueNouvelEmploye.NomMax" autocomplete="off" placeholder="ex. Aïcha Dossou" />
+            <div class="sb-grid-moitie">
+                <sb-champ for="Matricule" libelle="Matricule" mono maxlength="@VueNouvelEmploye.MatriculeMax" autocomplete="off" placeholder="ex. CNS-010" />
+                <sb-champ for="Login" libelle="Identifiant de connexion" mono maxlength="@VueNouvelEmploye.LoginMax" autocomplete="off" placeholder="ex. conseiller.10" />
+            </div>
+        </section>
+
+        <section aria-labelledby="t-role" class="sb-carte">
+            <h2 id="t-role" class="sb-titre-carte">Rôle</h2>
+            <fieldset class="choix-groupe" aria-describedby="@(ViewData.ModelState.TryGetValue("Role", out var er) && er.Errors.Count > 0 ? "role-err" : null)">
+                <legend class="sr-only">Rôle</legend>
+                @foreach (var r in vue.Roles)
+                {
+                    <label class="tc tr">
+                        <input type="radio" name="Role" value="@r.Code" checked="@r.Choisi">
+                        <span class="tc-rond"></span>
+                        <span class="tc-corps">
+                            <span class="tc-titre">@r.Libelle</span>
+                            <span class="tc-desc">@r.Description</span>
+                        </span>
+                        <span class="tc-tag mono">@r.Prefixe-</span>
+                    </label>
+                }
+            </fieldset>
+            @if (ViewData.ModelState.TryGetValue("Role", out var errRole) && errRole.Errors.Count > 0)
+            {
+                <p id="role-err" class="champ-erreur" role="alert">@errRole.Errors[0].ErrorMessage</p>
+            }
+        </section>
+
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+
+        <div class="sb-fin">
+            <sb-bouton variante="Secondaire" href="@LiensRH.Employes">Annuler</sb-bouton>
+            <sb-bouton variante="Principal" type="submit" icone="fleche">Continuer vers la vérification</sb-bouton>
+        </div>
+    </form>
+
+    <aside class="sb-col" aria-label="Aide">
+        <section aria-labelledby="t-apres" class="sb-carte">
+            <h2 id="t-apres" class="sb-caption">APRÈS LA CRÉATION</h2>
+            <ol class="numerotee">
+                <li><span class="numerotee-n">1</span><span class="numerotee-t">Un mot de passe provisoire est généré et affiché une seule fois.</span></li>
+                <li><span class="numerotee-n">2</span><span class="numerotee-t">Transmettez-le à l'employé de vive voix, jamais par e-mail.</span></li>
+                <li><span class="numerotee-n">3</span><span class="numerotee-t">À sa première connexion, l'employé doit en choisir un nouveau.</span></li>
+            </ol>
+        </section>
+    </aside>
+</div>
+
+@if (Model.Etape == EtapeNouvelEmploye.Verification && Model.Demande is { } d)
+{
+    <sb-fenetre id="fenetre-verification" titre="Créer ce compte ?" sur-titre="VÉRIFICATION" ton="Accent" serree>
+        <div class="sb-bloc">
+            <p class="compte-nom">@d.Nom</p>
+            <p class="sb-meta"><span class="mono">@d.Matricule</span> · <span class="mono">@d.Login</span></p>
+            <p class="sb-meta">@VueNouvelEmploye.LibelleRole(d.Role)</p>
+        </div>
+        <p class="sb-aide">Le compte est actif tout de suite, avec un mot de passe provisoire à changer à la première connexion.</p>
+        <form method="post" asp-page-handler="Confirmer" class="fenetre-pied">
+            <input type="hidden" name="Nom" value="@d.Nom">
+            <input type="hidden" name="Matricule" value="@d.Matricule">
+            <input type="hidden" name="Login" value="@d.Login">
+            <input type="hidden" name="Role" value="@VueNouvelEmploye.CodeRole(d.Role)">
+            <input type="hidden" name="Cle" value="@d.Cle">
+            <p class="fenetre-pied-note">Enregistré avec <span class="mono">@User.Login()</span> et l'heure.</p>
+            <div class="sb-rangee">
+                <button type="submit" class="bo tr" asp-page-handler="Modifier">Revenir</button>
+                <sb-bouton variante="Principal" type="submit">Créer le compte</sb-bouton>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+
+@if (Model.Succes is { } s)
+{
+    <sb-fenetre id="fenetre-succes" titre="Compte créé" succes serree fermer-href="@LiensRH.Employes">
+        <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Login</span>. Mot de passe provisoire, affiché une seule fois :</p>
+        <p class="compte-nom mono" id="mot-de-passe-provisoire">@s.MotDePasse</p>
+        <p class="sb-aide">L'employé devra le changer à sa première connexion.</p>
+        <div class="sb-rangee">
+            <sb-bouton variante="Principal" href="@LiensRH.FicheEmploye(s.Id)">Ouvrir la fiche</sb-bouton>
+            <sb-bouton variante="Secondaire" href="@LiensRH.NouvelEmploye">Créer un autre compte</sb-bouton>
+        </div>
+    </sb-fenetre>
+}

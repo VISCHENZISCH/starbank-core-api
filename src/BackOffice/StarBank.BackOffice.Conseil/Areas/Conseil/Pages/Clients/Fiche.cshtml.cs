@@ -29,6 +29,10 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
     [BindProperty(SupportsGet = true, Name = "decision")]
     public string? Decision { get; set; }
 
+    /// <summary>« code » : fenêtre « Envoyer un nouveau code » ouverte.</summary>
+    [BindProperty(SupportsGet = true, Name = "fenetre")]
+    public string? FenetreDemandee { get; set; }
+
     [BindProperty]
     public string? Motif { get; set; }
 
@@ -39,6 +43,9 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
 
     /// <summary>Décision dont la fenêtre est ouverte (null : fenêtre fermée).</summary>
     public DecisionAcces? Fenetre { get; private set; }
+
+    /// <summary>Fenêtre « Envoyer un nouveau code » ouverte.</summary>
+    public bool FenetreCode { get; private set; }
 
     public bool ConfirmationManquante { get; private set; }
     public string? ErreurAction { get; private set; }
@@ -61,6 +68,39 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
 
         if (Vue is not null && VueFicheClient.LireDecision(Decision) is { } d && Autorisee(Vue, d))
             Fenetre = d;
+        else if (Vue is { PeutGeler: true } && FenetreDemandee == VueFicheClient.FenetreCode)
+            FenetreCode = true;
+        return Page();
+    }
+
+    /// <summary>Nouveau code d'accès en ligne, envoyé par SMS après confirmation (PRG).</summary>
+    public async Task<IActionResult> OnPostCodeAsync(Guid id)
+    {
+        var filtre = VueFicheClient.LireFiltre(Ops);
+        ConfirmationManquante = !Confirme;
+        if (!ConfirmationManquante)
+        {
+            try
+            {
+                var resultat = await api.EnvoyerNouveauCodeAsync(Conseiller, id, HttpContext.RequestAborted);
+                if (resultat == ResultatAcces.Introuvable) return NotFound();
+                journal.LogInformation("Accès en ligne : nouveau code pour le client {ClientId} par {Login} ({Resultat})", id, User.Login(), resultat);
+                TempData[Toast.Cle] = resultat == ResultatAcces.SansEffet
+                    ? "Aucun envoi : l'accès en ligne n'est plus actif."
+                    : "Nouveau code envoyé par SMS · enregistré dans le journal d'audit";
+                return Redirect(VueFicheClient.Adresse(id, filtre));
+            }
+            catch (ApiCoreException e)
+            {
+                var reference = Format.ReferenceIncident();
+                journal.LogError(e, "Envoi d'un nouveau code impossible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
+                ErreurAction = $"{VueFicheClient.MessageErreur(e)} Référence : {reference}.";
+            }
+        }
+
+        if (!await ChargerAsync(id, filtre)) return NotFound();
+        if (Vue is { PeutGeler: true }) FenetreCode = true;
+        else if (Vue is not null) return Redirect(VueFicheClient.Adresse(id, filtre));
         return Page();
     }
 

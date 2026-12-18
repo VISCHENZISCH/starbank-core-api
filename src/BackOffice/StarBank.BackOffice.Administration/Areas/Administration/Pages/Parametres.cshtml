@@ -1,0 +1,49 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.ParametresModel
+@using StarBank.BackOffice.Administration.ApiCore
+@using StarBank.BackOffice.Administration.Supervision
+@{
+    ViewData["Title"] = "Paramètres";
+}
+<div class="sb-entete">
+    <p class="sb-caption">ADMINISTRATION</p>
+    <h1 class="sb-h1">Paramètres</h1>
+    <p class="sb-texte-2">Règles de la banque, en lecture seule. L'origine indique qui les applique aujourd'hui.</p>
+</div>
+
+@if (Model.MessageErreur is not null)
+{
+    <sb-bandeau-erreur titre="Impossible de charger les paramètres" reference="@Model.ReferenceIncident" reessayer-href="@LiensAdministration.Parametres">@Model.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+@foreach (var g in Model.Groupes)
+{
+    var id = "t-" + g.Categorie.ToLowerInvariant().Replace(' ', '-').Replace("é", "e");
+    <section aria-labelledby="@id" class="sb-carte">
+        <h2 id="@id" class="sb-titre-carte">@g.Categorie</h2>
+        <div class="t-defil">
+            <table class="t t--synthese">
+                <thead>
+                    <tr>
+                        <th scope="col">Paramètre</th>
+                        <th scope="col">Valeur</th>
+                        <th scope="col">Origine</th>
+                        <th scope="col">Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in g.Lignes)
+                    {
+                        <tr>
+                            <td><span class="fw-500">@p.Libelle</span></td>
+                            <td class="nowrap">@p.Valeur</td>
+                            <td><sb-pastille statut="@(p.Origine == OrigineParametre.Manquant ? StatutPastille.Attente : StatutPastille.Ok)">@Model.Origine(p.Origine)</sb-pastille></td>
+                            <td><span class="t-14 c-ink-2">@p.Description</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

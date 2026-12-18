@@ -1,0 +1,140 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.TableauDeBordModel
+@using StarBank.BackOffice.Administration.Supervision
+@{
+    ViewData["Title"] = "Tableau de bord";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <p class="sb-caption">ADMINISTRATION</p>
+    <h1 class="sb-h1">Tableau de bord</h1>
+    @if (!vue.EnErreur)
+    {
+        <p class="sb-texte-2">@vue.SousTitre</p>
+    }
+</div>
+
+<sb-kpis libelle-aria="Chiffres clés de l'administration">
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger le tableau de bord" reference="@vue.ReferenceIncident" reessayer-href="@LiensAdministration.TableauDeBord">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-sessions" class="sb-carte">
+    <h2 id="t-sessions" class="sb-titre-carte">Sessions ouvertes</h2>
+    @if (vue.Sessions.Count == 0)
+    {
+        <div class="vide vide--centre vide--h280">
+            <div>
+                <p class="vide-titre">Aucune session ouverte</p>
+                <p class="vide-texte">Les employés connectés apparaîtront ici avec leur poste.</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--synthese">
+                <thead>
+                    <tr>
+                        <th scope="col">Employé</th>
+                        <th scope="col">Rôle</th>
+                        <th scope="col">Poste</th>
+                        <th scope="col">Ouverture</th>
+                        <th scope="col">Dernière activité</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in vue.Sessions)
+                    {
+                        <tr>
+                            <td><span class="fw-500">@s.Login</span></td>
+                            <td>@s.Role</td>
+                            <td>
+                                @s.Poste <span class="mono t-14 c-ink-3">@s.Adresse</span>
+                                @if (!s.Interne)
+                                {
+                                    <sb-pastille statut="Erreur">Hors réseau interne</sb-pastille>
+                                }
+                            </td>
+                            <td>@s.Ouverte</td>
+                            <td>@s.Activite</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<div class="etat-grille">
+    <section aria-labelledby="t-securite" class="sb-carte">
+        <h2 id="t-securite" class="sb-titre-carte">Sécurité, 24 dernières heures</h2>
+        <dl class="infos">
+            @foreach (var l in vue.Securite)
+            {
+                <div><dt>@l.Libelle</dt><dd class="@(l.Alerte ? "fw-600" : null)">@l.Valeur</dd></div>
+            }
+        </dl>
+    </section>
+    <section aria-labelledby="t-roles" class="sb-carte">
+        <h2 id="t-roles" class="sb-titre-carte">Employés par rôle</h2>
+        <dl class="infos">
+            @foreach (var l in vue.Roles)
+            {
+                <div><dt>@l.Libelle</dt><dd>@l.Valeur</dd></div>
+            }
+        </dl>
+    </section>
+    <section aria-labelledby="t-activite" class="sb-carte">
+        <h2 id="t-activite" class="sb-titre-carte">Activité de la banque</h2>
+        <dl class="infos">
+            @foreach (var l in vue.Activite)
+            {
+                <div><dt>@l.Libelle</dt><dd class="@(l.Alerte ? "fw-600" : null)">@l.Valeur</dd></div>
+            }
+        </dl>
+    </section>
+</div>
+
+<section aria-labelledby="t-echecs" class="sb-carte">
+    <h2 id="t-echecs" class="sb-titre-carte">Échecs de connexion récents</h2>
+    @if (vue.Echecs.Count == 0)
+    {
+        <p class="vide-texte">Aucun échec de connexion sur les dernières 24 heures.</p>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--synthese">
+                <thead>
+                    <tr>
+                        <th scope="col">Identifiant</th>
+                        <th scope="col">Adresse IP</th>
+                        <th scope="col">Échecs</th>
+                        <th scope="col">Dernier</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var e in vue.Echecs)
+                    {
+                        <tr>
+                            <td><span class="fw-500">@e.Login</span></td>
+                            <td><span class="mono">@e.Adresse</span></td>
+                            <td>@e.Echecs</td>
+                            <td>@e.Dernier</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p class="t-14 c-ink-3"><a href="@LiensAdministration.Journal" class="tr">Voir le journal d'audit</a></p>
+</section>

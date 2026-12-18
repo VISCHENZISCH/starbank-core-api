@@ -1,0 +1,53 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.PostesModel
+@{
+    ViewData["Title"] = "Postes autorisés";
+    var postes = Model.Postes;
+}
+<div class="sb-entete">
+    <p class="sb-caption">ADMINISTRATION</p>
+    <h1 class="sb-h1">Postes autorisés</h1>
+    <p class="sb-texte-2">Le back-office n'est accessible que depuis le réseau interne de la banque. Lecture seule : la modification se fait dans la configuration du serveur.</p>
+</div>
+
+<section aria-labelledby="t-controle" class="sb-carte">
+    <h2 id="t-controle" class="sb-titre-carte">Contrôle à la connexion</h2>
+    <dl class="infos">
+        <div><dt>Réseau interne exigé</dt><dd>@(postes.ExigerReseauInterne ? "Oui" : "Non")</dd></div>
+    </dl>
+</section>
+
+<div class="etat-grille">
+    <section aria-labelledby="t-reseaux" class="sb-carte">
+        <h2 id="t-reseaux" class="sb-titre-carte">Réseaux internes</h2>
+        @if (postes.ReseauxInternes.Count == 0)
+        {
+            <p class="vide-texte">Aucun réseau configuré.</p>
+        }
+        else
+        {
+            <dl class="infos">
+                @foreach (var r in postes.ReseauxInternes)
+                {
+                    <div><dt>Réseau</dt><dd class="mono">@r</dd></div>
+                }
+            </dl>
+        }
+    </section>
+    <section aria-labelledby="t-noms" class="sb-carte">
+        <h2 id="t-noms" class="sb-titre-carte">Postes nommés</h2>
+        @if (postes.Noms.Count == 0)
+        {
+            <p class="vide-texte">Aucun poste nommé : les sessions s'affichent avec leur adresse IP.</p>
+        }
+        else
+        {
+            <dl class="infos">
+                @foreach (var n in postes.Noms)
+                {
+                    <div><dt>@n.Nom</dt><dd class="mono">@n.Adresse</dd></div>
+                }
+            </dl>
+        }
+    </section>
+</div>

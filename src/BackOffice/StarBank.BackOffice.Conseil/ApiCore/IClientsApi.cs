@@ -39,7 +39,147 @@ public interface IClientsApi
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<ResultatOuverture> OuvrirCompteAsync(Acteur conseiller, DemandeOuverture demande, CancellationToken ct);
+
+    /// <summary>
+    /// Crée un client dans le portefeuille du conseiller et ouvre son compte principal (un client a toujours au moins un compte).
+    /// L'API Core expose POST /api/clients (Nom, Prenom, Email, Telephone, ConseillerId, TypeComptePrincipal Courant|Epargne, Devise)
+    /// mais il lui manque : le type de client et le RCCM, la date de naissance, la pièce d'identité, l'adresse,
+    /// le compte principal Professionnel, la clé d'idempotence et la détection des doublons. ENDPOINT À COMPLÉTER.
+    /// Deux demandes portant la même <see cref="DemandeClient.Cle"/> ne créent qu'un seul client.
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<ResultatCreationClient> CreerClientAsync(Acteur conseiller, DemandeClient demande, CancellationToken ct);
+
+    /// <summary>
+    /// Comptes des clients du portefeuille, filtrés et paginés.
+    /// ENDPOINT MANQUANT : GET /api/comptes existe mais renvoie tous les comptes de la banque, sans titulaire,
+    /// sans filtre ni pagination. Route attendue : GET /api/conseillers/{id}/comptes?type=&amp;statut=&amp;q=&amp;page=&amp;taille=.
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<PortefeuilleComptes> ListerComptesAsync(Guid conseillerId, RechercheComptes recherche, CancellationToken ct);
+
+    /// <summary>
+    /// Détail d'un compte du portefeuille : solde, titulaire, opérations récentes.
+    /// GET /api/comptes/{numero} et /api/comptes/{numero}/operations existent, mais sans contrôle du portefeuille
+    /// ni titulaire résumé. ENDPOINT À COMPLÉTER : GET /api/conseillers/{id}/comptes/{numero}.
+    /// </summary>
+    /// <returns>null si le compte n'existe pas ou n'appartient pas à un client du portefeuille.</returns>
+    Task<DetailCompte?> LireCompteAsync(Acteur conseiller, string numero, CancellationToken ct);
+
+    /// <summary>
+    /// Accès en ligne du portefeuille : chiffres, demandes en attente et accès actifs ou gelés (paginés).
+    /// ENDPOINT MANQUANT : GET /api/conseillers/{id}/acces-en-ligne?etat=&amp;q=&amp;page=&amp;taille=
+    /// et GET /api/conseillers/{id}/demandes-acces (l'API Core ne connaît pas les demandes d'accès).
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<PortefeuilleAcces> ListerAccesAsync(Guid conseillerId, RechercheAcces recherche, CancellationToken ct);
+
+    /// <summary>
+    /// Active l'accès demandé (code d'activation envoyé par SMS) ou refuse la demande ; motif et auteur au journal d'audit.
+    /// ENDPOINT MANQUANT : POST /api/demandes-acces/{id}/activation (et /refus), corps : motif.
+    /// </summary>
+    /// <returns><see cref="ResultatAcces.Introuvable"/> hors du portefeuille ; <see cref="ResultatAcces.SansEffet"/> si déjà traitée.</returns>
+    Task<ResultatAcces> TraiterDemandeAccesAsync(Acteur conseiller, Guid demandeId, DecisionDemande decision, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Envoie un nouveau code d'activation par SMS (l'ancien cesse de fonctionner) ; inscrit au journal de la fiche.
+    /// ENDPOINT MANQUANT : POST /api/clients/{clientId}/acces-en-ligne/nouveau-code.
+    /// </summary>
+    /// <returns><see cref="ResultatAcces.SansEffet"/> si l'accès n'est pas actif.</returns>
+    Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct);
+
+    /// <summary>
+    /// Modifie les coordonnées du client ; le motif et la liste des champs changés (jamais les valeurs) vont au journal.
+    /// L'API Core n'a aucune route de modification d'un client. ENDPOINT MANQUANT : PUT /api/clients/{clientId}/coordonnees
+    /// (téléphone, e-mail, adresse, motif).
+    /// </summary>
+    /// <returns><see cref="ResultatAcces.SansEffet"/> si rien ne change.</returns>
+    Task<ResultatAcces> ModifierCoordonneesAsync(Acteur conseiller, Guid clientId, CoordonneesClient coordonnees, string motif, CancellationToken ct);
 }
+
+// ---------- Comptes ----------
+
+/// <param name="Type">null : tous les types.</param>
+/// <param name="Statut">null : tous les statuts.</param>
+/// <param name="Texte">N° de compte, nom du titulaire ou n° client ; null pour aucun.</param>
+public sealed record RechercheComptes(TypeCompte? Type, StatutCompte? Statut, string? Texte, int Page, int Taille);
+
+public sealed record CompteResume(
+    string Numero,
+    TypeCompte Type,
+    decimal Solde,
+    StatutCompte Statut,
+    DateOnly OuvertLe,
+    Guid ClientId,
+    string Titulaire,
+    string NumeroClient,
+    DateTimeOffset? DerniereOperation);
+
+/// <summary>Chiffres de tous les comptes du portefeuille (indépendants du filtre).</summary>
+public sealed record ResumeComptes(int Comptes, decimal Encours, int Courants, int Epargnes, int Professionnels, int Bloques);
+
+public sealed record PortefeuilleComptes(ResumeComptes Resume, IReadOnlyList<CompteResume> Comptes, int Total, int Page, int Taille);
+
+/// <param name="Operations">Opérations du compte, les plus récentes d'abord.</param>
+public sealed record DetailCompte(CompteResume Compte, ClientResume Titulaire, IReadOnlyList<OperationClient> Operations);
+
+// ---------- Accès en ligne ----------
+
+public enum DecisionDemande { Activer, Refuser }
+
+public enum FiltreAcces { Actifs, Geles }
+
+/// <param name="Canal">« Application StarBank », « Agence »…</param>
+public sealed record DemandeAcces(Guid Id, ClientResume Client, DateTimeOffset Recue, string Canal, bool IdentiteVerifiee);
+
+public sealed record AccesResume(ClientResume Client, DateTimeOffset? DerniereConnexion, bool DoubleAuthentification);
+
+public sealed record RechercheAcces(FiltreAcces Filtre, string? Texte, int Page, int Taille);
+
+/// <param name="Demandes">Demandes en attente, les plus anciennes d'abord.</param>
+/// <param name="Total">Accès correspondant au filtre et à la recherche.</param>
+public sealed record PortefeuilleAcces(
+    int Actifs,
+    int Geles,
+    IReadOnlyList<DemandeAcces> Demandes,
+    IReadOnlyList<AccesResume> Acces,
+    int Total,
+    int Page,
+    int Taille);
+
+public enum PieceIdentite { CarteIdentite, Passeport, Cip, CarteSejour }
+
+/// <param name="Prenom">Vide pour un professionnel.</param>
+/// <param name="Nom">Nom de famille, ou raison sociale pour un professionnel.</param>
+/// <param name="Telephone">Normalisé : « +229 01 97 45 45 12 ».</param>
+/// <param name="Cle">Clé d'idempotence choisie par le back-office.</param>
+public sealed record DemandeClient(
+    Guid Cle,
+    TypeClient Type,
+    string Prenom,
+    string Nom,
+    DateOnly? DateNaissance,
+    PieceIdentite? Piece,
+    string? NumeroPiece,
+    string? Rccm,
+    string Telephone,
+    string? Email,
+    string Adresse,
+    TypeCompte ComptePrincipal,
+    string Devise);
+
+public enum IssueCreationClient { Cree, Doublon, Refuse }
+
+/// <param name="Existant">Pour un doublon : le client qui a déjà ce téléphone, cet e-mail ou cette pièce.</param>
+/// <param name="Champ">Pour un doublon : « téléphone », « e-mail » ou « pièce d'identité ».</param>
+public sealed record ResultatCreationClient(
+    IssueCreationClient Issue,
+    Guid? ClientId = null,
+    string? NumeroClient = null,
+    string? Compte = null,
+    ClientResume? Existant = null,
+    string? Champ = null,
+    string? Refus = null);
 
 public enum OrigineDepot { Especes, Virement }
 

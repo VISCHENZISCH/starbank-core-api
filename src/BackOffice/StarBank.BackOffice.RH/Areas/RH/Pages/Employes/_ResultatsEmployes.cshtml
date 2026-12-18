@@ -1,0 +1,77 @@
+@model VueEmployes
+@if (Model.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger les employés" reference="@Model.ReferenceIncident" reessayer-href="@Model.Url">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else
+{
+    <div class="t-defil">
+        <table class="t">
+            <thead>
+                <tr>
+                    <th scope="col" class="col-27">Employé</th>
+                    <th scope="col" class="col-13">Matricule</th>
+                    <th scope="col" class="col-17">Rôle</th>
+                    <th scope="col" class="col-19">Statut</th>
+                    <th scope="col" class="col-17">Dernière connexion</th>
+                    <th scope="col" class="col-7"><span class="sr-only">Ouvrir</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var e in Model.Lignes)
+                {
+                    <tr>
+                        <td title="@e.Nom"><span class="t-client"><span class="avatar">@e.Initiales</span><span><span class="ell fw-500">@e.Nom</span><span class="ell mono-12 c-ink-3">@e.Login</span></span></span></td>
+                        <td><span class="mono-14 c-ink-2">@e.Matricule</span></td>
+                        <td class="c-ink-2">@e.Role</td>
+                        <td>
+                            <span class="sb-rangee">
+                                <sb-pastille statut="@e.Pastille">@e.Statut</sb-pastille>
+                                @if (e.Provisoire)
+                                {
+                                    <sb-pastille statut="Attente">Provisoire</sb-pastille>
+                                }
+                            </span>
+                        </td>
+                        <td class="c-ink-3 nowrap">@e.DerniereConnexion</td>
+                        <td class="droite"><a href="@e.Href" class="ra tr" aria-label="Ouvrir la fiche de @e.Nom"><sb-icone nom="fleche" taille="16" /></a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Model.Lignes.Count == 0)
+        {
+            <div class="vide mt-16">
+                <p class="vide-titre">Aucun employé ne correspond</p>
+                <p class="vide-texte">Vérifiez le nom, le matricule ou l'identifiant, ou retirez un filtre.</p>
+            </div>
+        }
+    </div>
+    <div class="pied-liste">
+        <p class="t-14 c-ink-2" role="status">@Model.Decompte</p>
+        @if (Model.Pagination is { NombrePages: > 1 } pagination)
+        {
+            <nav aria-label="Pagination" class="pagination">
+                @foreach (var n in pagination.Numeros())
+                {
+                    if (n is { } numero)
+                    {
+                        var url = pagination.Url(numero);
+                        if (numero == pagination.Page)
+                        {
+                            <a href="@url" hx-get="@url" aria-current="page" aria-label="Page @numero">@numero</a>
+                        }
+                        else
+                        {
+                            <a href="@url" hx-get="@url" class="tr" aria-label="Page @numero">@numero</a>
+                        }
+                    }
+                    else
+                    {
+                        <span aria-hidden="true">…</span>
+                    }
+                }
+            </nav>
+        }
+    </div>
+}

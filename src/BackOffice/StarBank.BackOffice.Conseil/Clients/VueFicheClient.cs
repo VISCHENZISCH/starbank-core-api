@@ -52,9 +52,17 @@ public sealed class VueFicheClient
     public required bool PeutReactiver { get; init; }
 
     public required IReadOnlyList<InfoVue> Informations { get; init; }
+
+    /// <summary>Téléphone masqué (« +229 01 •• •• •• 12 ») : destinataire du nouveau code.</summary>
+    public required string TelephoneMasque { get; init; }
     public required IReadOnlyList<EvenementVue> Journal { get; init; }
 
     public string Url => Adresse(Id, Filtre);
+
+    /// <summary>Fenêtre « Envoyer un nouveau code » (?fenetre=code).</summary>
+    public string UrlNouveauCode => Adresse(Id, Filtre) + (Filtre == FiltreOperations.Toutes ? "?" : "&") + "fenetre=" + FenetreCode;
+
+    public const string FenetreCode = "code";
 
     private static readonly (FiltreOperations Filtre, string Code, string Libelle)[] Definitions =
     [
@@ -160,7 +168,7 @@ public sealed class VueFicheClient
             Encours = f.Comptes.Sum(x => x.Solde).ToString("#,0", Format.Nombres),
             Comptes = f.Comptes.Select(x => new CompteVue(LibelleCompte(x.Type), x.Numero,
                 $"{Statut(x.Statut)} · ouvert le {Date(x.OuvertLe)}", Format.Francs(x.Solde),
-                "/AVenir?ecran=Compte " + x.Numero)).ToList(),
+                LiensConseil.Compte(x.Numero))).ToList(),
             Filtre = filtre,
             Onglets = Definitions.Select(d => new OngletVue(d.Libelle, Adresse(c.Id, d.Filtre), d.Filtre == filtre)).ToList(),
             Operations = ops,
@@ -182,6 +190,7 @@ public sealed class VueFicheClient
                 new("Pièce d'identité", f.IdentiteVerifieeLe is { } v ? $"Vérifiée le {Date(v)}" : "À vérifier"),
                 new("Conseiller référent", f.ConseillerReferent),
             ],
+            TelephoneMasque = Masquage.Telephone(f.Coordonnees.Telephone),
             Journal = f.Journal.Take(EvenementsAffiches)
                 .Select(j => new EvenementVue(j.Action, $"{Format.JourEtHeure(j.Quand, maintenant)} · {j.Auteur}", j.Sensible))
                 .ToList(),

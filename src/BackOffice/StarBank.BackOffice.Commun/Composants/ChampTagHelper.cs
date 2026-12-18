@@ -17,7 +17,7 @@ public sealed class ChampTagHelper(IHtmlGenerator generateur) : TagHelper
     [HtmlAttributeName("for")] public ModelExpression For { get; set; } = default!;
     public string Libelle { get; set; } = string.Empty;
 
-    /// <summary>text (défaut), password, textarea, email, tel, numeric.</summary>
+    /// <summary>text (défaut), password, textarea, email, tel, date, numeric.</summary>
     public string Type { get; set; } = "text";
     public string? Aide { get; set; }
     public string? Placeholder { get; set; }
@@ -59,7 +59,7 @@ public sealed class ChampTagHelper(IHtmlGenerator generateur) : TagHelper
             "textarea" => generateur.GenerateTextArea(ViewContext, For.ModelExplorer, nom, Lignes, 0, propres),
             _ => generateur.GenerateTextBox(ViewContext, For.ModelExplorer, nom, For.Model, null, propres)
         };
-        if (Type is "email" or "tel") saisie.MergeAttribute("type", Type, replaceExisting: true);
+        if (Type is "email" or "tel" or "date") saisie.MergeAttribute("type", Type, replaceExisting: true);
 
         var contenu = new HtmlContentBuilder();
         var libelle = new TagBuilder("label");

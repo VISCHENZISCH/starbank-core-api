@@ -1,0 +1,110 @@
+@page "/Conseil/Comptes/{numero}"
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Comptes.DetailModel
+@{
+    var vue = Model.Vue;
+    ViewData["Title"] = vue is null ? "Compte" : $"Compte {vue.Numero}";
+}
+@if (vue is null)
+{
+    <div class="sb-entete-id">
+        <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">COMPTES</p>
+            <h1 class="sb-h1">Compte</h1>
+        </div>
+    </div>
+    <sb-bandeau-erreur titre="Impossible de charger le compte" reference="@Model.ReferenceIncident" reessayer-href="@(Request.Path + Request.QueryString)">@Model.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<div class="sb-entete-ligne">
+    <div class="sb-entete-id">
+        <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">COMPTES / <span class="mono">@vue.NumeroClient</span></p>
+            <h1 class="sb-h1">@vue.Libelle <span class="mono titre-mono">@vue.Numero</span></h1>
+            <div class="sb-rangee">
+                <span class="sb-texte-2">@vue.Titulaire</span>
+                <sb-pastille statut="@vue.Statut.Statut">@vue.Statut.Libelle</sb-pastille>
+            </div>
+        </div>
+    </div>
+    <div class="sb-entete-actions">
+        <sb-bouton variante="Secondaire" href="@vue.UrlFiche" icone="personne">Fiche du client</sb-bouton>
+    </div>
+</div>
+
+@if (vue.Alerte is not null)
+{
+    <p class="alerte-info" role="note">@vue.Alerte</p>
+}
+
+<div class="sb-grid2 sb-grid2--haut">
+    <div class="sb-col">
+        <section aria-labelledby="t-solde" class="sb-carte">
+            <div class="sb-pile">
+                <h2 id="t-solde" class="sb-caption">@vue.TitreSolde</h2>
+                <p class="sb-display">@vue.Solde<span class="sb-unite"> FCFA</span></p>
+            </div>
+            <dl class="infos">
+                @foreach (var i in vue.Informations)
+                {
+                    <div><dt>@i.Terme</dt><dd>@i.Valeur</dd></div>
+                }
+            </dl>
+        </section>
+
+        <section aria-labelledby="t-ops" class="sb-carte">
+            <h2 id="t-ops" class="sb-titre-carte">Opérations récentes</h2>
+            @if (vue.Operations.Count == 0)
+            {
+                <div class="vide">
+                    <p class="vide-titre">Aucune opération récente</p>
+                    <p class="vide-texte">Les dépôts, retraits et virements de ce compte apparaîtront ici.</p>
+                </div>
+            }
+            else
+            {
+                <ul class="liste-8 liste-nue" aria-label="Opérations du compte">
+                    @foreach (var o in vue.Operations)
+                    {
+                        <li class="op">
+                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                            <span class="op-corps">
+                                <span class="ell op-libelle">@o.Libelle</span>
+                                <span class="ell op-meta">@o.Quand</span>
+                            </span>
+                            <span class="op-montant@(o.Credit ? " op-montant--credit" : "")">@o.Montant</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <div class="sb-col">
+        <section aria-labelledby="t-titulaire" class="sb-carte">
+            <h2 id="t-titulaire" class="sb-caption">TITULAIRE</h2>
+            <a href="@vue.UrlFiche" class="tk tr">
+                <span class="avatar">@vue.Initiales</span>
+                <span class="op-corps">
+                    <span class="ell op-libelle">@vue.Titulaire</span>
+                    <span class="ell op-meta">@vue.LigneTitulaire</span>
+                </span>
+                <span class="ra"><sb-icone nom="fleche" taille="16" /></span>
+            </a>
+            <sb-bouton variante="Secondaire" href="@vue.UrlOuvrirCompte" icone="carte" compact class="self-start">Ouvrir un autre compte</sb-bouton>
+        </section>
+
+        <section aria-labelledby="t-mouvements" class="sb-carte">
+            <h2 id="t-mouvements" class="sb-titre-carte">Mouvements récents</h2>
+            <dl class="infos">
+                @foreach (var m in vue.Mouvements)
+                {
+                    <div><dt>@m.Terme</dt><dd>@m.Valeur</dd></div>
+                }
+            </dl>
+            <p class="sb-aide">Relevés et virements se font au guichet ; ce détail est en lecture seule.</p>
+        </section>
+    </div>
+</div>

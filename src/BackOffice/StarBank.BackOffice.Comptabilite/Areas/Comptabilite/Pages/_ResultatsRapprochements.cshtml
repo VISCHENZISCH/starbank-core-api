@@ -1,0 +1,62 @@
+@model StarBank.BackOffice.Comptabilite.Transactions.VueRapprochements
+@if (ViewData[StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.RapprochementsModel.HorsZone] is true)
+{
+    <partial name="_KpisRapprochements" model="Model" />
+}
+@if (Model.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger le relevé" reference="@Model.ReferenceIncident" reessayer-href="@Model.Url">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else
+{
+    <p class="t-14 c-ink-2">@Model.Releve</p>
+    @if (Model.Lignes.Count == 0)
+    {
+        <div class="vide vide--centre vide--h280">
+            <div>
+                <p class="vide-titre">@Model.TitreVide</p>
+                <p class="vide-texte">@Model.TexteVide</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--attente t--rappro">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-15">Références</th>
+                        <th scope="col" class="col-22">Libellé</th>
+                        <th scope="col" class="col-13 droite">Banque</th>
+                        <th scope="col" class="col-13 droite">Relevé</th>
+                        <th scope="col" class="col-10 droite">Écart</th>
+                        <th scope="col" class="col-17">Statut</th>
+                        <th scope="col" class="col-10 droite"><span class="sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        <tr>
+                            <td><span class="ell mono-14">@l.ReferenceInterne</span><span class="ell t-14 c-ink-3 mono">@l.ReferenceExterne</span></td>
+                            <td title="@l.Libelle"><span class="ell">@l.Libelle</span><span class="ell t-14 c-ink-3">@l.DateValeur</span></td>
+                            <td class="montant">@l.Banque</td>
+                            <td class="montant">@l.Releve</td>
+                            <td class="montant@(l.EcartNegatif ? " montant--ecart" : "")">@l.Ecart</td>
+                            <td title="@l.Justification"><sb-pastille statut="@l.Pastille">@l.Statut</sb-pastille>@if (l.Justification is not null){<span class="ell t-14 c-ink-3 mt-4">@l.Justification</span>}</td>
+                            <td class="droite">
+                                @if (l.HrefJustifier is { } href)
+                                {
+                                    <sb-bouton variante="Secondaire" compact href="@href" aria-label="@($"Justifier l'écart {l.ReferenceExterne} {l.ReferenceInterne}")">Justifier</sb-bouton>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="pied-liste">
+        <p class="t-14 c-ink-2" role="status">@Model.Decompte</p>
+    </div>
+}

@@ -1,0 +1,230 @@
+@page
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients.NouveauModel
+@using StarBank.BackOffice.Conseil.ApiCore
+@{
+    ViewData["Title"] = "Nouveau client";
+    var vue = Model.Vue;
+    var adresse = VueNouveauClient.Adresse(vue.Type);
+    var code = vue.Professionnel ? "pro" : null;
+    string? Erreur(string champ) =>
+        ViewData.ModelState.TryGetValue(champ, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+}
+
+<div class="sb-entete-ligne">
+    <div class="sb-entete-id">
+        <a href="@LiensConseil.MesClients" class="ib tr" aria-label="Retour à mes clients"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">MES CLIENTS / NOUVEAU</p>
+            <h1 class="sb-h1">Nouveau client</h1>
+        </div>
+    </div>
+    <ol class="etapes" aria-label="Étapes">
+        @foreach (var e in VueNouveauClient.Etapes(Model.Etape))
+        {
+            <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+            </li>
+        }
+    </ol>
+</div>
+
+<div class="sb-grid2 sb-grid2--haut">
+    <form method="post" asp-page-handler="Verifier" asp-route-type="@code" class="sb-col" novalidate>
+        <section aria-labelledby="t-type" class="sb-carte">
+            <div class="sb-carte-tete">
+                <div class="sb-pile">
+                    <h2 id="t-type" class="sb-titre-carte">Type de client</h2>
+                    <p class="sb-meta">@(vue.Professionnel ? "Entreprise, commerce ou activité déclarée au RCCM." : "Personne physique majeure, avec une pièce d'identité valide.")</p>
+                </div>
+                <nav class="seg seg--nuit" aria-label="Type de client">
+                    @foreach (var t in vue.Types)
+                    {
+                        if (t.Choisi)
+                        {
+                            <a href="@t.Href" class="seg-btn" aria-current="true">@t.Libelle</a>
+                        }
+                        else
+                        {
+                            <a href="@t.Href" class="seg-btn sg tr">@t.Libelle</a>
+                        }
+                    }
+                </nav>
+            </div>
+        </section>
+
+        <section aria-labelledby="t-identite" class="sb-carte">
+            <h2 id="t-identite" class="sb-titre-carte">Identité</h2>
+            @if (vue.Professionnel)
+            {
+                <div class="sb-grid-moitie">
+                    <sb-champ for="RaisonSociale" libelle="Raison sociale" maxlength="@VueNouveauClient.NomMax" autocomplete="organization" placeholder="ex. Boulangerie du Littoral" />
+                    <sb-champ for="Rccm" libelle="Numéro RCCM" mono maxlength="@VueNouveauClient.RccmMax" autocomplete="off" placeholder="ex. RB/COT/23 B 12345" />
+                </div>
+            }
+            else
+            {
+                <div class="sb-grid-moitie">
+                    <sb-champ for="Prenom" libelle="Prénom" maxlength="@VueNouveauClient.NomMax" autocomplete="off" />
+                    <sb-champ for="Nom" libelle="Nom" maxlength="@VueNouveauClient.NomMax" autocomplete="off" />
+                </div>
+                <div class="sb-grid-moitie">
+                    <sb-champ for="DateNaissance" libelle="Date de naissance" type="date" max="@vue.DateMax" autocomplete="off" />
+                    <sb-champ for="NumeroPiece" libelle="Numéro de la pièce" mono maxlength="@VueNouveauClient.PieceMax" autocomplete="off" placeholder="ex. B1234567" />
+                </div>
+                <fieldset class="champ champ-groupe" aria-describedby="@(Erreur("Piece") is null ? null : "piece-err")">
+                    <legend class="champ-libelle">Pièce d'identité présentée</legend>
+                    <div class="seg seg--nuit seg--debut">
+                        @foreach (var p in vue.Pieces)
+                        {
+                            <label class="seg-btn@(p.Choisi ? "" : " sg tr")"><input type="radio" name="Piece" value="@p.Code" checked="@p.Choisi">@p.Libelle</label>
+                        }
+                    </div>
+                    @if (Erreur("Piece") is { } errPiece)
+                    {
+                        <p id="piece-err" class="champ-erreur" role="alert">@errPiece</p>
+                    }
+                </fieldset>
+            }
+        </section>
+
+        <section aria-labelledby="t-coord" class="sb-carte">
+            <h2 id="t-coord" class="sb-titre-carte">Coordonnées</h2>
+            <div class="sb-grid-moitie">
+                <sb-champ for="Telephone" libelle="Téléphone" type="tel" mono autocomplete="off" placeholder="01 97 45 45 12" aide="Numéro béninois à 10 chiffres, sans l'indicatif +229." />
+                <sb-champ for="Email" libelle="E-mail" type="email" facultatif maxlength="@VueNouveauClient.EmailMax" autocomplete="off" placeholder="ex. prenom.nom@mail.bj" />
+            </div>
+            <sb-champ for="Adresse" libelle="Adresse" maxlength="@VueNouveauClient.AdresseMax" autocomplete="off" placeholder="ex. Cotonou, Fidjrossè" />
+        </section>
+
+        <section aria-labelledby="t-compte" class="sb-carte">
+            <div class="sb-pile">
+                <h2 id="t-compte" class="sb-titre-carte">Compte principal</h2>
+                <p class="sb-meta">Un client a toujours au moins un compte. Il est ouvert avec la fiche, sans dépôt.</p>
+            </div>
+            <fieldset class="choix-groupe" aria-describedby="@(Erreur("Compte") is null ? null : "compte-err")">
+                <legend class="sr-only">Compte principal</legend>
+                @foreach (var c in vue.Comptes)
+                {
+                    <label class="tc tr">
+                        <input type="radio" name="Compte" value="@c.Code" checked="@c.Choisi">
+                        <span class="tc-rond"></span>
+                        <span class="tc-corps">
+                            <span class="tc-titre">@c.Libelle</span>
+                            <span class="tc-desc">@c.Description</span>
+                        </span>
+                        <span class="tc-tag">FCFA · XOF</span>
+                    </label>
+                }
+            </fieldset>
+            @if (Erreur("Compte") is { } errCompte)
+            {
+                <p id="compte-err" class="champ-erreur" role="alert">@errCompte</p>
+            }
+        </section>
+
+        <label class="cb tr">
+            <input type="checkbox" name="PieceVerifiee" value="true" class="sr-only" checked="@Model.PieceVerifiee" aria-describedby="@(Erreur("PieceVerifiee") is null ? null : "verifiee-err")">
+            <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+            @(vue.Professionnel ? "J'ai vérifié l'original de l'extrait RCCM et la pièce du gérant" : "J'ai vérifié l'original de la pièce d'identité, en présence du client")
+        </label>
+        @if (Erreur("PieceVerifiee") is { } errVerifiee)
+        {
+            <p id="verifiee-err" class="champ-erreur" role="alert">@errVerifiee</p>
+        }
+
+        @if (Model.Doublon is { } doublon)
+        {
+            <div class="alerte-err" role="alert">
+                Un client du portefeuille a déjà ce @doublon.Champ : <a href="@doublon.Href" class="lien-alerte">@doublon.Nom · <span class="mono">@doublon.Numero</span></a>. Ouvrez sa fiche plutôt que d'en créer une deuxième.
+            </div>
+        }
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+
+        <div class="sb-fin">
+            <sb-bouton variante="Secondaire" href="@LiensConseil.MesClients">Annuler</sb-bouton>
+            <sb-bouton variante="Principal" type="submit" icone="fleche">Continuer vers la vérification</sb-bouton>
+        </div>
+    </form>
+
+    <aside class="sb-col" aria-label="Aide">
+        <section aria-labelledby="t-pieces" class="sb-carte">
+            <h2 id="t-pieces" class="sb-caption">À DEMANDER AU CLIENT</h2>
+            <ol class="numerotee">
+                @if (vue.Professionnel)
+                {
+                    <li><span class="numerotee-n">1</span><span class="numerotee-t">L'extrait RCCM original, de moins de trois mois.</span></li>
+                    <li><span class="numerotee-n">2</span><span class="numerotee-t">La pièce d'identité du gérant.</span></li>
+                    <li><span class="numerotee-n">3</span><span class="numerotee-t">Un téléphone joignable et l'adresse du siège.</span></li>
+                }
+                else
+                {
+                    <li><span class="numerotee-n">1</span><span class="numerotee-t">Une pièce d'identité valide : carte d'identité, CIP, passeport ou carte de séjour.</span></li>
+                    <li><span class="numerotee-n">2</span><span class="numerotee-t">Un téléphone joignable : il recevra les codes de l'espace en ligne.</span></li>
+                    <li><span class="numerotee-n">3</span><span class="numerotee-t">L'adresse : ville et quartier.</span></li>
+                }
+            </ol>
+        </section>
+        <section aria-labelledby="t-apres" class="sb-carte">
+            <h2 id="t-apres" class="sb-titre-carte">Après validation</h2>
+            <ol class="numerotee">
+                <li><span class="numerotee-n">1</span><span class="numerotee-t">L'API Core crée la fiche et le compte principal, à votre nom de conseiller référent.</span></li>
+                <li><span class="numerotee-n">2</span><span class="numerotee-t">Le premier dépôt se fait au guichet.</span></li>
+                <li><span class="numerotee-n">3</span><span class="numerotee-t">Le client peut demander son accès en ligne depuis l'application StarBank.</span></li>
+            </ol>
+        </section>
+    </aside>
+</div>
+
+@if (Model.Etape == EtapeNouveauClient.Verification && Model.Demande is { } d)
+{
+    <sb-fenetre id="fenetre-verification" titre="Créer ce client ?" sur-titre="VÉRIFICATION" ton="Accent" serree>
+        <div class="sb-bloc">
+            <p class="compte-nom">@VueNouveauClient.NomComplet(d)</p>
+            <p class="sb-meta">@VueNouveauClient.Identite(d)</p>
+            <p class="sb-meta"><span class="mono">@d.Telephone</span>@(d.Email is null ? "" : " · " + d.Email) · @d.Adresse</p>
+            <p class="sb-meta">@VueNouveauClient.LibelleCompte(d.ComptePrincipal) en FCFA, ouvert avec la fiche</p>
+        </div>
+        <p class="sb-aide">Vérifiez l'orthographe du nom et le numéro de téléphone : ils figureront sur les relevés et recevront les codes.</p>
+        <form method="post" asp-page-handler="Confirmer" asp-route-type="@code" class="fenetre-pied">
+            <input type="hidden" name="Prenom" value="@d.Prenom">
+            @if (vue.Professionnel)
+            {
+                <input type="hidden" name="RaisonSociale" value="@d.Nom">
+                <input type="hidden" name="Rccm" value="@d.Rccm">
+            }
+            else
+            {
+                <input type="hidden" name="Nom" value="@d.Nom">
+                <input type="hidden" name="DateNaissance" value="@d.DateNaissance?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)">
+                <input type="hidden" name="Piece" value="@(d.Piece is { } piece ? VueNouveauClient.CodePiece(piece) : null)">
+                <input type="hidden" name="NumeroPiece" value="@d.NumeroPiece">
+            }
+            <input type="hidden" name="Telephone" value="@d.Telephone">
+            <input type="hidden" name="Email" value="@d.Email">
+            <input type="hidden" name="Adresse" value="@d.Adresse">
+            <input type="hidden" name="Compte" value="@VueNouveauClient.CodeCompte(d.ComptePrincipal)">
+            <input type="hidden" name="PieceVerifiee" value="true">
+            <input type="hidden" name="Cle" value="@d.Cle">
+            <p class="fenetre-pied-note">Enregistré avec <span class="mono">@User.Login()</span> et l'heure.</p>
+            <div class="sb-rangee">
+                <button type="submit" class="bo tr" asp-page-handler="Modifier" asp-route-type="@code">Revenir</button>
+                <sb-bouton variante="Principal" type="submit">Créer le client</sb-bouton>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+
+@if (Model.Succes is { } s)
+{
+    <sb-fenetre id="fenetre-succes" titre="Client créé" succes serree fermer-href="@adresse">
+        <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Numero</span>. Son @s.LibelleCompte <span class="mono c-ink">@s.Compte</span> est ouvert ; le premier dépôt se fait au guichet.</p>
+        <div class="sb-rangee">
+            <sb-bouton variante="Principal" href="@LiensConseil.FicheClient(s.Id)">Ouvrir la fiche</sb-bouton>
+            <sb-bouton variante="Secondaire" href="@VueOuvertureCompte.Adresse(s.Id)">Ouvrir un compte</sb-bouton>
+            <sb-bouton variante="Secondaire" href="@adresse">Créer un autre client</sb-bouton>
+        </div>
+    </sb-fenetre>
+}

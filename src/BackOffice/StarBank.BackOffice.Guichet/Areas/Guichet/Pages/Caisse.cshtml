@@ -1,0 +1,122 @@
+@page
+@model StarBank.BackOffice.Guichet.Areas.Guichet.Pages.CaisseModel
+@{
+    ViewData["Title"] = "Caisse du jour";
+    var vue = Model.Vue;
+}
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <p class="sb-caption">@vue.SurTitre</p>
+        <h1 class="sb-h1">Caisse du jour</h1>
+        @if (!vue.EnErreur)
+        {
+            <p class="sb-texte-2">@vue.SousTitre</p>
+        }
+    </div>
+    <div class="sb-entete-actions">
+        <sb-bouton variante="Secondaire" href="@LiensGuichet.NouvelleOperation(SensGuichet.Retrait)" icone="debit">Retrait</sb-bouton>
+        <sb-bouton variante="Principal" href="@LiensGuichet.NouvelleOperation(SensGuichet.Depot)" icone="plus">Dépôt d'espèces</sb-bouton>
+    </div>
+</div>
+
+<div class="kpis-francs">
+    <sb-kpis libelle-aria="Chiffres clés de la caisse">
+        @foreach (var k in vue.Kpis)
+        {
+            <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+        }
+    </sb-kpis>
+</div>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger la caisse" reference="@vue.ReferenceIncident" reessayer-href="@LiensGuichet.Caisse">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<div class="sb-grid2 sb-grid2--haut">
+    <div class="sb-col">
+        <section aria-labelledby="t-recherche" class="sb-carte">
+            <div class="sb-carte-tete">
+                <div class="sb-pile">
+                    <h2 id="t-recherche" class="sb-titre-carte">Trouver un compte</h2>
+                    <p class="sb-meta">Numéro de compte ou nom du titulaire, puis dépôt ou retrait.</p>
+                </div>
+                <form method="get" action="@LiensGuichet.Comptes" role="search" class="guichet-recherche">
+                    <label class="fw tr fw--recherche">
+                        <sb-icone nom="recherche" taille="18" />
+                        <input type="search" name="q" aria-label="Rechercher un compte" placeholder="CPT-0091 ou Houénou…" maxlength="@VueComptesGuichet.LongueurMaxRecherche" autocomplete="off">
+                    </label>
+                    <sb-bouton variante="Secondaire" type="submit" compact>Rechercher</sb-bouton>
+                </form>
+            </div>
+        </section>
+
+        <section aria-labelledby="t-dernieres" class="sb-carte">
+            <div class="sb-carte-tete">
+                <h2 id="t-dernieres" class="sb-titre-carte">Dernières opérations</h2>
+                @if (!vue.AucuneOperation)
+                {
+                    <a href="@LiensGuichet.Journal" class="lien-carte tr">Tout le journal du jour</a>
+                }
+            </div>
+            @if (vue.AucuneOperation)
+            {
+                <div class="vide vide--centre vide--h280">
+                    <div>
+                        <p class="vide-titre">@vue.TitreVide</p>
+                        <p class="vide-texte">@vue.TexteVide</p>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <ul class="liste-8 liste-nue" aria-label="Dernières opérations">
+                    @foreach (var o in vue.Lignes)
+                    {
+                        <li class="op">
+                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                            <span class="op-corps">
+                                <span class="ell op-libelle">@o.Titulaire</span>
+                                <span class="ell op-meta">@o.Heure · @o.Libelle · <span class="mono">@o.Compte</span> · <span class="mono">@o.Reference</span></span>
+                            </span>
+                            <sb-pastille statut="@o.Pastille" class="op-statut">@o.Statut</sb-pastille>
+                            <span class="op-montant@(o.Credit ? " op-montant--credit" : "")">@o.Montant</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+
+    <aside class="sb-col" aria-label="Espèces et règles">
+        <section aria-labelledby="t-especes" class="sb-carte">
+            <h2 id="t-especes" class="sb-caption">ESPÈCES EN CAISSE</h2>
+            @if (vue.EspecesAttendues is { } total)
+            {
+                <div class="sb-pile">
+                    <p class="sb-display">@total.Montant</p>
+                    <p class="sb-texte-2">@total.Libelle</p>
+                </div>
+                <dl class="infos">
+                    @foreach (var l in vue.Especes)
+                    {
+                        <div><dt>@l.Libelle@if (l.Note is not null){<span class="infos-note">@l.Note</span>}</dt><dd class="num">@l.Montant</dd></div>
+                    }
+                </dl>
+                @if (total.Note is not null)
+                {
+                    <p class="alerte-attente">@total.Note</p>
+                }
+            }
+        </section>
+        <section aria-labelledby="t-regles" class="sb-carte">
+            <h2 id="t-regles" class="sb-titre-carte">Règles du guichet</h2>
+            <ol class="numerotee">
+                <li><span class="numerotee-n">1</span><span class="numerotee-t">Jusqu'à @StarBank.BackOffice.Commun.Formatage.Format.Francs(ReglesGuichet.SeuilValidation), l'opération est exécutée tout de suite.</span></li>
+                <li><span class="numerotee-n">2</span><span class="numerotee-t">Au-delà, elle attend la validation d'un comptable (quatre yeux) : motif obligatoire.</span></li>
+                <li><span class="numerotee-n">3</span><span class="numerotee-t">Pour un retrait, la pièce présentée doit être celle du titulaire.</span></li>
+            </ol>
+        </section>
+    </aside>
+</div>

@@ -35,7 +35,7 @@
         </div>
     </div>
     <div class="sb-entete-actions">
-        <sb-bouton variante="Secondaire" href="/AVenir?ecran=Modifier la fiche">Modifier</sb-bouton>
+        <sb-bouton variante="Secondaire" href="@LiensConseil.ModifierClient(vue.Id)">Modifier</sb-bouton>
         <sb-bouton variante="Secondaire" href="@VueOuvertureCompte.Adresse(vue.Id)" icone="carte">Ouvrir un compte</sb-bouton>
     </div>
 </div>
@@ -105,7 +105,7 @@
             {
                 <div class="sb-rangee">
                     <sb-bouton variante="DangerContour" href="@VueFicheClient.Adresse(vue.Id, vue.Filtre, DecisionAcces.Geler)" compact>Geler l'accès</sb-bouton>
-                    <sb-bouton variante="Secondaire" href="/AVenir?ecran=Envoyer un nouveau code" compact>Envoyer un nouveau code</sb-bouton>
+                    <sb-bouton variante="Secondaire" href="@vue.UrlNouveauCode" compact>Envoyer un nouveau code</sb-bouton>
                 </div>
             }
             else if (vue.PeutReactiver)
@@ -195,6 +195,44 @@
                     {
                         <sb-bouton variante="Principal" type="submit">Réactiver l'accès</sb-bouton>
                     }
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+
+@if (Model.FenetreCode)
+{
+    <sb-fenetre id="fenetre-code" titre="Envoyer un nouveau code" sur-titre="ACCÈS EN LIGNE · JOURNALISÉ" ton="Accent" fermer-href="@vue.Url" serree>
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@vue.Numero</span></p>
+            <p class="compte-nom">@vue.Nom</p>
+            <p class="sb-meta">Un code à usage unique part par SMS au <span class="mono">@vue.TelephoneMasque</span>. L'ancien code cesse de fonctionner.</p>
+        </div>
+        <p class="sb-aide">Vérifiez l'identité du client avant l'envoi. Si le numéro a changé, modifiez d'abord la fiche.</p>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-page-handler="Code" asp-route-id="@vue.Id" class="sb-pile-16" novalidate>
+            @if (vue.Filtre != FiltreOperations.Toutes)
+            {
+                <input type="hidden" name="ops" value="@Model.Ops">
+            }
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-code-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                J'ai vérifié l'identité de @vue.Nom
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-code-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Envoyer le code</sb-bouton>
                 </div>
             </div>
         </form>

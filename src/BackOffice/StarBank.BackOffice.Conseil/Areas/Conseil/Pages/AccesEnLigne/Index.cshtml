@@ -1,0 +1,130 @@
+@page
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.AccesEnLigne.IndexModel
+@{
+    ViewData["Title"] = "Accès en ligne";
+    var vue = Model.Vue;
+    var cible = StarBank.BackOffice.Conseil.Areas.Conseil.Pages.AccesEnLigne.IndexModel.Cible;
+}
+<div class="sb-entete">
+    <p class="sb-caption">MODULE CONSEILLER</p>
+    <h1 class="sb-h1">Accès en ligne</h1>
+    <p class="sb-texte-2">L'espace en ligne des clients de votre portefeuille : demandes, gels et réactivations.</p>
+</div>
+
+<sb-kpis>
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger les accès en ligne" reference="@vue.ReferenceIncident" reessayer-href="@vue.Url">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-demandes" class="sb-carte">
+    <div class="sb-pile">
+        <h2 id="t-demandes" class="sb-titre-carte">@vue.TitreDemandes</h2>
+        <p class="sb-meta">Faites depuis l'application StarBank ou en agence. Les plus anciennes d'abord.</p>
+    </div>
+    @if (vue.Demandes.Count == 0)
+    {
+        <div class="vide vide--ligne">
+            <span class="vide-ok" aria-hidden="true"><sb-icone nom="coche" taille="18" trait="2.6" /></span>
+            <p class="vide-titre">Aucune demande à traiter</p>
+            <p class="vide-texte">Les nouvelles demandes apparaîtront ici et dans le menu.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="liste-nue demandes">
+            @foreach (var d in vue.Demandes)
+            {
+                <li class="demande">
+                    <span class="avatar" aria-hidden="true">@d.Initiales</span>
+                    <span class="op-corps">
+                        <span class="ell op-libelle">@d.Nom <span class="mono compte-num">@d.Numero</span></span>
+                        <span class="ell op-meta">@d.Ligne</span>
+                    </span>
+                    <sb-pastille statut="@d.Identite.Statut">@d.Identite.Libelle</sb-pastille>
+                    <span class="t-actions">
+                        <sb-bouton variante="Secondaire" compact href="@d.UrlActiver" aria-label="@($"Activer l'accès de {d.Nom}")">Activer</sb-bouton>
+                        <sb-bouton variante="DangerContour" compact href="@d.UrlRefuser" aria-label="@($"Refuser la demande de {d.Nom}")">Refuser</sb-bouton>
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section aria-labelledby="t-acces" class="sb-carte" hx-target="#@cible" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#@cible">
+    <h2 id="t-acces" class="sr-only">Accès du portefeuille</h2>
+    <form method="get" action="@LiensConseil.AccesEnLigne" hx-get="@LiensConseil.AccesEnLigne" hx-trigger="submit, change from:#etats-acces, input delay:300ms from:#q-acces" hx-sync="this:replace" role="search" class="sb-carte-tete">
+        <fieldset id="etats-acces" class="seg seg--nuit">
+            <legend class="sr-only">État de l'accès</legend>
+            @foreach (var o in vue.Onglets)
+            {
+                <label class="seg-btn@(o.Actif ? "" : " sg tr")"><input type="radio" name="etat" value="@o.Valeur" checked="@o.Actif">@o.Libelle</label>
+            }
+        </fieldset>
+        <label class="fw tr fw--recherche">
+            <sb-icone nom="recherche" taille="18" />
+            <input id="q-acces" type="search" name="q" value="@vue.Texte" aria-label="Rechercher un client" placeholder="Nom ou n° client…" maxlength="@VueMesClients.LongueurMaxRecherche" autocomplete="off">
+        </label>
+        <button type="submit" class="sr-only">Rechercher</button>
+    </form>
+    <div id="@cible" class="resultats">
+        <partial name="@StarBank.BackOffice.Conseil.Areas.Conseil.Pages.AccesEnLigne.IndexModel.VueResultats" model="vue" />
+    </div>
+</section>
+
+@if (Model.Fenetre is { } f)
+{
+    <sb-fenetre id="fenetre-acces" titre="@f.Titre" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(f.Danger ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@f.Numero</span></p>
+            <p class="compte-nom">@f.Nom</p>
+            <p class="sb-meta">@f.Texte</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-page-handler="@f.Handler" class="sb-pile-16" novalidate>
+            <input type="hidden" name="@f.NomCible" value="@f.Cible">
+            <input type="hidden" name="decision" value="@f.Code">
+            @if (vue.Filtre == StarBank.BackOffice.Conseil.ApiCore.FiltreAcces.Geles)
+            {
+                <input type="hidden" name="etat" value="geles">
+            }
+            @if (vue.Texte is not null)
+            {
+                <input type="hidden" name="q" value="@vue.Texte">
+            }
+            @if (vue.Page > 1)
+            {
+                <input type="hidden" name="p" value="@vue.Page">
+            }
+            <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueAccesEnLigne.MotifMax"
+                      aide="Entre 20 et 500 caractères : le motif est lu par l'audit." placeholder="@f.Placeholder" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                @f.Confirmation
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
+                    <sb-bouton variante="@(f.Danger ? VarianteBouton.Danger : VarianteBouton.Principal)" type="submit">@f.Bouton</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

@@ -1,0 +1,41 @@
+@page
+@model StarBank.BackOffice.RH.Areas.RH.Pages.Employes.IndexModel
+@{
+    ViewData["Title"] = "Employés";
+    var vue = Model.Vue;
+}
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <p class="sb-caption">RESSOURCES HUMAINES</p>
+        <h1 class="sb-h1">Employés</h1>
+        <p class="sb-texte-2">Les comptes qui donnent accès au back-office StarBank.</p>
+    </div>
+</div>
+
+<sb-kpis>
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+<section aria-labelledby="t-employes" class="sb-carte" hx-target="#resultats-employes" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#resultats-employes">
+    <h2 id="t-employes" class="sr-only">Liste des employés</h2>
+    <form method="get" action="@LiensRH.Employes" hx-get="@LiensRH.Employes" hx-trigger="submit, change from:#filtres-employes, input delay:300ms from:#q-employes" hx-sync="this:replace" role="search" class="sb-carte-tete">
+        <fieldset id="filtres-employes" class="filtres">
+            <legend class="sr-only">Filtres</legend>
+            @foreach (var f in vue.Filtres)
+            {
+                <label class="fp tr"><input type="radio" name="filtre" value="@f.Valeur" checked="@f.Actif">@f.Libelle</label>
+            }
+        </fieldset>
+        <label class="fw tr fw--recherche">
+            <sb-icone nom="recherche" taille="18" />
+            <input id="q-employes" type="search" name="q" value="@vue.Texte" aria-label="Rechercher un employé" placeholder="Nom, matricule, identifiant…" maxlength="@VueEmployes.LongueurMaxRecherche" autocomplete="off">
+        </label>
+        <button type="submit" class="sr-only">Rechercher</button>
+    </form>
+    <div id="resultats-employes" class="resultats">
+        <partial name="@StarBank.BackOffice.RH.Areas.RH.Pages.Employes.IndexModel.VueResultats" model="vue" />
+    </div>
+</section>

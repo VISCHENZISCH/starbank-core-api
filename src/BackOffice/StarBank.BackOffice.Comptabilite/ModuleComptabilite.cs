@@ -8,7 +8,7 @@ using StarBank.BackOffice.Comptabilite.ApiCore;
 
 namespace StarBank.BackOffice.Comptabilite;
 
-/// <summary>Module Comptabilité : validation des opérations (principe des quatre yeux).</summary>
+/// <summary>Module Comptabilité : validation des opérations (principe des quatre yeux), historique, état du jour, rapprochements.</summary>
 public sealed class ModuleComptabilite : IModuleBackOffice
 {
     public const string CleEnAttente = "comptabilite:en-attente";
@@ -23,7 +23,7 @@ public sealed class ModuleComptabilite : IModuleBackOffice
     [
         new("Transactions en attente", "/Comptabilite/TransactionsEnAttente", "liste", CleEnAttente),
         new("Historique", "/Comptabilite/Historique", "horloge"),
-        new("Rapprochements", "/AVenir?ecran=Rapprochements", "balance"),
+        new("Rapprochements", "/Comptabilite/Rapprochements", "balance"),
     ];
 
     public IReadOnlyList<EntreeMenu> Raccourcis =>
@@ -34,6 +34,7 @@ public sealed class ModuleComptabilite : IModuleBackOffice
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AjouterClientFacticeSeulement<ITransactionsEnAttenteApi, FakeTransactionsEnAttenteApi>(configuration, "TransactionsEnAttente");
+        services.AjouterClientFacticeSeulement<IRapprochementsApi, FakeRapprochementsApi>(configuration, "Rapprochements");
     }
 
     /// <summary>Pastille « Transactions en attente ». Une panne de l'API n'empêche pas d'afficher le menu.</summary>

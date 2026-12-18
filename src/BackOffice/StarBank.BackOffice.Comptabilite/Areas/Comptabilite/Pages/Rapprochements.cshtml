@@ -1,0 +1,88 @@
+@page
+@model StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.RapprochementsModel
+@using StarBank.BackOffice.Comptabilite.Transactions
+@{
+    ViewData["Title"] = "Rapprochements";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <p class="sb-caption">COMPTABILITÉ</p>
+    <h1 class="sb-h1">Rapprochements</h1>
+    <p class="sb-texte-2">Les écritures de la banque, ligne à ligne avec le relevé de la compensation ou du correspondant : chaque écart doit être expliqué.</p>
+</div>
+
+<partial name="_KpisRapprochements" model="vue" />
+
+@*
+    Source, statut et recherche dans un seul formulaire GET : chaque requête porte les trois.
+    htmx ne remplace que #resultats-rapprochements (et les chiffres clés, hors zone) : la recherche garde le focus.
+*@
+<section aria-labelledby="t-rappro" class="sb-carte" hx-target="#resultats-rapprochements" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#resultats-rapprochements">
+    <h2 id="t-rappro" class="sr-only">Lignes du relevé</h2>
+    <form method="get" action="@VueRapprochements.UrlBase" hx-get="@VueRapprochements.UrlBase" hx-trigger="submit, change from:#sources-rappro, change from:#filtres-rappro, input delay:300ms from:#q-rappro" hx-sync="this:replace" role="search" class="sb-carte-tete">
+        <div class="sb-rangee">
+            <fieldset id="sources-rappro" class="seg seg--nuit">
+                <legend class="sr-only">Source du relevé</legend>
+                @foreach (var s in vue.Sources)
+                {
+                    <label class="seg-btn tr"><input type="radio" name="source" value="@s.Valeur" checked="@s.Actif">@s.Libelle</label>
+                }
+            </fieldset>
+            <fieldset id="filtres-rappro" class="filtres">
+                <legend class="sr-only">Statut</legend>
+                @foreach (var f in vue.Filtres)
+                {
+                    <label class="fp tr"><input type="radio" name="statut" value="@f.Valeur" checked="@f.Actif">@f.Libelle</label>
+                }
+            </fieldset>
+        </div>
+        <div class="sb-rangee">
+            <label class="fw tr fw--recherche">
+                <sb-icone nom="recherche" taille="18" />
+                <input id="q-rappro" type="search" name="q" value="@vue.Texte" aria-label="Rechercher une ligne" placeholder="Référence ou libellé…" maxlength="@VueRapprochements.LongueurMaxRecherche" autocomplete="off">
+            </label>
+            <noscript><sb-bouton variante="Secondaire" type="submit" compact>Filtrer</sb-bouton></noscript>
+        </div>
+    </form>
+    <div id="resultats-rapprochements" class="resultats">
+        <partial name="@StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.RapprochementsModel.VueResultats" model="vue" />
+    </div>
+</section>
+
+@if (Model.Fenetre is { } f)
+{
+    var l = f.Ligne;
+    <sb-fenetre id="fenetre-justification" titre="Justifier l'écart" sur-titre="RAPPROCHEMENT · ACTION SENSIBLE" ton="Accent" fermer-href="@vue.Url">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@l.ReferenceInterne · @l.ReferenceExterne</span></p>
+            <p class="compte-nom">@l.Libelle</p>
+            <p class="sb-meta">Banque <span class="fw-600 c-ink">@l.Banque</span> · relevé <span class="fw-600 c-ink">@l.Releve</span> · écart <span class="fw-600 c-ink">@l.Ecart</span></p>
+            <p class="sb-meta">@l.Statut · @l.DateValeur</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" action="@(VueRapprochements.Adresse(vue.Source, vue.Filtre, vue.Texte, l.Id) + "&handler=Justifier")" asp-antiforgery="true" class="sb-pile-16" novalidate>
+            <sb-champ for="Motif" libelle="Motif (obligatoire)" type="textarea" lignes="3" maxlength="@VueRapprochements.MotifMax"
+                      aide="@($"{f.Nature} Entre {VueRapprochements.MotifMin} et {VueRapprochements.MotifMax} caractères.")"
+                      placeholder="Ex. frais du correspondant prélevés à la source, avis de débit n° 7781" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                J'ai rapproché l'écart d'une pièce (avis, bordereau ou relevé)
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Marquer comme justifié</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

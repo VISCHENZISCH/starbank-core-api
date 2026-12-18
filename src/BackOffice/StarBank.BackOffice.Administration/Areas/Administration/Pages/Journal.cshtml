@@ -1,0 +1,53 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.JournalModel
+@using StarBank.BackOffice.Administration.Supervision
+@{
+    ViewData["Title"] = "Journal d'audit";
+    var vue = Model.Vue;
+}
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <p class="sb-caption">ADMINISTRATION</p>
+        <h1 class="sb-h1">Journal d'audit</h1>
+        @if (!vue.EnErreur)
+        {
+            <p class="sb-texte-2">@vue.SousTitre</p>
+        }
+    </div>
+    @if (!vue.EnErreur)
+    {
+        <sb-bouton variante="Principal" href="@vue.UrlCsv" icone="telecharger" download>Télécharger (CSV)</sb-bouton>
+    }
+</div>
+
+<partial name="_KpisJournal" model="vue" />
+
+<section aria-labelledby="t-journal" class="sb-carte" hx-target="#resultats-journal" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#resultats-journal">
+    <h2 id="t-journal" class="sr-only">Entrées</h2>
+    <form method="get" action="@VueJournalAudit.UrlBase" hx-get="@VueJournalAudit.UrlBase" hx-trigger="submit, change from:#periodes-journal, change from:#filtres-journal, input delay:300ms from:#q-journal" hx-sync="this:replace" role="search" class="sb-carte-tete">
+        <div class="sb-rangee">
+            <fieldset id="periodes-journal" class="seg seg--nuit">
+                <legend class="sr-only">Période</legend>
+                @foreach (var p in vue.Periodes)
+                {
+                    <label class="seg-btn tr"><input type="radio" name="periode" value="@p.Valeur" checked="@p.Actif">@p.Libelle</label>
+                }
+            </fieldset>
+            <fieldset id="filtres-journal" class="filtres">
+                <legend class="sr-only">Filtre</legend>
+                @foreach (var f in vue.Filtres)
+                {
+                    <label class="fp tr"><input type="radio" name="filtre" value="@f.Valeur" checked="@f.Actif">@f.Libelle</label>
+                }
+            </fieldset>
+        </div>
+        <label class="fw tr fw--recherche">
+            <sb-icone nom="recherche" taille="18" />
+            <input id="q-journal" type="search" name="q" value="@vue.Texte" aria-label="Rechercher dans le journal" placeholder="Employé, action, ressource ou adresse IP…" maxlength="@VueJournalAudit.LongueurMaxRecherche" autocomplete="off">
+        </label>
+        <button type="submit" class="sr-only">Rechercher</button>
+    </form>
+    <div id="resultats-journal" class="resultats">
+        <partial name="@StarBank.BackOffice.Administration.Areas.Administration.Pages.JournalModel.VueResultats" model="vue" />
+    </div>
+</section>

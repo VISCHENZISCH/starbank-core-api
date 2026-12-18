@@ -1,0 +1,244 @@
+@page
+@model StarBank.BackOffice.Guichet.Areas.Guichet.Pages.OperationModel
+@using StarBank.BackOffice.Commun.Formatage
+@{
+    var titre = VueOperation.TitreOperation(Model.Sens);
+    ViewData["Title"] = titre;
+    var vue = Model.Vue;
+    var code = LiensGuichet.CodeSens(Model.Sens);
+    string? Erreur(string champ) =>
+        ViewData.ModelState.TryGetValue(champ, out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+}
+
+<div class="sb-entete-ligne">
+    <div class="sb-entete-id">
+        <a href="@LiensGuichet.Caisse" class="ib tr" aria-label="Retour à la caisse"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}GUICHET</p>
+            <h1 class="sb-h1">@titre</h1>
+        </div>
+    </div>
+    <ol class="etapes" aria-label="Étapes">
+        @foreach (var e in VueOperation.Etapes(Model.Etape, Model.Sens))
+        {
+            <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+            </li>
+        }
+    </ol>
+</div>
+
+@if (Model.MessageErreur is not null)
+{
+    <sb-bandeau-erreur titre="Impossible de préparer l'opération" reference="@Model.ReferenceIncident" reessayer-href="@(Request.Path + Request.QueryString)">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else if (Model.Etape == EtapeOperation.Compte)
+{
+    <section aria-labelledby="t-choix" class="sb-carte">
+        <div class="sb-carte-tete">
+            <div class="sb-pile">
+                <h2 id="t-choix" class="sb-titre-carte">Sur quel compte ?</h2>
+                <p class="sb-meta">Demandez le numéro de compte ou le nom du titulaire.</p>
+            </div>
+            <form method="get" action="@LiensGuichet.Operation" role="search" class="guichet-recherche">
+                <input type="hidden" name="sens" value="@code">
+                <label class="fw tr fw--recherche">
+                    <sb-icone nom="recherche" taille="18" />
+                    <input type="search" name="q" value="@Model.Q" aria-label="Rechercher un compte" placeholder="N° de compte ou titulaire…" maxlength="@VueComptesGuichet.LongueurMaxRecherche" autocomplete="off">
+                </label>
+                <sb-bouton variante="Secondaire" type="submit" compact>Rechercher</sb-bouton>
+            </form>
+        </div>
+        @if (Model.Choix.Count == 0)
+        {
+            <div class="vide">
+                <p class="vide-titre">Aucun compte ne correspond</p>
+                <p class="vide-texte">Vérifiez le numéro (CPT-0091) ou l'orthographe du nom.</p>
+            </div>
+        }
+        else
+        {
+            <div class="liste-8">
+                @foreach (var c in Model.Choix)
+                {
+                    <a href="@(Model.Sens == SensGuichet.Retrait ? c.HrefRetrait : c.HrefDepot)" class="tk tr">
+                        <span class="avatar" aria-hidden="true">@c.Initiales</span>
+                        <span class="op-corps">
+                            <span class="ell op-libelle">@c.Titulaire</span>
+                            <span class="ell op-meta">@c.Ligne · solde @c.Solde</span>
+                        </span>
+                        @if (c.Bloque)
+                        {
+                            <sb-pastille statut="Erreur">Bloqué</sb-pastille>
+                        }
+                        <span class="ra"><sb-icone nom="fleche" taille="16" /></span>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+}
+else if (vue is not null)
+{
+    <div class="sb-grid2 sb-grid2--haut">
+        <form method="post" asp-page-handler="Verifier" asp-route-sens="@code" asp-route-compte="@vue.Numero" class="sb-col" novalidate>
+            <section aria-labelledby="t-compte" class="sb-carte">
+                <div class="sb-carte-tete">
+                    <div class="sb-rangee-16">
+                        <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
+                        <div class="sb-pile">
+                            <h2 id="t-compte" class="sb-titre-carte">@vue.Titulaire</h2>
+                            <p class="sb-meta"><span class="mono">@vue.Ligne</span> · solde <span class="fw-600 c-ink">@vue.Solde</span></p>
+                        </div>
+                    </div>
+                    <div class="sb-rangee">
+                        <sb-bouton variante="Secondaire" href="@vue.UrlAutreSens" compact>@vue.LibelleAutreSens</sb-bouton>
+                        <sb-bouton variante="Secondaire" href="@vue.UrlChangerCompte" compact>Changer de compte</sb-bouton>
+                    </div>
+                </div>
+            </section>
+
+            @if (vue.Bloque)
+            {
+                <p class="alerte-err" role="alert">Le compte @vue.Numero est bloqué : aucune opération n'est possible au guichet. Orientez le client vers son conseiller.</p>
+            }
+            else
+            {
+                <section aria-labelledby="t-montant" class="sb-carte">
+                    <h2 id="t-montant" class="sb-titre-carte">@(vue.Retrait ? "Montant à retirer" : "Montant déposé")</h2>
+                    <div class="sb-grid-moitie">
+                        <sb-champ for="Montant" libelle="Montant" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 150 000"
+                                  aide="@($"De {Format.Francs(ReglesGuichet.MontantMinimum)} à {Format.Francs(ReglesGuichet.MontantMaximum)}, sans décimales.")" />
+                        <div class="champ">
+                            <span class="champ-libelle">Devise</span>
+                            <span class="fld fld--lecture">FCFA&nbsp;<span class="mono c-ink-3">XOF</span></span>
+                        </div>
+                    </div>
+                    <p class="alerte-attente">Au-delà de @Format.Francs(ReglesGuichet.SeuilValidation), l'opération attend la validation d'un comptable : le solde ne change qu'après sa décision.</p>
+                </section>
+
+                @if (vue.Retrait)
+                {
+                    <section aria-labelledby="t-piece" class="sb-carte">
+                        <div class="sb-pile">
+                            <h2 id="t-piece" class="sb-titre-carte">Pièce présentée</h2>
+                            <p class="sb-meta">Pièce enregistrée pour ce titulaire : <span class="mono c-ink">@vue.PieceEnregistree</span></p>
+                        </div>
+                        <fieldset class="champ champ-groupe" aria-describedby="@(Erreur("Piece") is null ? null : "piece-err")">
+                            <legend class="champ-libelle">Type de pièce</legend>
+                            <div class="seg seg--nuit seg--debut">
+                                @foreach (var p in vue.Pieces)
+                                {
+                                    <label class="seg-btn@(p.Choisie ? "" : " sg tr")"><input type="radio" name="Piece" value="@p.Code" checked="@p.Choisie">@p.Libelle</label>
+                                }
+                            </div>
+                            @if (Erreur("Piece") is { } errPiece)
+                            {
+                                <p id="piece-err" class="champ-erreur" role="alert">@errPiece</p>
+                            }
+                        </fieldset>
+                        <sb-champ for="NumeroPiece" libelle="Numéro de la pièce" mono autocomplete="off" maxlength="@ReglesGuichet.NumeroPieceMax"
+                                  placeholder="ex. B12345678" />
+                    </section>
+                }
+
+                <section aria-labelledby="t-motif" class="sb-carte">
+                    <h2 id="t-motif" class="sb-titre-carte">Motif</h2>
+                    <sb-champ for="Motif" libelle="@vue.LibelleMotif" type="textarea" lignes="3" maxlength="@ReglesGuichet.MotifMax" aide="@vue.AideMotif"
+                              placeholder="Ex. recette de la semaine, bordereau de versement n° 1187" />
+                </section>
+
+                @if (Model.ErreurAction is not null)
+                {
+                    <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+                }
+
+                <div class="sb-fin">
+                    <sb-bouton variante="Secondaire" href="@LiensGuichet.Caisse">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit" icone="fleche">Continuer vers la vérification</sb-bouton>
+                </div>
+            }
+        </form>
+
+        <aside class="sb-col" aria-label="Récapitulatif">
+            <section aria-labelledby="t-recap" class="sb-carte">
+                <h2 id="t-recap" class="sb-caption">RÉCAPITULATIF</h2>
+                <div class="sb-pile">
+                    <p class="sb-display">@vue.RecapMontant</p>
+                    <p class="sb-texte-2">@vue.Titre</p>
+                </div>
+                <dl class="infos">
+                    <div><dt>Compte</dt><dd class="mono">@vue.Numero</dd></div>
+                    <div><dt>Titulaire</dt><dd>@vue.Titulaire</dd></div>
+                    <div><dt>Solde actuel</dt><dd class="num">@vue.Solde</dd></div>
+                    <div><dt>Solde après</dt><dd class="num">@vue.RecapSoldeApres</dd></div>
+                </dl>
+            </section>
+            <section aria-labelledby="t-apres" class="sb-carte">
+                <h2 id="t-apres" class="sb-titre-carte">Après confirmation</h2>
+                <ol class="numerotee">
+                    <li><span class="numerotee-n">1</span><span class="numerotee-t">Jusqu'à @Format.Francs(ReglesGuichet.SeuilValidation), le compte est @(vue.Retrait ? "débité" : "crédité") tout de suite.</span></li>
+                    <li><span class="numerotee-n">2</span><span class="numerotee-t">Au-delà, l'opération apparaît dans les transactions en attente de la comptabilité.</span></li>
+                    <li><span class="numerotee-n">3</span><span class="numerotee-t">Elle figure dans votre journal du jour et dans le journal d'audit.</span></li>
+                </ol>
+            </section>
+        </aside>
+    </div>
+
+    @if (Model.Etape == EtapeOperation.Verification && Model.Demande is { } d)
+    {
+        var attente = VueOperation.AuDelaDuSeuil(d.Montant);
+        <sb-fenetre id="fenetre-verification" titre="@(vue.Retrait ? "Confirmer le retrait ?" : "Confirmer le dépôt ?")" sur-titre="@(attente ? "VÉRIFICATION · VALIDATION REQUISE" : "VÉRIFICATION")" ton="Accent" serree>
+            <div class="sb-bloc">
+                <p class="compte-nom">@vue.Titre · @Format.Francs(d.Montant)</p>
+                <p class="sb-meta">@vue.Titulaire · <span class="mono">@vue.Numero</span></p>
+                @if (d.Piece is { } piece)
+                {
+                    <p class="sb-meta">Pièce présentée : <span class="mono">@VueOperation.PieceMasquee(piece)</span></p>
+                }
+            </div>
+            <p class="@(attente ? "alerte-attente" : "sb-aide")">@VueOperation.ResumeVerification(d)</p>
+            @if (d.Motif is not null)
+            {
+                <p class="sb-aide">Motif : « @d.Motif »</p>
+            }
+            <form method="post" asp-page-handler="Confirmer" asp-route-sens="@code" asp-route-compte="@vue.Numero" class="sb-pile-16">
+                <input type="hidden" name="Montant" value="@d.Montant.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                @if (d.Piece is { } p)
+                {
+                    <input type="hidden" name="Piece" value="@VueOperation.CodePiece(p.Type)">
+                    <input type="hidden" name="NumeroPiece" value="@p.Numero">
+                }
+                <input type="hidden" name="Motif" value="@d.Motif">
+                <input type="hidden" name="Cle" value="@d.Cle">
+                <label class="cb tr">
+                    <input type="checkbox" name="Confirme" value="true" class="sr-only" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                    <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                    @vue.Confirmation
+                </label>
+                @if (Model.ConfirmationManquante)
+                {
+                    <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+                }
+                <div class="fenetre-pied">
+                    <p class="fenetre-pied-note">Enregistré avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                    <div class="sb-rangee">
+                        <button type="submit" class="bo tr" asp-page-handler="Modifier" asp-route-sens="@code" asp-route-compte="@vue.Numero">Revenir</button>
+                        <sb-bouton variante="Principal" type="submit">@vue.BoutonConfirmer</sb-bouton>
+                    </div>
+                </div>
+            </form>
+        </sb-fenetre>
+    }
+
+    @if (Model.Succes is { } s)
+    {
+        <sb-fenetre id="fenetre-succes" titre="@s.Titre" sur-titre="@(s.EnAttente ? "EN ATTENTE DE VALIDATION" : null)" ton="@(s.EnAttente ? TonFenetre.Accent : TonFenetre.Neutre)" succes="@(!s.EnAttente)" serree fermer-href="@vue.Url">
+            <p class="sb-aide">@s.Texte</p>
+            <div class="sb-rangee">
+                <sb-bouton variante="Principal" href="@LiensGuichet.Caisse">Retour à la caisse</sb-bouton>
+                <sb-bouton variante="Secondaire" href="@LiensGuichet.NouvelleOperation(Model.Sens)">Nouvelle opération</sb-bouton>
+            </div>
+        </sb-fenetre>
+    }
+}

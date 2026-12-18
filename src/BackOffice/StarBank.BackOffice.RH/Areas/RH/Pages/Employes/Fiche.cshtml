@@ -1,0 +1,138 @@
+@page "/RH/Employes/{id:guid}"
+@model StarBank.BackOffice.RH.Areas.RH.Pages.Employes.FicheModel
+@{
+    ViewData["Title"] = "Fiche employé";
+    var vue = Model.Vue;
+}
+@if (vue is null)
+{
+    <div class="sb-entete-id">
+        <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
+        <div class="sb-entete">
+            <p class="sb-caption">EMPLOYÉS</p>
+            <h1 class="sb-h1">Fiche employé</h1>
+        </div>
+    </div>
+    <sb-bandeau-erreur titre="Impossible de charger la fiche" reference="@Model.ReferenceIncident" reessayer-href="@(Request.Path + Request.QueryString)">@Model.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<div class="sb-entete-id">
+    <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
+    <span class="avatar avatar--64" aria-hidden="true">@vue.Initiales</span>
+    <div class="sb-entete">
+        <p class="sb-caption">EMPLOYÉS / <span class="mono">@vue.Matricule</span></p>
+        <h1 class="sb-h1">@vue.Nom</h1>
+        <div class="sb-rangee">
+            <span class="sb-texte-2">@vue.SousTitre</span>
+            <sb-pastille statut="@vue.Statut.Statut">@vue.Statut.Libelle</sb-pastille>
+            @if (vue.Provisoire)
+            {
+                <sb-pastille statut="Attente">Mot de passe provisoire</sb-pastille>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="sb-grid2 sb-grid2--haut">
+    <div class="sb-col">
+        <section aria-labelledby="t-compte" class="sb-carte">
+            <h2 id="t-compte" class="sb-titre-carte">Compte</h2>
+            <dl class="infos">
+                @foreach (var i in vue.Informations)
+                {
+                    <div><dt>@i.Terme</dt><dd class="@(i.Mono ? "mono" : null)">@i.Valeur</dd></div>
+                }
+            </dl>
+        </section>
+
+        <section aria-labelledby="t-journal" class="sb-carte">
+            <div class="sb-pile">
+                <h2 id="t-journal" class="sb-titre-carte">Journal du compte</h2>
+                <p class="sb-caption">LECTURE SEULE · TOUTE ACTION EST TRACÉE</p>
+            </div>
+            <ol class="journal">
+                @foreach (var j in vue.Journal)
+                {
+                    <li>
+                        <span class="journal-point@(j.Sensible ? " journal-point--err" : "")" aria-hidden="true"></span>
+                        <span class="journal-corps">
+                            <span class="t-14">@j.Action</span>
+                            <span class="journal-quand">@j.Meta</span>
+                        </span>
+                    </li>
+                }
+            </ol>
+        </section>
+    </div>
+
+    <div class="sb-col">
+        <section aria-labelledby="t-acces" class="sb-carte">
+            <div class="sb-carte-tete">
+                <h2 id="t-acces" class="sb-titre-carte">Accès au back-office</h2>
+                <sb-pastille statut="@vue.Statut.Statut">@vue.Statut.Libelle</sb-pastille>
+            </div>
+            @if (vue.Interdit is not null)
+            {
+                <p class="sb-aide">@vue.Interdit</p>
+            }
+            else if (vue.PeutDesactiver)
+            {
+                <p class="sb-aide">La désactivation coupe l'accès immédiatement, sessions en cours comprises. Le compte et son journal sont conservés.</p>
+                <sb-bouton variante="DangerContour" href="@vue.Adresse(DecisionEmploye.Desactiver)" compact class="self-start">Désactiver le compte</sb-bouton>
+            }
+            else
+            {
+                <p class="alerte-info">Compte désactivé : l'employé ne peut plus se connecter. La réactivation lui rend l'accès avec son rôle actuel.</p>
+                <sb-bouton variante="Principal" href="@vue.Adresse(DecisionEmploye.Reactiver)" compact class="self-start">Réactiver le compte</sb-bouton>
+            }
+        </section>
+        @if (vue.Provisoire)
+        {
+            <section aria-labelledby="t-mdp" class="sb-carte">
+                <h2 id="t-mdp" class="sb-titre-carte">Première connexion</h2>
+                <p class="sb-aide">L'employé n'a pas encore choisi son mot de passe. À sa première connexion, le back-office lui demandera d'en choisir un.</p>
+            </section>
+        }
+    </div>
+</div>
+
+@if (Model.Fenetre is { } decision)
+{
+    var desactiver = decision == DecisionEmploye.Desactiver;
+    <sb-fenetre id="fenetre-employe" titre="@(desactiver ? "Désactiver le compte" : "Réactiver le compte")" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(desactiver ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@vue.Matricule</span></p>
+            <p class="compte-nom">@vue.Nom</p>
+            <p class="sb-meta">@(desactiver
+                ? "L'employé ne pourra plus se connecter ; ses sessions et jetons en cours sont coupés immédiatement."
+                : "L'employé pourra de nouveau se connecter avec son rôle actuel.")</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-route-id="@vue.Id" class="sb-pile-16" novalidate>
+            <input type="hidden" name="decision" value="@VueFicheEmploye.Code(decision)">
+            <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueFicheEmploye.MotifMax"
+                      aide="Entre 20 et 500 caractères : le motif est lu par l'audit."
+                      placeholder="@(desactiver ? "Ex. fin de contrat au 31/12, demande de la direction d'agence" : "Ex. retour de congé, accès validé par la direction d'agence")" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                @(desactiver ? $"Je confirme la désactivation du compte de {vue.Nom}" : $"Je confirme la réactivation du compte de {vue.Nom}")
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
+                    <sb-bouton variante="@(desactiver ? VarianteBouton.Danger : VarianteBouton.Principal)" type="submit">@(desactiver ? "Désactiver le compte" : "Réactiver le compte")</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

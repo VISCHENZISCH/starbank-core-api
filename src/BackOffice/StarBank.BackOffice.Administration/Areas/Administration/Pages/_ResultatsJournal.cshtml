@@ -1,0 +1,78 @@
+@model StarBank.BackOffice.Administration.Supervision.VueJournalAudit
+@if (ViewData[StarBank.BackOffice.Administration.Areas.Administration.Pages.JournalModel.HorsZone] is true)
+{
+    <partial name="_KpisJournal" model="Model" />
+}
+@if (Model.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger le journal d'audit" reference="@Model.ReferenceIncident" reessayer-href="@Model.Url">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else
+{
+    @if (Model.Lignes.Count == 0)
+    {
+        <div class="vide vide--centre vide--h280">
+            <div>
+                <p class="vide-titre">@Model.TitreVide</p>
+                <p class="vide-texte">@Model.TexteVide</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--attente">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-15">Date</th>
+                        <th scope="col" class="col-12">Employé</th>
+                        <th scope="col" class="col-28">Action</th>
+                        <th scope="col" class="col-20">Ressource</th>
+                        <th scope="col" class="col-13">Adresse IP</th>
+                        <th scope="col" class="col-12">Résultat</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Lignes)
+                    {
+                        <tr>
+                            <td class="nowrap"><span class="t-14">@l.Horodatage</span></td>
+                            <td><span class="ell fw-500">@l.Qui</span></td>
+                            <td title="@l.Action"><span class="ell">@l.Libelle</span><span class="ell t-14 c-ink-3 mono">@l.Action</span></td>
+                            <td title="@l.Ressource"><span class="ell t-14 c-ink-2 mono">@l.Ressource</span></td>
+                            <td><span class="mono-14">@l.Adresse</span></td>
+                            <td><sb-pastille statut="@l.Pastille">@l.Resultat</sb-pastille></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <div class="pied-liste">
+        <p class="t-14 c-ink-2" role="status">@Model.Decompte</p>
+        @if (Model.Pagination is { NombrePages: > 1 } pagination)
+        {
+            <nav aria-label="Pagination" class="pagination">
+                @foreach (var n in pagination.Numeros())
+                {
+                    if (n is { } numero)
+                    {
+                        var url = pagination.Url(numero);
+                        if (numero == pagination.Page)
+                        {
+                            <a href="@url" hx-get="@url" aria-current="page" aria-label="Page @numero">@numero</a>
+                        }
+                        else
+                        {
+                            <a href="@url" hx-get="@url" class="tr" aria-label="Page @numero">@numero</a>
+                        }
+                    }
+                    else
+                    {
+                        <span aria-hidden="true">…</span>
+                    }
+                }
+            </nav>
+        }
+    </div>
+}

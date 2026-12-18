@@ -1,0 +1,64 @@
+@model VueAccesEnLigne
+<div class="t-defil">
+    <table class="t">
+        <thead>
+            <tr>
+                <th scope="col" class="col-27">Client</th>
+                <th scope="col" class="col-13">N° client</th>
+                <th scope="col" class="col-12">Accès</th>
+                <th scope="col" class="col-17">Dernière connexion</th>
+                <th scope="col" class="col-12">Double auth.</th>
+                <th scope="col" class="col-19 droite"><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var l in Model.Lignes)
+            {
+                <tr>
+                    <td title="@l.Nom"><a href="@l.UrlFiche" class="t-client lien-ligne"><span class="avatar">@l.Initiales</span><span><span class="ell fw-500">@l.Nom</span><span class="ell t-14 c-ink-3">@l.Type</span></span></a></td>
+                    <td><span class="mono-14 c-ink-2">@l.Numero</span></td>
+                    <td><sb-pastille statut="@l.Etat.Statut">@l.Etat.Libelle</sb-pastille></td>
+                    <td class="c-ink-3 nowrap">@l.DerniereConnexion</td>
+                    <td class="c-ink-2">@l.DoubleAuthentification</td>
+                    <td class="droite">
+                        <sb-bouton variante="@(l.Geler ? VarianteBouton.DangerContour : VarianteBouton.Secondaire)" compact href="@l.UrlAction" aria-label="@($"{l.Action} l'accès de {l.Nom}")">@l.Action</sb-bouton>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    @if (Model.Lignes.Count == 0)
+    {
+        <div class="vide mt-16">
+            <p class="vide-titre">@Model.TitreVide</p>
+            <p class="vide-texte">@(Model.Texte is null ? "Les accès apparaîtront ici dès leur activation." : "Vérifiez le nom ou le numéro du client.")</p>
+        </div>
+    }
+</div>
+<div class="pied-liste">
+    <p class="t-14 c-ink-2" role="status">@Model.Decompte</p>
+    @if (Model.Pagination is { NombrePages: > 1 } pagination)
+    {
+        <nav aria-label="Pagination" class="pagination">
+            @foreach (var n in pagination.Numeros())
+            {
+                if (n is { } numero)
+                {
+                    var url = pagination.Url(numero);
+                    if (numero == pagination.Page)
+                    {
+                        <a href="@url" hx-get="@url" aria-current="page" aria-label="Page @numero">@numero</a>
+                    }
+                    else
+                    {
+                        <a href="@url" hx-get="@url" class="tr" aria-label="Page @numero">@numero</a>
+                    }
+                }
+                else
+                {
+                    <span aria-hidden="true">…</span>
+                }
+            }
+        </nav>
+    }
+</div>
