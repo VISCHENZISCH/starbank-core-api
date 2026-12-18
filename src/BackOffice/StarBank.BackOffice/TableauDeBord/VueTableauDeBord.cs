@@ -222,8 +222,7 @@ public static class FormatTableau
         {
             TypeTache.DemandesAccesEnLigne => "/AVenir?ecran=Accès en ligne",
             TypeTache.DepotAConfirmer => "/AVenir?ecran=Comptes",
-            // Fiche client : écran 4.
-            _ => "/AVenir?ecran=Fiche client"
+            _ => t.ClientId is { } id ? StarBank.BackOffice.Conseil.LiensConseil.FicheClient(id) : StarBank.BackOffice.Conseil.LiensConseil.MesClients
         });
 
     public static ActiviteVue Activite(ActiviteRecente a)

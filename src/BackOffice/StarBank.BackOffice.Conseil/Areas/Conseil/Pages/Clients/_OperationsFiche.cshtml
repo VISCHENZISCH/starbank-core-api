@@ -1,0 +1,23 @@
+@model VueFicheClient
+@if (Model.Operations.Count == 0)
+{
+    <div class="vide">
+        <p class="vide-texte">@Model.AucuneOperation</p>
+    </div>
+}
+else
+{
+    <ul class="liste-8 liste-nue" aria-label="Opérations récentes">
+        @foreach (var o in Model.Operations)
+        {
+            <li class="op">
+                <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                <span class="op-corps">
+                    <span class="ell op-libelle">@o.Libelle</span>
+                    <span class="ell op-meta">@o.Quand · <span class="mono">@o.Compte</span></span>
+                </span>
+                <span class="op-montant@(o.Credit ? " op-montant--credit" : "")">@o.Montant</span>
+            </li>
+        }
+    </ul>
+}

@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
+using System.Text;
 using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
@@ -12,6 +14,8 @@ namespace StarBank.BackOffice.Conseil.ApiCore;
 /// (dates recalées sur aujourd'hui), puis 240 clients générés de façon déterministe, avec des totaux
 /// cohérents avec les chiffres clés (encours 412,8 M FCFA, 191 accès actifs).
 /// ApiCore:Demo:EtatClients = « erreur » simule une panne de l'API.
+/// Fiches : celle d'Akpédjé Houénou reprend Fiche-client.dc.html, les autres sont générées à partir du numéro.
+/// Les gels d'accès et le journal des fiches sont gardés en mémoire tant que l'application tourne.
 /// </summary>
 public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horloge) : IClientsApi
 {
@@ -24,10 +28,24 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
 
     public static Guid IdDe(int numero) => Guid.Parse($"3b0d6c1e-0000-4000-8000-{numero:D12}");
 
-    public Task<PortefeuilleClients> ListerPortefeuilleAsync(Guid conseillerId, RechercheClients recherche, CancellationToken ct)
+    /// <summary>Accès gelés ou réactivés et événements ajoutés au journal, par client.</summary>
+    private readonly ConcurrentDictionary<Guid, EtatFiche> _etats = new();
+
+    private sealed class EtatFiche
+    {
+        public AccesEnLigne? Acces { get; set; }
+        public List<EvenementFiche> Journal { get; } = [];
+    }
+
+    private void SimulerPanne()
     {
         if (string.Equals(demo.Value.EtatClients?.Trim(), "erreur", StringComparison.OrdinalIgnoreCase))
             throw new ApiCoreException(HttpStatusCode.ServiceUnavailable, "API Core indisponible (simulation).");
+    }
+
+    public Task<PortefeuilleClients> ListerPortefeuilleAsync(Guid conseillerId, RechercheClients recherche, CancellationToken ct)
+    {
+        SimulerPanne();
 
         var texte = recherche.Texte?.Trim();
         var resultat = Portefeuille(horloge.GetUtcNow())
@@ -138,12 +156,180 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         return [.. Maquette, .. generes];
     }
 
-    private static IEnumerable<ClientResume> Portefeuille(DateTimeOffset maintenant)
+    private IEnumerable<ClientResume> Portefeuille(DateTimeOffset maintenant) =>
+        Modeles.Value.Select(m => Resumer(m, maintenant)).OrderByDescending(c => c.DerniereOperation);
+
+    private ClientResume Resumer(Modele m, DateTimeOffset maintenant)
     {
         var aujourdhui = Format.EnAgence(maintenant);
-        return Modeles.Value
-            .Select(m => new ClientResume(IdDe(m.Numero), m.Prenom, m.Nom, m.Type, $"CLI-{m.Numero:D6}", m.Comptes, m.Encours, m.Acces,
-                new DateTimeOffset(aujourdhui.Year, aujourdhui.Month, aujourdhui.Day, m.Heure, m.Minute, 0, aujourdhui.Offset).AddDays(-m.Jours)))
-            .OrderByDescending(c => c.DerniereOperation);
+        var id = IdDe(m.Numero);
+        var acces = _etats.TryGetValue(id, out var e) && e.Acces is { } a ? a : m.Acces;
+        return new ClientResume(id, m.Prenom, m.Nom, m.Type, $"CLI-{m.Numero:D6}", m.Comptes, m.Encours, acces,
+            new DateTimeOffset(aujourdhui.Year, aujourdhui.Month, aujourdhui.Day, m.Heure, m.Minute, 0, aujourdhui.Offset).AddDays(-m.Jours));
+    }
+
+    // ---------- Fiche client ----------
+
+    public Task<FicheClient?> LireFicheAsync(Acteur conseiller, Guid clientId, CancellationToken ct)
+    {
+        SimulerPanne();
+        var modele = Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == clientId);
+        if (modele is null) return Task.FromResult<FicheClient?>(null);
+
+        var maintenant = horloge.GetUtcNow();
+        var etat = _etats.GetOrAdd(clientId, _ => new EtatFiche());
+        lock (etat)
+        {
+            // Une consultation par conseiller et par quart d'heure : les filtres de la fiche ne remplissent pas le journal.
+            var derniere = etat.Journal.LastOrDefault(j => j.Auteur == conseiller.Login && j.Action == ActionConsultation);
+            if (derniere is null || maintenant - derniere.Quand > TimeSpan.FromMinutes(15))
+                etat.Journal.Add(new EvenementFiche(maintenant, conseiller.Login, ActionConsultation, false));
+        }
+        return Task.FromResult<FicheClient?>(Fiche(modele, conseiller, etat, maintenant));
+    }
+
+    public Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct)
+    {
+        SimulerPanne();
+        var modele = Modeles.Value.FirstOrDefault(m => IdDe(m.Numero) == clientId);
+        if (modele is null) return Task.FromResult(ResultatAcces.Introuvable);
+
+        var etat = _etats.GetOrAdd(clientId, _ => new EtatFiche());
+        lock (etat)
+        {
+            var actuel = etat.Acces ?? modele.Acces;
+            var (attendu, nouveau, action) = decision == DecisionAcces.Geler
+                ? (AccesEnLigne.Actif, AccesEnLigne.Gele, "Gel de l'accès en ligne")
+                : (AccesEnLigne.Gele, AccesEnLigne.Actif, "Réactivation de l'accès en ligne");
+            if (actuel != attendu) return Task.FromResult(ResultatAcces.SansEffet);
+            etat.Acces = nouveau;
+            etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login, action, decision == DecisionAcces.Geler));
+        }
+        return Task.FromResult(ResultatAcces.Fait);
+    }
+
+    public const string ActionConsultation = "A consulté la fiche";
+
+    private static readonly string[] Quartiers =
+        ["Cotonou, Fidjrossè", "Cotonou, Cadjèhoun", "Cotonou, Akpakpa", "Cotonou, Gbégamey", "Abomey-Calavi, Godomey",
+         "Porto-Novo, Ouando", "Cotonou, Haie Vive", "Abomey-Calavi, Zogbadjè", "Ouidah, Pahou", "Cotonou, Agla"];
+
+    private static readonly (string Libelle, SensMouvement Sens, decimal Min, decimal Max)[] TypesOperations =
+    [
+        ("Virement reçu", SensMouvement.Credit, 25_000, 400_000),
+        ("Dépôt en espèces", SensMouvement.Credit, 10_000, 250_000),
+        ("Salaire", SensMouvement.Credit, 150_000, 650_000),
+        ("Retrait guichet", SensMouvement.Debit, 5_000, 150_000),
+        ("Facture électricité", SensMouvement.Debit, 4_000, 35_000),
+        ("Paiement mobile", SensMouvement.Debit, 1_000, 60_000),
+        ("Virement émis", SensMouvement.Debit, 20_000, 300_000),
+        ("Frais de tenue de compte", SensMouvement.Debit, 1_500, 1_500),
+    ];
+
+    private FicheClient Fiche(Modele m, Acteur conseiller, EtatFiche etat, DateTimeOffset maintenant)
+    {
+        var client = Resumer(m, maintenant);
+        var jour = DateOnly.FromDateTime(Format.EnAgence(maintenant).DateTime);
+        var aujourdhui = Format.EnAgence(maintenant);
+        DateTimeOffset A(int joursAvant, int h, int min) =>
+            new DateTimeOffset(aujourdhui.Year, aujourdhui.Month, aujourdhui.Day, h, min, 0, aujourdhui.Offset).AddDays(-joursAvant);
+        var referent = FakeAuthApi.Employes.FirstOrDefault(e => e.Id == conseiller.Id)?.Nom ?? "A. Hounkpè";
+
+        DateOnly depuis;
+        DateOnly? verifiee;
+        List<CompteClient> comptes;
+        List<OperationClient> operations;
+        AccesEnLigneClient acces;
+        CoordonneesClient coordonnees;
+        List<EvenementFiche> journal;
+
+        if (m.Numero == 231)
+        {
+            // Fiche-client.dc.html
+            depuis = new DateOnly(2021, 3, 3);
+            verifiee = new DateOnly(2021, 3, 14);
+            comptes =
+            [
+                new("CPT-0091", TypeCompte.Courant, 1_254_300m, StatutCompte.Actif, new DateOnly(2021, 3, 3)),
+                new("CPT-0112", TypeCompte.Epargne, 3_480_000m, StatutCompte.Actif, new DateOnly(2023, 8, 19)),
+            ];
+            operations =
+            [
+                new("Virement reçu", A(0, 13, 2), "CPT-0091", 150_000m, SensMouvement.Credit),
+                new("Retrait guichet", A(6, 10, 15), "CPT-0091", 20_000m, SensMouvement.Debit),
+                new("Facture électricité", A(9, 8, 30), "CPT-0091", 12_500m, SensMouvement.Debit),
+                new("Salaire", A(15, 7, 0), "CPT-0091", 410_000m, SensMouvement.Credit),
+                new("Paiement mobile", A(18, 19, 42), "CPT-0091", 8_000m, SensMouvement.Debit),
+                new("Versement épargne", A(20, 9, 5), "CPT-0112", 100_000m, SensMouvement.Credit),
+            ];
+            acces = new AccesEnLigneClient(client.Acces, client.Acces == AccesEnLigne.SansAcces ? null : new DateOnly(2021, 3, 21), A(1, 21, 14), true);
+            coordonnees = new CoordonneesClient("+229 01 97 45 45 12", "a.houenou@mail.bj", "Cotonou, Fidjrossè");
+            journal =
+            [
+                new(A(6, 10, 15), "guichet.01", "Retrait de 20 000 F sur CPT-0091", false),
+                new(new DateTimeOffset(2023, 8, 19, 10, 30, 0, Format.HeureAgence), "conseiller.02", "Ouverture du compte épargne CPT-0112", false),
+            ];
+        }
+        else
+        {
+            var alea = new Random(m.Numero * 7919);
+            depuis = jour.AddDays(-(m.Jours + 120 + alea.Next(0, 2400)));
+            verifiee = alea.NextDouble() < 0.9 ? depuis.AddDays(alea.Next(2, 20)) : null;
+
+            comptes = [];
+            var reste = m.Encours;
+            for (var i = 0; i < m.Comptes; i++)
+            {
+                var type = i == 0 ? (m.Type == TypeClient.Professionnel ? TypeCompte.Professionnel : TypeCompte.Courant) : TypeCompte.Epargne;
+                var solde = i == m.Comptes - 1 ? reste : Math.Round(reste * (decimal)(0.3 + alea.NextDouble() * 0.4) / 50m) * 50m;
+                reste -= solde;
+                var ouvert = i == 0 ? depuis : depuis.AddDays(alea.Next(30, Math.Max(31, jour.DayNumber - depuis.DayNumber)));
+                comptes.Add(new($"CPT-{m.Numero * 4 + i:D4}", type, solde, StatutCompte.Actif, ouvert));
+            }
+
+            operations = [];
+            for (var i = 0; i < 7; i++)
+            {
+                var t = TypesOperations[alea.Next(TypesOperations.Length)];
+                var montant = t.Min == t.Max ? t.Min : Math.Round((t.Min + (t.Max - t.Min) * (decimal)alea.NextDouble()) / 500m) * 500m;
+                var compte = comptes[alea.NextDouble() < 0.8 ? 0 : alea.Next(comptes.Count)].Numero;
+                var date = i == 0 ? client.DerniereOperation!.Value : A(m.Jours + i * 3 + alea.Next(0, 3), alea.Next(7, 20), alea.Next(0, 60));
+                operations.Add(new(t.Libelle, date, compte, montant, t.Sens));
+            }
+            operations = operations.OrderByDescending(o => o.Date).ToList();
+
+            acces = new AccesEnLigneClient(client.Acces,
+                client.Acces == AccesEnLigne.SansAcces && etat.Acces is null ? null : depuis.AddDays(alea.Next(5, 60)),
+                client.Acces == AccesEnLigne.SansAcces ? null : A(alea.Next(0, 12), alea.Next(7, 23), alea.Next(0, 60)),
+                alea.NextDouble() < 0.7);
+
+            var identifiant = Ascii(string.IsNullOrEmpty(m.Prenom)
+                ? "contact@" + new string(m.Nom.Where(char.IsLetter).Take(14).ToArray())
+                : $"{m.Prenom[0]}.{m.Nom}@mail");
+            var courriel = identifiant + ".bj";
+            coordonnees = new CoordonneesClient(
+                $"+229 01 {alea.Next(90, 99)} {alea.Next(10, 99)} {alea.Next(10, 99)} {alea.Next(10, 99)}",
+                courriel.ToLowerInvariant(),
+                Quartiers[alea.Next(Quartiers.Length)]);
+
+            journal = [new(new DateTimeOffset(depuis.ToDateTime(new TimeOnly(10, 0)), Format.HeureAgence), "conseiller.02", $"Ouverture du compte {comptes[0].Numero}", false)];
+            if (operations.FirstOrDefault(o => o.Libelle == "Retrait guichet") is { } retrait)
+                journal.Insert(0, new(retrait.Date, "guichet.01", $"Retrait de {Format.Francs(retrait.Montant)} sur {retrait.Compte}", false));
+        }
+
+        lock (etat) journal.AddRange(etat.Journal);
+        return new FicheClient(client, depuis, verifiee, comptes, operations, acces, coordonnees, referent,
+            journal.OrderByDescending(j => j.Quand).ToList());
+    }
+
+    /// <summary>« Akpédjé » → « akpedje » (adresses e-mail de démonstration).</summary>
+    private static string Ascii(string texte)
+    {
+        var decompose = texte.Normalize(NormalizationForm.FormD);
+        var sortie = new StringBuilder(decompose.Length);
+        foreach (var c in decompose)
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark && c != ' ' && c != '\'' && c != '&')
+                sortie.Append(c);
+        return sortie.ToString();
     }
 }

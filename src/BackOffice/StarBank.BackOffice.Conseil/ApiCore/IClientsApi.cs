@@ -14,7 +14,60 @@ public interface IClientsApi
 
     /// <summary>Demandes d'accès en ligne en attente (pastille du menu « Accès en ligne »).</summary>
     Task<int> DemandesAccesEnAttenteAsync(Guid conseillerId, CancellationToken ct);
+
+    /// <summary>
+    /// Fiche d'un client du portefeuille. La consultation est inscrite au journal de la fiche.
+    /// ENDPOINT MANQUANT : GET /api/conseillers/{id}/clients/{clientId}.
+    /// </summary>
+    /// <returns>null si le client n'existe pas ou n'est pas dans le portefeuille du conseiller.</returns>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<FicheClient?> LireFicheAsync(Acteur conseiller, Guid clientId, CancellationToken ct);
+
+    /// <summary>
+    /// Gèle ou réactive l'accès en ligne ; le motif et l'auteur sont inscrits au journal d'audit.
+    /// ENDPOINT MANQUANT : POST /api/clients/{clientId}/acces-en-ligne/gel (et /reactivation).
+    /// </summary>
+    /// <returns>Résultat ; <see cref="ResultatAcces.Introuvable"/> hors du portefeuille.</returns>
+    Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct);
 }
+
+/// <summary>Employé qui agit : identifiant pour les droits, identifiant de connexion pour le journal.</summary>
+public sealed record Acteur(Guid Id, string Login);
+
+public enum DecisionAcces { Geler, Reactiver }
+
+public enum ResultatAcces { Fait, Introuvable, SansEffet }
+
+public enum TypeCompte { Courant, Epargne, Professionnel }
+
+public enum StatutCompte { Actif, Bloque, Cloture }
+
+public enum SensMouvement { Credit, Debit }
+
+public sealed record CompteClient(string Numero, TypeCompte Type, decimal Solde, StatutCompte Statut, DateOnly OuvertLe);
+
+public sealed record OperationClient(string Libelle, DateTimeOffset Date, string Compte, decimal Montant, SensMouvement Sens);
+
+/// <param name="ActiveLe">Date d'activation ; null sans accès.</param>
+public sealed record AccesEnLigneClient(AccesEnLigne Etat, DateOnly? ActiveLe, DateTimeOffset? DerniereConnexion, bool DoubleAuthentification);
+
+/// <summary>Coordonnées en clair : la vue les masque (Journal.Masquage).</summary>
+public sealed record CoordonneesClient(string Telephone, string Email, string Adresse);
+
+public sealed record EvenementFiche(DateTimeOffset Quand, string Auteur, string Action, bool Sensible);
+
+/// <param name="Operations">Les plus récentes d'abord.</param>
+/// <param name="Journal">Les plus récents d'abord.</param>
+public sealed record FicheClient(
+    ClientResume Client,
+    DateOnly ClientDepuis,
+    DateOnly? IdentiteVerifieeLe,
+    IReadOnlyList<CompteClient> Comptes,
+    IReadOnlyList<OperationClient> Operations,
+    AccesEnLigneClient Acces,
+    CoordonneesClient Coordonnees,
+    string ConseillerReferent,
+    IReadOnlyList<EvenementFiche> Journal);
 
 public enum FiltreClients { Tous, Particuliers, Professionnels, AccesActif, AccesGele, SansAcces }
 

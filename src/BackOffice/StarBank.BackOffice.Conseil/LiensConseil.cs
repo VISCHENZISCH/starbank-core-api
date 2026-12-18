@@ -6,6 +6,6 @@ public static class LiensConseil
     public const string MesClients = "/Conseil/Clients";
     public const string OuvrirCompte = "/Conseil/Clients/OuvrirCompte";
 
-    /// <summary>Fiche client (écran 4) : page « À venir » tant qu'elle n'est pas livrée.</summary>
-    public static string FicheClient(Guid id) => "/AVenir?ecran=Fiche client";
+    /// <summary>Fiche client (écran 4).</summary>
+    public static string FicheClient(Guid id) => $"{MesClients}/{id}";
 }

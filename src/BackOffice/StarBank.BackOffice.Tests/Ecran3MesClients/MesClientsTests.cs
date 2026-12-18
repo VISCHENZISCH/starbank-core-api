@@ -192,6 +192,12 @@ public sealed class ClientsEspion : IClientsApi
     }
 
     public Task<int> DemandesAccesEnAttenteAsync(Guid conseillerId, CancellationToken ct) => Task.FromResult(3);
+
+    public Task<FicheClient?> LireFicheAsync(Acteur conseiller, Guid clientId, CancellationToken ct) =>
+        _donnees.LireFicheAsync(conseiller, clientId, ct);
+
+    public Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct) =>
+        _donnees.ChangerAccesEnLigneAsync(conseiller, clientId, decision, motif, ct);
 }
 
 public class MesClientsIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
@@ -231,7 +237,7 @@ public class MesClientsIntegrationTests(UsineBackOffice usine) : IClassFixture<U
         Assert.Contains("placeholder=\"Nom ou n° client…\"", html);
         Assert.Contains("Akpédjé Houénou", html);
         Assert.Contains("CLI-000231", html);
-        Assert.Contains("aria-label=\"Ouvrir la fiche de Akpédjé Houénou\"", html);
+        Assert.Contains("href=\"/Conseil/Clients/3b0d6c1e-0000-4000-8000-000000000231\" class=\"ra tr\" aria-label=\"Ouvrir la fiche de Akpédjé Houénou\"", html);
         Assert.Contains("Affichage 1 – 8 sur 248 clients", html);
         Assert.Contains("aria-label=\"Page 31\"", html);
         Assert.Contains("href=\"/Conseil/Clients?p=2\"", html);

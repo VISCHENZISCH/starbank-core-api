@@ -401,11 +401,12 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .op-montant { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .op-montant--credit { color: var(--sb-ok-text); }
 .liste-8 { display: flex; flex-direction: column; gap: 4px; }
+.liste-nue { list-style: none; margin: 0; padding: 0; }
 
 .compte { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-top: 1px solid var(--sb-line); }
 .compte-corps { flex: 1 1 auto; min-width: 0; }
 .compte-nom { font-size: 14px; font-weight: 600; }
-.compte-num { font-family: var(--sb-mono); font-weight: 500; font-size: 13px; color: var(--sb-ink-3); margin-left: 8px; }
+.compte-num { font-family: var(--sb-mono); font-weight: 500; font-size: 13px; color: var(--sb-ink-3); margin-left: 8px; white-space: nowrap; }
 .compte-meta { margin-top: 6px; font-size: 13px; color: var(--sb-ink-3); }
 .compte-solde { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
