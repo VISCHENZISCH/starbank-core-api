@@ -4,7 +4,7 @@ using StarBank.BackOffice.Guichet;
 using StarBank.BackOffice.Guichet.ApiCore;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran20Guichet;
+namespace StarBank.BackOffice.Tests.Guichet;
 
 public class GuichetTests
 {

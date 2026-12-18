@@ -8,7 +8,7 @@ using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran22Administration;
+namespace StarBank.BackOffice.Tests.Administration;
 
 public class AdministrationTests
 {
@@ -102,12 +102,6 @@ public class AdministrationTests
         var r = await u.Client(RolesApi.Comptable).GetAsync("/Administration/Journal?handler=Csv");
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
     }
-
-    [Theory]
-    [InlineData("=1+1", "'=1+1")]
-    [InlineData("a;b", "\"a;b\"")]
-    [InlineData("simple", "simple")]
-    public void Cellule_csv_protegee(string entree, string attendu) => Assert.Equal(attendu, VueJournalAudit.Cellule(entree));
 
     [Fact]
     public async Task Api_factice_filtre_sensibles_et_pagine()

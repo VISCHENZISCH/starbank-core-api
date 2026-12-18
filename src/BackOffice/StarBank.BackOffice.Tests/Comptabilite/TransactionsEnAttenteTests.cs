@@ -8,7 +8,7 @@ using StarBank.BackOffice.Comptabilite.ApiCore;
 using StarBank.BackOffice.Comptabilite.Transactions;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran6TransactionsEnAttente;
+namespace StarBank.BackOffice.Tests.Comptabilite;
 
 /// <summary>Mise en forme et lecture des paramètres, sans hôte.</summary>
 public class TransactionsEnAttenteVueTests

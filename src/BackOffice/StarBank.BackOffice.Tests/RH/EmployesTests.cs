@@ -5,9 +5,9 @@ using StarBank.BackOffice.Tests.Infrastructure;
 using StarBank.BackOffice.RH.ApiCore;
 using StarBank.BackOffice.RH.Employes;
 
-namespace StarBank.BackOffice.Tests.Ecran13RH;
+namespace StarBank.BackOffice.Tests.RH;
 
-public class RHVueTests
+public class EmployesVueTests
 {
     [Fact]
     public void Matricule_doit_correspondre_au_role()
@@ -35,7 +35,7 @@ public class RHVueTests
     }
 }
 
-public class RHIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
+public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
 {
     private static string Fiche(int n) => $"/RH/Employes/{FakeEmployesApi.IdDe(n)}";
     private const string Motif = "Fin de contrat au 31 décembre, demande de la direction.";

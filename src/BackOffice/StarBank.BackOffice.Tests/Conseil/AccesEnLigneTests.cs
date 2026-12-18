@@ -2,7 +2,7 @@ using System.Net;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran11AccesEnLigne;
+namespace StarBank.BackOffice.Tests.Conseil;
 
 public class AccesEnLigneTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
 {

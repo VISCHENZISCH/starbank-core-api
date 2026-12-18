@@ -3,7 +3,7 @@ using StarBank.BackOffice.Comptabilite.ApiCore;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran21Rapprochements;
+namespace StarBank.BackOffice.Tests.Comptabilite;
 
 public class RapprochementsTests
 {

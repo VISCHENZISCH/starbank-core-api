@@ -2,9 +2,9 @@ using System.Net;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran12FicheModification;
+namespace StarBank.BackOffice.Tests.Conseil;
 
-public class ModificationTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
+public class ModificationClientTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
 {
     private static readonly Guid Houenou = Guid.Parse("3b0d6c1e-0000-4000-8000-000000000231");
     private static string Url => $"/Conseil/Clients/{Houenou}/Modifier";

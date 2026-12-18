@@ -48,10 +48,11 @@ Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de
 ## Architecture
 
 ```
-StarBank.Domain          Entités, enums, règles métier (aucune dépendance)
-StarBank.Application     Services, DTO XML, abstractions
-StarBank.Infrastructure  EF Core + PostgreSQL, migrations, hachage des mots de passe
-StarBank.Api             Contrôleurs, JWT, autorisations, middleware d'audit
+src/ApiCore/
+  StarBank.Domain          Entités, enums, règles métier (aucune dépendance)
+  StarBank.Application     Services, DTO XML, abstractions
+  StarBank.Infrastructure  EF Core + PostgreSQL, migrations, hachage des mots de passe
+  StarBank.Api             Contrôleurs, JWT, autorisations, middleware d'audit
 ```
 
 ##  Démarrage
@@ -60,21 +61,21 @@ StarBank.Api             Contrôleurs, JWT, autorisations, middleware d'audit
 
 ```bash
 # 1. Secrets (jamais dans le dépôt)
-cd StarBank.Api
+cd src/ApiCore/StarBank.Api
 dotnet user-secrets set "ConnectionStrings:StarBank" "Host=localhost;Database=starbank;Username=starbank_api;Password=..."
 dotnet user-secrets set "Jwt:Cle" "<base64, 32 octets minimum>"
 dotnet user-secrets set "Amorcage:Administrateur:Login" "admin"
 dotnet user-secrets set "Amorcage:Administrateur:MotDePasse" "..."
 
-# 2. Base de données
-cd ..
-dotnet ef database update -p StarBank.Infrastructure -s StarBank.Api
+# 2. Base de données (depuis la racine du dépôt)
+cd ../../..
+dotnet ef database update -p src/ApiCore/StarBank.Infrastructure -s src/ApiCore/StarBank.Api
 
 # 3. Lancement → http://localhost:5025
-dotnet run --project StarBank.Api
+dotnet run --project src/ApiCore/StarBank.Api
 ```
 
-Le fichier [`StarBank.Api.http`](StarBank.Api/StarBank.Api.http) contient un exemple prêt à l'emploi pour chaque route.
+Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) contient un exemple prêt à l'emploi pour chaque route.
 
 ##  Rôles
 

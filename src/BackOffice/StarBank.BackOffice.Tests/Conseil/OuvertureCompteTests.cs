@@ -8,7 +8,7 @@ using StarBank.BackOffice.Conseil.ApiCore;
 using StarBank.BackOffice.Conseil.Clients;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran5OuvertureCompte;
+namespace StarBank.BackOffice.Tests.Conseil;
 
 /// <summary>Lecture de la saisie, validation et mise en forme de l'ouverture.</summary>
 public class OuvertureCompteValidationTests

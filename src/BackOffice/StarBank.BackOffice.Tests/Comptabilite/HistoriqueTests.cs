@@ -8,7 +8,7 @@ using StarBank.BackOffice.Comptabilite.ApiCore;
 using StarBank.BackOffice.Comptabilite.Transactions;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran7Historique;
+namespace StarBank.BackOffice.Tests.Comptabilite;
 
 /// <summary>Paramètres de l'adresse, données factices et mise en forme, sans hôte.</summary>
 public class HistoriqueVueTests

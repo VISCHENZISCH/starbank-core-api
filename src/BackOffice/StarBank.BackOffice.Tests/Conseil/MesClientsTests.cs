@@ -11,7 +11,7 @@ using StarBank.BackOffice.Conseil.ApiCore;
 using StarBank.BackOffice.Conseil.Clients;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran3MesClients;
+namespace StarBank.BackOffice.Tests.Conseil;
 
 /// <summary>Lecture des paramètres de l'adresse et mise en forme de la liste.</summary>
 public class MesClientsValidationTests

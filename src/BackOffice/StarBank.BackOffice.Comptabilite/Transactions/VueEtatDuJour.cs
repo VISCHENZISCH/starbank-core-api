@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
@@ -155,33 +154,13 @@ public sealed class VueEtatDuJour
     private static readonly string[] EnTetesCsv =
         ["Référence", "Compte", "Client", "Opération", "Montant (FCFA)", "Saisie par", "Saisie le", "Décision", "Décidé par", "Décidé le", "Motif"];
 
-    /// <summary>
-    /// Une ligne par décision, séparateur « ; » (Excel en français), précédé d'un BOM UTF-8 pour les accents.
-    /// Montants sans séparateur de milliers. Une cellule qui commence par = + - @ (ou tabulation, retour) est préfixée
-    /// d'une apostrophe : elle ne peut pas devenir une formule (injection CSV).
-    /// </summary>
-    public static byte[] Csv(EtatDuJour e)
+    /// <summary>Une ligne par décision, au format de <see cref="ExportCsv"/> ; montants sans séparateur de milliers.</summary>
+    public static byte[] Csv(EtatDuJour e) => ExportCsv.Fichier(EnTetesCsv, e.Decisions.Select(d => new[]
     {
-        var sb = new StringBuilder();
-        sb.AppendJoin(';', EnTetesCsv.Select(Cellule)).Append("\r\n");
-        foreach (var d in e.Decisions)
-        {
-            string[] cellules =
-            [
-                d.Reference, d.Compte, d.Client, d.Operation, d.Montant.ToString("0", CultureInfo.InvariantCulture),
-                d.SaisiePar, DateCsv(d.SaisieLe), d.Decision == DecisionTransaction.Rejeter ? "Rejetée" : "Validée",
-                d.DecidePar, DateCsv(d.DecideLe), d.Motif,
-            ];
-            sb.AppendJoin(';', cellules.Select(Cellule)).Append("\r\n");
-        }
-        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
-    }
+        d.Reference, d.Compte, d.Client, d.Operation, d.Montant.ToString("0", CultureInfo.InvariantCulture),
+        d.SaisiePar, DateCsv(d.SaisieLe), d.Decision == DecisionTransaction.Rejeter ? "Rejetée" : "Validée",
+        d.DecidePar, DateCsv(d.DecideLe), d.Motif,
+    }));
 
     private static string DateCsv(DateTimeOffset d) => Format.EnAgence(d).ToString("dd'/'MM'/'yyyy HH\\:mm", CultureInfo.InvariantCulture);
-
-    public static string Cellule(string valeur)
-    {
-        var v = valeur.Length > 0 && "=+-@\t\r".Contains(valeur[0]) ? "'" + valeur : valeur;
-        return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
-    }
 }

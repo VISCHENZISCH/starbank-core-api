@@ -9,7 +9,7 @@ public static class LiensConseil
     public const string Comptes = "/Conseil/Comptes";
     public const string AccesEnLigne = "/Conseil/AccesEnLigne";
 
-    /// <summary>Fiche client (écran 4).</summary>
+    /// <summary>Fiche client.</summary>
     public static string FicheClient(Guid id) => $"{MesClients}/{id}";
 
     /// <summary>Modification des coordonnées depuis la fiche.</summary>

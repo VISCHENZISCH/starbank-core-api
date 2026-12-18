@@ -7,7 +7,7 @@ using StarBank.BackOffice.Conseil.ApiCore;
 using StarBank.BackOffice.Conseil.Clients;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran4FicheClient;
+namespace StarBank.BackOffice.Tests.Conseil;
 
 /// <summary>Lecture des paramètres de l'adresse et mise en forme de la fiche.</summary>
 public class FicheClientValidationTests

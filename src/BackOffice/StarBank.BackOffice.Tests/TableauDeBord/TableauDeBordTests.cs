@@ -10,7 +10,7 @@ using StarBank.BackOffice.Pages;
 using StarBank.BackOffice.TableauDeBord;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran2TableauDeBord;
+namespace StarBank.BackOffice.Tests.TableauDeBord;
 
 /// <summary>Mise en forme des chiffres, libellés et barres (aucun calcul dans la vue).</summary>
 public class FormatTableauTests

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using StarBank.BackOffice.Administration.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
@@ -128,27 +127,11 @@ public sealed class VueJournalAudit
 
     private static readonly string[] EnTetesCsv = ["Date", "Employé", "Action", "Méthode et route", "Ressource", "Adresse IP", "Résultat", "Sensible"];
 
-    /// <summary>Séparateur « ; », BOM UTF-8, protection contre l'injection de formule (comme l'état du jour).</summary>
-    public static byte[] Csv(IEnumerable<EntreeAudit> entrees)
+    /// <summary>Une ligne par entrée, au format de <see cref="ExportCsv"/>.</summary>
+    public static byte[] Csv(IEnumerable<EntreeAudit> entrees) => ExportCsv.Fichier(EnTetesCsv, entrees.Select(e => new[]
     {
-        var sb = new StringBuilder();
-        sb.AppendJoin(';', EnTetesCsv.Select(Cellule)).Append("\r\n");
-        foreach (var e in entrees)
-        {
-            string[] c =
-            [
-                Format.EnAgence(e.Horodatage).ToString("dd'/'MM'/'yyyy HH\\:mm\\:ss", CultureInfo.InvariantCulture),
-                e.Login ?? "inconnu", ClassementAudit.Libelle(e), e.Action, e.Ressource, e.AdresseIp, e.Resultat,
-                ClassementAudit.EstSensible(e) ? "oui" : "non",
-            ];
-            sb.AppendJoin(';', c.Select(Cellule)).Append("\r\n");
-        }
-        return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(sb.ToString())];
-    }
-
-    public static string Cellule(string valeur)
-    {
-        var v = valeur.Length > 0 && "=+-@\t\r".Contains(valeur[0]) ? "'" + valeur : valeur;
-        return v.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? "\"" + v.Replace("\"", "\"\"") + "\"" : v;
-    }
+        Format.EnAgence(e.Horodatage).ToString("dd'/'MM'/'yyyy HH\\:mm\\:ss", CultureInfo.InvariantCulture),
+        e.Login ?? "inconnu", ClassementAudit.Libelle(e), e.Action, e.Ressource, e.AdresseIp, e.Resultat,
+        ClassementAudit.EstSensible(e) ? "oui" : "non",
+    }));
 }

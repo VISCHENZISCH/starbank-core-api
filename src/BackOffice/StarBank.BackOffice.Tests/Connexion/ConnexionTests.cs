@@ -5,7 +5,7 @@ using StarBank.BackOffice.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
 using Microsoft.Extensions.Options;
 
-namespace StarBank.BackOffice.Tests.Ecran1Connexion;
+namespace StarBank.BackOffice.Tests.Connexion;
 
 public class ConnexionValidationTests
 {

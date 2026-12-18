@@ -1,5 +1,11 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/ApiCore/">
+    <Project Path="src/ApiCore/StarBank.Api/StarBank.Api.csproj" />
+    <Project Path="src/ApiCore/StarBank.Application/StarBank.Application.csproj" />
+    <Project Path="src/ApiCore/StarBank.Domain/StarBank.Domain.csproj" />
+    <Project Path="src/ApiCore/StarBank.Infrastructure/StarBank.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/BackOffice/">
     <Project Path="src/BackOffice/StarBank.BackOffice/StarBank.BackOffice.csproj" />
     <Project Path="src/BackOffice/StarBank.BackOffice.Commun/StarBank.BackOffice.Commun.csproj" />
@@ -10,8 +16,4 @@
     <Project Path="src/BackOffice/StarBank.BackOffice.Administration/StarBank.BackOffice.Administration.csproj" />
     <Project Path="src/BackOffice/StarBank.BackOffice.Tests/StarBank.BackOffice.Tests.csproj" />
   </Folder>
-  <Project Path="StarBank.Api/StarBank.Api.csproj" />
-  <Project Path="StarBank.Application/StarBank.Application.csproj" />
-  <Project Path="StarBank.Domain/StarBank.Domain.csproj" />
-  <Project Path="StarBank.Infrastructure/StarBank.Infrastructure.csproj" />
 </Solution>

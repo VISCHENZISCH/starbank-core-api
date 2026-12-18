@@ -8,7 +8,7 @@ using StarBank.BackOffice.Comptabilite.ApiCore;
 using StarBank.BackOffice.Comptabilite.Transactions;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran8EtatDuJour;
+namespace StarBank.BackOffice.Tests.Comptabilite;
 
 /// <summary>Lecture du jour, synthèses et export CSV, sans hôte.</summary>
 public class EtatDuJourVueTests
@@ -86,16 +86,6 @@ public class EtatDuJourVueTests
         Assert.Equal("journée close", vue.Kpis[3].Sous);
         Assert.StartsWith("Journée close", vue.SousTitre);
     }
-
-    [Theory]
-    [InlineData("=1+1", "'=1+1")]
-    [InlineData("+33 6", "'+33 6")]
-    [InlineData("-2", "'-2")]
-    [InlineData("@SUM(A1)", "'@SUM(A1)")]
-    [InlineData("Texte; avec \"guillemets\"", "\"Texte; avec \"\"guillemets\"\"\"")]
-    [InlineData("Ligne 1\nLigne 2", "\"Ligne 1\nLigne 2\"")]
-    [InlineData("Akpédjé Houénou", "Akpédjé Houénou")]
-    public void Cellule_csv_protegee(string valeur, string attendu) => Assert.Equal(attendu, VueEtatDuJour.Cellule(valeur));
 
     [Fact]
     public void Export_csv_bom_point_virgule_montants_bruts()

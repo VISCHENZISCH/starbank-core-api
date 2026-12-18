@@ -2,7 +2,7 @@ using System.Net;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
 
-namespace StarBank.BackOffice.Tests.Ecran10Comptes;
+namespace StarBank.BackOffice.Tests.Conseil;
 
 public class ComptesTests(UsineBackOffice usine) : IClassFixture<UsineBackOffice>
 {
