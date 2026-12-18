@@ -38,6 +38,10 @@ public static class Icones
         ["personne"] = """<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6"/>""",
         ["debit"] = """<path d="M12 19V5M5 12l7-7 7 7"/>""",
         ["credit"] = """<path d="M12 5v14M5 12l7 7 7-7"/>""",
+        // Carte d'employé : photo, épaules, deux lignes d'informations (étape « Identifiants »).
+        ["badge"] = """<rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="10.6" r="2.1"/><path d="M5.6 15.8c.6-1.5 1.7-2.3 2.9-2.3s2.3.8 2.9 2.3M14.5 10h4M14.5 13.5h2.6"/>""",
+        // Code à usage unique : champ et trois points (étape « Code »).
+        ["code-otp"] = """<rect x="2.5" y="6.5" width="19" height="11" rx="3"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.8"/>""",
     };
 
     /// <summary>Étoile pleine du logo.</summary>

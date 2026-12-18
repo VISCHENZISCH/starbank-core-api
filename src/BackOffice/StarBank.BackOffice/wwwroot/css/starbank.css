@@ -564,17 +564,24 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .cx-carte { width: 100%; max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 64px; color: var(--sb-ink); }
 
 /* Volet d'accueil : le message de bienvenue, puis le logo en grand. */
-.cx-accueil { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; }
-.cx-accroche { font-size: 38px; font-weight: 500; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
+.cx-accueil { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.cx-accroche { font-size: 32px; font-weight: 500; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
 .cx-accroche strong { font-weight: 800; }
+.cx-accroche-texte { max-width: 420px; font-size: 15px; line-height: 1.6; color: var(--sb-ink-2); }
 .cx-degrade { background: var(--sb-degrade-texte); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cx-logo-grand { display: block; width: 340px; max-width: 100%; height: auto; }
 .cx-logo--panneau { display: none; height: 34px; width: auto; align-self: flex-start; }
 
-/* Volet du formulaire : carte bordée, coin en dégradé orange en haut à droite */
-.cx-panneau { position: relative; padding: 32px 36px; display: flex; align-items: center; overflow: hidden;
-  border: 1px solid var(--sb-border); border-radius: var(--sb-r-card);
-  background: var(--sb-surface); }
+/* Volet du formulaire : bordure façon verre (liseré en dégradé, reflet bleuté, flou), sans ombre ; coin en dégradé orange.
+   Le fond reste plein : les libellés posés sur les bordures des champs s'y fondent exactement. */
+.cx-panneau { position: relative; isolation: isolate; padding: 32px 36px; display: flex; align-items: center; overflow: hidden;
+  border-radius: var(--sb-r-card); background: var(--sb-surface); }
+/* Liseré de verre : anneau en dégradé (clair en haut à gauche, bleuté en bas à droite), découpé par un masque. */
+.cx-panneau::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: 1.5px; border-radius: inherit;
+  background: linear-gradient(145deg, rgba(255,255,255,.42) 0%, rgba(200,215,255,.10) 32%, rgba(255,255,255,.04) 58%, rgba(150,180,255,.30) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%); }
 .cx-panneau::after { content: ""; position: absolute; top: 0; right: 0; width: 56px; height: 56px; pointer-events: none;
   clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(225deg, var(--sb-orange-survol) 0%, var(--sb-orange) 100%); }
 .cx-cote { width: 100%; display: flex; flex-direction: column; gap: 18px; }
@@ -583,7 +590,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 /* Étapes en bande à chevrons : l'étape en cours est un segment orange en forme de flèche. */
 .cx-etapes { list-style: none; margin: 0 0 4px; padding: 0; display: flex; height: 42px; overflow: hidden;
   border: 1px solid var(--sb-border); border-radius: var(--sb-r-pill); background: var(--sb-surface-2); }
-.cx-etapes li { flex: 1 1 0; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+.cx-etapes li { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
   font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sb-ink-3); }
 .cx-etapes .cx-etape-faite { color: var(--sb-ink-2); }
 .cx-etapes li[aria-current="step"] { position: relative; z-index: 1; background: var(--sb-degrade); color: var(--sb-on-accent); }
@@ -639,7 +646,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 /* Écran moyen : la présentation se resserre. */
 @container sb (max-width: 1080px) {
   .cx-carte { grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 40px; }
-  .cx-accroche { font-size: 32px; }
+  .cx-accroche { font-size: 28px; }
   .cx-logo-grand { width: 280px; }
   .cx-panneau { padding: 28px 30px; }
 }

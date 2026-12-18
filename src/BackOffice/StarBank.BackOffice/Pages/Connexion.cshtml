@@ -12,6 +12,7 @@
         <div class="cx-carte">
             <section class="cx-accueil" aria-label="Présentation">
                 <p class="cx-accroche">Bienvenue <strong>sur votre</strong><br>espace <strong class="cx-degrade">StarBank</strong></p>
+                <p class="cx-accroche-texte">Clients, comptes, crédits et opérations de l'agence : tous vos outils de travail, réunis au même endroit.</p>
                 <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo-grand" width="340" height="88">
             </section>
 
@@ -24,8 +25,8 @@
                         <form method="post" class="cx-form" novalidate>
                             <input type="hidden" name="retour" value="@Model.Retour">
                             <ol class="cx-etapes" aria-label="Étape 1 sur 2">
-                                <li aria-current="step">Identifiants</li>
-                                <li>Code</li>
+                                <li aria-current="step"><sb-icone nom="badge" taille="16" />Identifiants</li>
+                                <li><sb-icone nom="code-otp" taille="16" />Code</li>
                             </ol>
 
                             <div class="cx-entete">
@@ -62,8 +63,8 @@
                     {
                         <form method="post" asp-page-handler="Code" asp-route-retour="@Model.Retour" class="cx-form" novalidate>
                             <ol class="cx-etapes" aria-label="Étape 2 sur 2">
-                                <li class="cx-etape-faite">Identifiants</li>
-                                <li aria-current="step">Code</li>
+                                <li class="cx-etape-faite"><sb-icone nom="badge" taille="16" />Identifiants</li>
+                                <li aria-current="step"><sb-icone nom="code-otp" taille="16" />Code</li>
                             </ol>
 
                             <div class="cx-entete">
