@@ -13,8 +13,15 @@ public class Transaction
     public DateTime DateOperation { get; set; } = DateTime.UtcNow;
     public StatutTransaction Statut { get; private set; } = StatutTransaction.EnAttente;
 
-    /// <summary>Renseigné lorsque la transaction est rejetée.</summary>
-    public string? MotifRejet { get; private set; }
+    /// <summary>Motif de la décision : obligatoire pour un rejet, facultatif pour une validation.</summary>
+    public string? MotifDecision { get; private set; }
+
+    /// <summary>Comptable qui a validé ou rejeté (jamais celui qui a saisi : principe des quatre yeux).</summary>
+    public Guid? DecideParId { get; private set; }
+    public Employe? DecidePar { get; set; }
+
+    /// <summary>Date de la décision (UTC).</summary>
+    public DateTime? DecideLe { get; private set; }
 
     // Compte source (1)
     public Guid CompteSourceId { get; set; }
@@ -28,24 +35,34 @@ public class Transaction
     public Guid EmployeId { get; set; }
     public Employe? Employe { get; set; }
 
-    public void Valider()
+    public void Valider(Guid decideurId, DateTime le, string? motif = null)
     {
-        VerifierEnAttente();
-        Statut = StatutTransaction.Validee;
+        VerifierDecision(decideurId, "valider");
+        Decider(StatutTransaction.Validee, decideurId, le, string.IsNullOrWhiteSpace(motif) ? null : motif.Trim());
     }
 
-    public void Rejeter(string motif)
+    public void Rejeter(Guid decideurId, DateTime le, string motif)
     {
         if (string.IsNullOrWhiteSpace(motif))
             throw new DomainException("Un motif de rejet est requis.");
-        VerifierEnAttente();
-        Statut = StatutTransaction.Rejetee;
-        MotifRejet = motif;
+        VerifierDecision(decideurId, "rejeter");
+        Decider(StatutTransaction.Rejetee, decideurId, le, motif.Trim());
     }
 
-    private void VerifierEnAttente()
+    private void Decider(StatutTransaction statut, Guid decideurId, DateTime le, string? motif)
+    {
+        Statut = statut;
+        DecideParId = decideurId;
+        DecideLe = le;
+        MotifDecision = motif;
+    }
+
+    /// <summary>Déjà traitée d'abord (message utile au second comptable), puis quatre yeux.</summary>
+    private void VerifierDecision(Guid decideurId, string action)
     {
         if (Statut != StatutTransaction.EnAttente)
             throw new DomainException($"La transaction {Reference} a déjà été traitée ({Statut}).");
+        if (decideurId == EmployeId)
+            throw new DomainException($"Vous ne pouvez pas {action} une opération que vous avez saisie.");
     }
 }

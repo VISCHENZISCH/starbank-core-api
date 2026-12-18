@@ -1,10 +1,10 @@
 namespace StarBank.BackOffice.Comptabilite.ApiCore;
 
 /// <summary>
-/// Validation des opérations par la comptabilité (principe des quatre yeux).
-/// L'API Core expose POST /api/transactions/{id}/valider et /rejeter (motif), mais il lui manque :
-/// la liste des transactions en attente (GET /api/transactions?statut=EnAttente, avec client, compte et auteur),
-/// et le motif de la validation (seul le rejet en porte un). Seule l'implémentation factice existe.
+/// Validation des opérations par la comptabilité (principe des quatre yeux), historique et état du jour.
+/// L'API Core expose GET api/transactions/en-attente, GET api/transactions/decisions (période, statut, recherche, pagination),
+/// GET api/transactions/{id}/decision et POST api/transactions/{id}/valider|rejeter (motif) : voir <c>HttpTransactionsEnAttenteApi</c>.
+/// Il n'y a pas de route « état du jour » : le client la compose avec les décisions du jour. La version factice sert à la démonstration.
 /// </summary>
 public interface ITransactionsEnAttenteApi
 {
@@ -12,13 +12,16 @@ public interface ITransactionsEnAttenteApi
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<IReadOnlyList<TransactionEnAttente>> ListerAsync(Validateur comptable, CancellationToken ct);
 
-    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">
+    /// L'API Core ne répond pas, renvoie une erreur, ou refuse la décision pour une règle de gestion (solde insuffisant,
+    /// compte bloqué… : <see cref="Commun.ApiCore.ApiCoreException.EstRefusMetier"/>, message dans Probleme.Detail).
+    /// L'opération reste alors en attente.
+    /// </exception>
     Task<IssueDecision> DeciderAsync(Validateur comptable, Guid transactionId, DecisionTransaction decision, string motif, CancellationToken ct);
 
     /// <summary>
-    /// Historique des décisions, les plus récentes d'abord. ENDPOINT MANQUANT : GET /api/transactions?statut=Validee|Rejetee
-    /// avec la période, la recherche, la pagination, l'auteur de la décision et son motif (TransactionDto n'a que MotifRejet).
-    /// Le résumé porte sur la période seule, sans le filtre ni la recherche.
+    /// Historique des décisions, les plus récentes d'abord (GET api/transactions/decisions). Le résumé porte sur la période seule,
+    /// sans le filtre ni la recherche.
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<PageHistorique> ListerHistoriqueAsync(Validateur comptable, RechercheHistorique recherche, CancellationToken ct);
@@ -28,8 +31,8 @@ public interface ITransactionsEnAttenteApi
     Task<DecisionPassee?> LireDecisionAsync(Validateur comptable, Guid transactionId, CancellationToken ct);
 
     /// <summary>
-    /// Les décisions d'une journée (heure de l'agence), dans l'ordre chronologique, et pour aujourd'hui ce qui reste à valider.
-    /// ENDPOINT MANQUANT : GET /api/transactions/etat-du-jour?jour=AAAA-MM-JJ (ou l'historique filtré sur une date).
+    /// Les décisions d'une journée (heure de l'agence), dans l'ordre chronologique, et pour aujourd'hui ce qui reste à valider
+    /// (composé à partir de api/transactions/decisions et api/transactions/en-attente).
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<EtatDuJour> LireEtatDuJourAsync(Validateur comptable, DateOnly jour, CancellationToken ct);

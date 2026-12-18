@@ -33,7 +33,7 @@ public sealed class ModuleComptabilite : IModuleBackOffice
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AjouterClientFacticeSeulement<ITransactionsEnAttenteApi, FakeTransactionsEnAttenteApi>(configuration, "TransactionsEnAttente");
+        services.AjouterClientApi<ITransactionsEnAttenteApi, HttpTransactionsEnAttenteApi, FakeTransactionsEnAttenteApi>(configuration, "TransactionsEnAttente");
         services.AjouterClientFacticeSeulement<IRapprochementsApi, FakeRapprochementsApi>(configuration, "Rapprochements");
     }
 
@@ -48,7 +48,7 @@ public sealed class ModuleComptabilite : IModuleBackOffice
                 .ListerAsync(new Validateur(user.EmployeId(), user.Login()), ct);
             return new Dictionary<string, int> { [CleEnAttente] = liste.Count };
         }
-        catch (ApiCoreException)
+        catch (Exception e) when (e is ApiCoreException or InvalidOperationException)
         {
             return new Dictionary<string, int>();
         }

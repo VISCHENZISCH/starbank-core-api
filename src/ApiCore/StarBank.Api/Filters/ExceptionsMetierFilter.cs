@@ -39,6 +39,8 @@ public class ExceptionsMetierFilter : IExceptionFilter
         };
         if (context.Exception is DoublonException doublon)
             probleme.Extensions["champ"] = doublon.Champ; // Matricule ou Login : le client sait quel champ signaler
+        if (context.Exception is DomainException { Code: { } code })
+            probleme.Extensions["code"] = code; // refus métier distinguable sans lire le message
 
         context.Result = new ObjectResult(probleme) { StatusCode = m.status };
         context.ExceptionHandled = true;

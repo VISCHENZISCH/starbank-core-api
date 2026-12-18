@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace StarBank.BackOffice.Commun.ApiCore;
@@ -25,6 +26,7 @@ public static class EnregistrementClients
             return services;
         }
 
+        services.TryAddTransient<AdressePosteHandler>();
         services.AddHttpClient<TInterface, THttp>((sp, http) =>
             {
                 var options = sp.GetRequiredService<IOptions<ApiCoreOptions>>().Value;
@@ -32,6 +34,7 @@ public static class EnregistrementClients
                     ?? throw new InvalidOperationException("ApiCore:BaseUrl est absent de la configuration.");
                 http.Timeout = TimeSpan.FromSeconds(options.DelaiSecondes);
             })
+            .AddHttpMessageHandler<AdressePosteHandler>()
             .AddHttpMessageHandler<JetonApiHandler>();
         return services;
     }

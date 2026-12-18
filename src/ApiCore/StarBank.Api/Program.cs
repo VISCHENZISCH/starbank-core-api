@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using StarBank.Api.Audit;
 using StarBank.Api.Filters;
@@ -27,10 +26,9 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAuthentificationEmployes(builder.Configuration);
 
-// Derrière nginx (api-bancaire 10.10.20.20) : récupérer l'IP cliente réelle.
-// Par défaut seuls les proxys en loopback sont acceptés (nginx sur le même hôte).
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+// Derrière nginx puis le back-office : l'adresse du poste vient de X-Forwarded-For, mais seulement
+// depuis un proxy de confiance (voir Reseau:ProxysDeConfiance). Sinon le quota anti force brute serait partagé.
+builder.Services.AddProxysDeConfiance(builder.Configuration);
 
 var app = builder.Build();
 

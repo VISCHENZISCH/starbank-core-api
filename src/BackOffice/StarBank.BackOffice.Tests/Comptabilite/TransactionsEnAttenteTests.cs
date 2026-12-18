@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
@@ -260,6 +261,44 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
         Assert.Contains(reponse.Headers.GetValues("Set-Cookie"), c => c.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase));
         // Rien n'a été décidé.
         Assert.Contains("TRX-88213", await PageAsync(u.Client(RolesApi.Comptable), Url));
+    }
+
+    /// <summary>La maquette, sauf que l'API Core refuse toute décision pour une règle de gestion (422 sans code connu).</summary>
+    private sealed class ApiQuiRefuse(FakeTransactionsEnAttenteApi maquette, string detail) : ITransactionsEnAttenteApi
+    {
+        public Task<IReadOnlyList<TransactionEnAttente>> ListerAsync(Validateur comptable, CancellationToken ct) => maquette.ListerAsync(comptable, ct);
+        public Task<IssueDecision> DeciderAsync(Validateur comptable, Guid transactionId, DecisionTransaction decision, string motif, CancellationToken ct) =>
+            throw new ApiCoreException(HttpStatusCode.UnprocessableEntity, "Refus", probleme: new ProblemeApi("Règle métier non respectée", detail,
+                new Dictionary<string, string>()));
+        public Task<PageHistorique> ListerHistoriqueAsync(Validateur comptable, RechercheHistorique recherche, CancellationToken ct) =>
+            maquette.ListerHistoriqueAsync(comptable, recherche, ct);
+        public Task<DecisionPassee?> LireDecisionAsync(Validateur comptable, Guid transactionId, CancellationToken ct) =>
+            maquette.LireDecisionAsync(comptable, transactionId, ct);
+        public Task<EtatDuJour> LireEtatDuJourAsync(Validateur comptable, DateOnly jour, CancellationToken ct) =>
+            maquette.LireEtatDuJourAsync(comptable, jour, ct);
+    }
+
+    [Fact]
+    public async Task Refus_metier_de_l_api_son_message_s_affiche_et_la_fenetre_reste_ouverte()
+    {
+        using var u = new UsineBackOffice();
+        var maquette = new FakeTransactionsEnAttenteApi(Options.Create(new DemoOptions()), TimeProvider.System);
+        u.Remplacements.Add(s => s.AddSingleton<ITransactionsEnAttenteApi>(new ApiQuiRefuse(maquette, "Solde insuffisant sur le compte CPT-0074.")));
+        var client = u.Client(RolesApi.Comptable);
+        var jeton = await Formulaires.JetonAsync(client, Url);
+
+        var reponse = await client.PostAsync(Url + "?handler=Decider",
+            Formulaires.Champs(jeton, ("transaction", Zinsou.ToString()), ("decision", "valider"), ("Motif", Motif),
+                ("MotDePasse", UsineBackOffice.MotDePasseDemo), ("Confirme", "true")));
+
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        var html = Texte(await reponse.Content.ReadAsStringAsync());
+        Assert.Contains("Solde insuffisant sur le compte CPT-0074. L'opération reste en attente : vérifiez-la ou rejetez-la.", html);
+        Assert.DoesNotContain("le service ne répond pas", html);
+        Assert.Contains("role=\"dialog\"", html);
+        Assert.Contains("Ghislain Zinsou", html);
+        Assert.DoesNotContain(UsineBackOffice.MotDePasseDemo, html);
+        Assert.DoesNotContain(" style=\"", html);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Xml.Linq;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -28,11 +29,14 @@ public class UsineApi : WebApplicationFactory<Program>
 
     private readonly string _base = "starbank-tests-" + Guid.NewGuid();
 
-    /// <summary>Horloge de l'API (jetons de défi, codes du second facteur) : part de l'heure réelle, se pilote depuis les tests.</summary>
+    /// <summary>Horloge figée de l'API (jetons, défis, codes du second facteur) : n'avance que sur demande des tests.</summary>
     public HorlogeDeTest Horloge { get; } = new();
 
     /// <summary>Configuration supplémentaire propre à un test.</summary>
     public Dictionary<string, string?> Configuration { get; } = new();
+
+    /// <summary>Services supplémentaires propres à un test (par ex. un filtre de démarrage qui fixe l'adresse distante).</summary>
+    public Action<IServiceCollection>? ServicesSupplementaires { get; set; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -55,6 +59,16 @@ public class UsineApi : WebApplicationFactory<Program>
             services.AddDbContext<StarBankDbContext>(o => o.UseInMemoryDatabase(_base));
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Horloge);
+            // Jetons d'accès validés avec la même horloge que celle qui les émet : un test qui avance l'horloge
+            // (pas TOTP épuisé, défi expiré) ne produit pas un jeton « pas encore valable » pour l'heure système.
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
+                o.TokenValidationParameters.LifetimeValidator = (debut, fin, _, p) =>
+                {
+                    var maintenant = Horloge.GetUtcNow().UtcDateTime;
+                    return fin is not null && maintenant < fin.Value + p.ClockSkew
+                        && (debut is null || maintenant >= debut.Value - p.ClockSkew);
+                });
+            ServicesSupplementaires?.Invoke(services);
         });
     }
 

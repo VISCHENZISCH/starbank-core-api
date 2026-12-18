@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
@@ -13,6 +15,9 @@ namespace StarBank.Application.Transactions;
 /// </summary>
 public class TransactionService(IStarBankDbContext db)
 {
+    public const string CodeDejaTraitee = "DejaTraitee";
+    public const string CodeQuatreYeux = "QuatreYeux";
+
     public async Task<TransactionDto> ObtenirAsync(Guid id, CancellationToken ct) =>
         TransactionDto.From(await db.Transactions.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new NotFoundException("Transaction", id));
@@ -54,7 +59,7 @@ public class TransactionService(IStarBankDbContext db)
         return TransactionDto.From(transaction);
     }
 
-    public async Task<TransactionDto> ValiderAsync(Guid id, Guid validateurId, CancellationToken ct)
+    public async Task<TransactionDto> ValiderAsync(Guid id, Guid validateurId, string? motif, CancellationToken ct)
     {
         var transaction = await db.Transactions
             .Include(t => t.CompteSource)
@@ -62,12 +67,10 @@ public class TransactionService(IStarBankDbContext db)
             .FirstOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new NotFoundException("Transaction", id);
 
-        // Principe des quatre yeux : celui qui saisit une opération ne peut pas la valider.
-        if (transaction.EmployeId == validateurId)
-            throw new DomainException("Vous ne pouvez pas valider une opération que vous avez saisie.");
-
-        // Valider() en premier : refuse une transaction déjà traitée avant tout mouvement.
-        transaction.Valider();
+        // Refus avant tout mouvement, avec un code que le back-office distingue ; les règles de
+        // Transaction.Valider() restent le filet de sécurité du domaine.
+        VerifierDecision(transaction, validateurId);
+        transaction.Valider(validateurId, DateTime.UtcNow, motif);
 
         var source = transaction.CompteSource!;
         switch (transaction.Type)
@@ -85,17 +88,139 @@ public class TransactionService(IStarBankDbContext db)
         }
 
         // Si une règle échoue plus haut, rien n'est enregistré : la transaction reste EnAttente.
-        // Un conflit de concurrence sur un solde (xmin) remonte en DbUpdateConcurrencyException.
+        // Un conflit de concurrence (statut ou solde) remonte en DbUpdateConcurrencyException (409).
         await db.SaveChangesAsync(ct);
         return TransactionDto.From(transaction);
     }
 
-    public async Task<TransactionDto> RejeterAsync(Guid id, RejeterTransactionRequest req, CancellationToken ct)
+    public async Task<TransactionDto> RejeterAsync(Guid id, RejeterTransactionRequest req, Guid validateurId, CancellationToken ct)
     {
         var transaction = await db.Transactions.FirstOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new NotFoundException("Transaction", id);
-        transaction.Rejeter(req.Motif);
+        VerifierDecision(transaction, validateurId);
+        transaction.Rejeter(validateurId, DateTime.UtcNow, req.Motif);
         await db.SaveChangesAsync(ct);
         return TransactionDto.From(transaction);
+    }
+
+    /// <summary>« Déjà traitée » d'abord (message utile au second comptable), puis quatre yeux.</summary>
+    private static void VerifierDecision(Transaction transaction, Guid decideurId)
+    {
+        if (transaction.Statut != StatutTransaction.EnAttente)
+            throw new DomainException($"La transaction {transaction.Reference} a déjà été traitée ({transaction.Statut}).", CodeDejaTraitee);
+        if (decideurId == transaction.EmployeId)
+            throw new DomainException("Vous ne pouvez pas valider ni rejeter une opération que vous avez saisie.", CodeQuatreYeux);
+    }
+
+    // ---------- Lecture pour la comptabilité ----------
+
+    /// <summary>Les transactions EnAttente, les plus anciennes d'abord : une seule requête, avec projection.</summary>
+    public async Task<TransactionsEnAttenteDto> ListerEnAttenteAsync(CancellationToken ct)
+    {
+        var elements = await db.Transactions.AsNoTracking()
+            .Where(t => t.Statut == StatutTransaction.EnAttente)
+            .OrderBy(t => t.DateOperation)
+            .Select(t => new TransactionEnAttenteDto
+            {
+                Id = t.Id,
+                Reference = t.Reference,
+                NumeroCompte = t.CompteSource!.NumeroCompte,
+                Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
+                Type = t.Type,
+                Montant = t.Montant,
+                SaisiePar = t.Employe!.Login,
+                SaisieLe = t.DateOperation
+            })
+            .ToListAsync(ct);
+        return new TransactionsEnAttenteDto { Elements = elements };
+    }
+
+    /// <summary>
+    /// Décisions dont DecideLe ∈ [depuis, jusqua[, les plus récentes d'abord. La période est filtrée en SQL
+    /// (et bornée à 31 jours par le contrôleur) ; le résumé, la recherche q et la pagination se font ensuite en
+    /// mémoire : le volume est borné par la période. Le résumé porte sur la période seule.
+    /// </summary>
+    public async Task<PageDecisionsDto> ListerDecisionsAsync(
+        DateTime depuis, DateTime jusqua, StatutTransaction? statut, string? q, int page, int taille, CancellationToken ct)
+    {
+        var periode = await db.Transactions.AsNoTracking()
+            .Where(t => t.DecideLe != null && t.DecideLe >= depuis && t.DecideLe < jusqua)
+            .Select(t => new DecisionTransactionDto
+            {
+                Id = t.Id,
+                Reference = t.Reference,
+                NumeroCompte = t.CompteSource!.NumeroCompte,
+                Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
+                Type = t.Type,
+                Montant = t.Montant,
+                SaisiePar = t.Employe!.Login,
+                SaisieLe = t.DateOperation,
+                Statut = t.Statut,
+                DecidePar = t.DecidePar!.Login,
+                DecideLe = t.DecideLe!.Value,
+                Motif = t.MotifDecision
+            })
+            .ToListAsync(ct);
+        // Départage par référence : deux décisions à la même seconde gardent le même ordre d'une page à l'autre.
+        periode = periode.OrderByDescending(d => d.DecideLe).ThenByDescending(d => d.Reference, StringComparer.Ordinal).ToList();
+
+        var resume = new ResumeDecisionsDto
+        {
+            Decisions = periode.Count,
+            Validees = periode.Count(d => d.Statut == StatutTransaction.Validee),
+            Rejetees = periode.Count(d => d.Statut == StatutTransaction.Rejetee),
+            MontantValide = periode.Where(d => d.Statut == StatutTransaction.Validee).Sum(d => d.Montant)
+        };
+
+        var recherche = Normaliser(q);
+        var filtrees = periode
+            .Where(d => statut is null || d.Statut == statut)
+            .Where(d => recherche.Length == 0
+                || Normaliser(d.Reference).Contains(recherche) || Normaliser(d.NumeroCompte).Contains(recherche)
+                || Normaliser(d.Client).Contains(recherche) || Normaliser(d.SaisiePar).Contains(recherche)
+                || Normaliser(d.DecidePar).Contains(recherche))
+            .ToList();
+
+        return new PageDecisionsDto
+        {
+            Elements = filtrees.Skip((page - 1) * taille).Take(taille).ToList(),
+            Total = filtrees.Count,
+            Page = page,
+            Taille = taille,
+            Resume = resume
+        };
+    }
+
+    /// <summary>La décision d'une transaction ; 404 si elle n'existe pas ou n'est pas encore décidée.</summary>
+    public async Task<DecisionTransactionDto> ObtenirDecisionAsync(Guid id, CancellationToken ct) =>
+        await db.Transactions.AsNoTracking()
+            .Where(t => t.Id == id && t.DecideLe != null)
+            .Select(t => new DecisionTransactionDto
+            {
+                Id = t.Id,
+                Reference = t.Reference,
+                NumeroCompte = t.CompteSource!.NumeroCompte,
+                Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
+                Type = t.Type,
+                Montant = t.Montant,
+                SaisiePar = t.Employe!.Login,
+                SaisieLe = t.DateOperation,
+                Statut = t.Statut,
+                DecidePar = t.DecidePar!.Login,
+                DecideLe = t.DecideLe!.Value,
+                Motif = t.MotifDecision
+            })
+            .FirstOrDefaultAsync(ct)
+        ?? throw new NotFoundException("Décision de la transaction", id);
+
+    /// <summary>Minuscules sans accents : « Élodie » est trouvée par « elodie ».</summary>
+    private static string Normaliser(string? texte)
+    {
+        if (string.IsNullOrWhiteSpace(texte)) return string.Empty;
+        var sb = new StringBuilder();
+        foreach (var c in texte.Trim().Normalize(NormalizationForm.FormD))
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                sb.Append(char.ToLowerInvariant(c));
+        return sb.ToString();
     }
 }

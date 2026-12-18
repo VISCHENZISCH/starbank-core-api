@@ -265,6 +265,12 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("DateOperation")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DecideLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecideParId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("EmployeId")
                         .HasColumnType("uuid");
 
@@ -277,7 +283,7 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<string>("MotifRejet")
+                    b.Property<string>("MotifDecision")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
@@ -287,6 +293,7 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)");
 
                     b.Property<string>("Statut")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -304,10 +311,16 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DateOperation");
 
+                    b.HasIndex("DecideLe");
+
+                    b.HasIndex("DecideParId");
+
                     b.HasIndex("EmployeId");
 
                     b.HasIndex("Reference")
                         .IsUnique();
+
+                    b.HasIndex("Statut");
 
                     b.ToTable("Transactions", (string)null);
                 });
@@ -356,6 +369,11 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("StarBank.Domain.Entities.Employe", "DecidePar")
+                        .WithMany()
+                        .HasForeignKey("DecideParId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StarBank.Domain.Entities.Employe", "Employe")
                         .WithMany("TransactionsInitiees")
                         .HasForeignKey("EmployeId")
@@ -365,6 +383,8 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Navigation("CompteDestination");
 
                     b.Navigation("CompteSource");
+
+                    b.Navigation("DecidePar");
 
                     b.Navigation("Employe");
                 });

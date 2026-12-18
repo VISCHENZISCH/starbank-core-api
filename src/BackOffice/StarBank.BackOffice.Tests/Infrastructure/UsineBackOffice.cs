@@ -42,7 +42,6 @@ public class UsineBackOffice : WebApplicationFactory<Program>
             ["ApiCore:Factices:TableauDeBord"] = "true",
             ["ApiCore:Factices:TransactionsEnAttente"] = "true",
             ["ApiCore:Factices:Auth"] = "true",
-            ["ApiCore:Factices:DecisionsTransactions"] = "true",
             ["ApiCore:Factices:Guichet"] = "true",
             ["ApiCore:Factices:Rapprochements"] = "true",
             ["ApiCore:Factices:RH"] = "true",

@@ -115,6 +115,14 @@ public class TransactionsEnAttenteModel(
                     }
                 }
             }
+            catch (ApiCoreException e) when (e.EstRefusMetier)
+            {
+                // Règle de gestion de l'API (solde insuffisant, compte bloqué…) : son message est écrit pour l'employé.
+                journal.LogWarning("Décision refusée par l'API Core sur {TransactionId} par {Login} (statut {Statut})", id, Comptable.Login, e.CodeAffiche);
+                ErreurAction = string.IsNullOrWhiteSpace(e.Probleme?.Detail)
+                    ? "L'API Core a refusé la décision. L'opération reste en attente : vérifiez-la ou rejetez-la."
+                    : $"{e.Probleme.Detail} L'opération reste en attente : vérifiez-la ou rejetez-la.";
+            }
             catch (ApiCoreException e)
             {
                 var reference = Format.ReferenceIncident();

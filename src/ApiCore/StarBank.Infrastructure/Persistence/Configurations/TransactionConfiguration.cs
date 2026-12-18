@@ -14,11 +14,14 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.Property(t => t.Reference).HasMaxLength(30).IsRequired();
         builder.Property(t => t.Type).HasConversion<string>().HasMaxLength(20);
         builder.Property(t => t.Libelle).HasMaxLength(255);
-        builder.Property(t => t.Statut).HasConversion<string>().HasMaxLength(20);
-        builder.Property(t => t.MotifRejet).HasMaxLength(500);
+        // Jeton de concurrence : deux comptables qui décident en même temps → le second reçoit un 409.
+        builder.Property(t => t.Statut).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+        builder.Property(t => t.MotifDecision).HasMaxLength(500);
 
         builder.HasIndex(t => t.Reference).IsUnique();
         builder.HasIndex(t => t.DateOperation);
+        builder.HasIndex(t => t.DecideLe);
+        builder.HasIndex(t => t.Statut);
 
         // Restrict partout : un historique bancaire ne doit jamais être supprimé en cascade
         // (et SQL Server refuse plusieurs chemins de cascade vers la même table).
@@ -35,6 +38,11 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.HasOne(t => t.Employe)
             .WithMany(e => e.TransactionsInitiees)
             .HasForeignKey(t => t.EmployeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(t => t.DecidePar)
+            .WithMany()
+            .HasForeignKey(t => t.DecideParId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
