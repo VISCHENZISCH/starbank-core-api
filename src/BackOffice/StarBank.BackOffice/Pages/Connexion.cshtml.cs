@@ -50,9 +50,6 @@ public class ConnexionModel(
     [BindProperty]
     public string? Code { get; set; }
 
-    [BindProperty]
-    public bool SeSouvenir { get; set; } = true;
-
     [BindProperty(SupportsGet = true, Name = "retour")]
     public string? Retour { get; set; }
 
@@ -112,7 +109,7 @@ public class ConnexionModel(
             return Refuser(MessageRefus);
         }
 
-        var id = enAttente.Ouvrir(reponse, Poste.Adresse, SeSouvenir);
+        var id = enAttente.Ouvrir(reponse, Poste.Adresse);
         Response.Cookies.Append(ConnexionsEnAttente.Cookie, id, new CookieOptions
         {
             HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true,
@@ -161,7 +158,6 @@ public class ConnexionModel(
             return Refuser(MessageProvisoire);
         }
 
-        SeSouvenir = attente.SeSouvenir;
         await OuvrirSessionAsync(reponse);
         MemoriserIdentifiant(reponse.Employe.Login);
         journal.LogInformation("Connexion de {Login} ({Role}) depuis {Poste} {AdresseIp}",
@@ -227,17 +223,13 @@ public class ConnexionModel(
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identite), proprietes);
     }
 
-    private void MemoriserIdentifiant(string login)
-    {
-        if (SeSouvenir)
-            Response.Cookies.Append(CookieIdentifiant, login, new CookieOptions
-            {
-                HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/",
-                Expires = horloge.GetUtcNow().AddDays(30), IsEssential = true
-            });
-        else
-            Response.Cookies.Delete(CookieIdentifiant, new CookieOptions { Secure = true, Path = "/" });
-    }
+    /// <summary>L'identifiant est prérempli à la prochaine connexion (30 jours).</summary>
+    private void MemoriserIdentifiant(string login) =>
+        Response.Cookies.Append(CookieIdentifiant, login, new CookieOptions
+        {
+            HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/",
+            Expires = horloge.GetUtcNow().AddDays(30), IsEssential = true
+        });
 
     /// <summary>Retour à l'étape 1 ; le mot de passe et le code ne sont jamais réaffichés.</summary>
     private PageResult Refuser(string message)

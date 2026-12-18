@@ -15,21 +15,20 @@ public sealed class ConnexionsEnAttente(IMemoryCache cache)
     public static readonly TimeSpan Duree = TimeSpan.FromMinutes(5);
     public const int EssaisMax = 5;
 
-    public sealed class Attente(Authentification reponse, string adresseIp, bool seSouvenir)
+    public sealed class Attente(Authentification reponse, string adresseIp)
     {
         private int essais;
         public Authentification Reponse { get; } = reponse;
         public string AdresseIp { get; } = adresseIp;
-        public bool SeSouvenir { get; } = seSouvenir;
 
         /// <summary>Compte un code faux ; vrai tant qu'il reste des essais.</summary>
         public bool CompterEchec() => Interlocked.Increment(ref essais) < EssaisMax;
     }
 
-    public string Ouvrir(Authentification reponse, string adresseIp, bool seSouvenir)
+    public string Ouvrir(Authentification reponse, string adresseIp)
     {
         var id = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
-        cache.Set(Cle(id), new Attente(reponse, adresseIp, seSouvenir),
+        cache.Set(Cle(id), new Attente(reponse, adresseIp),
             new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = Duree });
         return id;
     }

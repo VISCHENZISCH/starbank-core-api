@@ -71,12 +71,11 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         string.Join("\n", r.Headers.TryGetValues("Set-Cookie", out var c) ? c : []);
 
     /// <summary>Étape 1 : identifiant et mot de passe.</summary>
-    private static async Task<HttpResponseMessage> MotDePasseAsync(HttpClient client, string login, string mdp, string url = Page, bool seSouvenir = true)
+    private static async Task<HttpResponseMessage> MotDePasseAsync(HttpClient client, string login, string mdp, string url = Page)
     {
         var jeton = await Formulaires.JetonAsync(client, url);
         return await client.PostAsync(url, Formulaires.Champs(jeton,
-            ("Identifiant", login), ("MotDePasse", mdp),
-            ("SeSouvenir", seSouvenir ? "true" : "false"), ("SeSouvenir", "false")));
+            ("Identifiant", login), ("MotDePasse", mdp)));
     }
 
     /// <summary>Étape 2 : le code, case par case.</summary>
@@ -87,9 +86,9 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
             Formulaires.Champs(jeton, ("Code", code)));
     }
 
-    private static async Task<HttpResponseMessage> SeConnecterAsync(HttpClient client, string login, string code, string url = Page, bool seSouvenir = true)
+    private static async Task<HttpResponseMessage> SeConnecterAsync(HttpClient client, string login, string code, string url = Page)
     {
-        var etape1 = await MotDePasseAsync(client, login, UsineBackOffice.MotDePasseDemo, url, seSouvenir);
+        var etape1 = await MotDePasseAsync(client, login, UsineBackOffice.MotDePasseDemo, url);
         Assert.Equal(HttpStatusCode.Redirect, etape1.StatusCode);
         return await CodeAsync(client, code, url);
     }
@@ -103,11 +102,11 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         foreach (var texte in new[]
                  {
                      "Se connecter", "Accès réservé au personnel de l'entreprise.", "Identifiant employé", "Mot de passe oublié ?",
-                     "Se souvenir de moi", "ex. conseiller.02", "Continuer", "Mot de passe oublié ?"
+                     "ex. conseiller.02", "Continuer", "Mot de passe oublié ?"
                  })
             Assert.Contains(texte, html);
         Assert.DoesNotContain("name=\"Code\"", html);
-        foreach (var retire in new[] { "cinq métiers.", "Intranet · réseau de l'agence", "CHAQUE CONNEXION EST JOURNALISÉE", "Réseau interne" })
+        foreach (var retire in new[] { "Se souvenir de moi", "name=\"SeSouvenir\"", "cinq métiers.", "Intranet · réseau de l'agence", "CHAQUE CONNEXION EST JOURNALISÉE", "Réseau interne" })
             Assert.DoesNotContain(retire, html);
         Assert.Contains("__RequestVerificationToken", html);
         Assert.DoesNotContain(" style=\"", html);
@@ -252,14 +251,6 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         var interne = await SeConnecterAsync(usine.Client(), "compta.01", UsineBackOffice.CodeDemo,
             "/Connexion?retour=%2FAVenir%3Fecran%3DHistorique");
         Assert.Equal("/AVenir?ecran=Historique", interne.Headers.Location!.OriginalString);
-    }
-
-    [Fact]
-    public async Task Sans_se_souvenir_le_cookie_d_identifiant_est_efface()
-    {
-        var reponse = await SeConnecterAsync(usine.Client(), "conseiller.02", UsineBackOffice.CodeDemo, seSouvenir: false);
-        var cookie = Assert.Single(reponse.Headers.GetValues("Set-Cookie"), c => c.StartsWith(ConnexionModel.CookieIdentifiant + "="));
-        Assert.Contains("expires=Thu, 01 Jan 1970", cookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]

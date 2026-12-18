@@ -546,13 +546,51 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .toast-fermer { width: 40px; height: 40px; border-radius: var(--sb-r-pill); border: 0; background: transparent; color: var(--sb-ok-ink); display: grid; place-items: center; cursor: pointer; flex: none; }
 .toast form { margin: 0; }
 
-/* ---------- 19. Connexion (Main.dc.html) ---------- */
-.cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center; background: var(--sb-bg); }
-.cx-cote { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 24px; }
-.cx-logo { display: block; align-self: center; height: 70px; width: auto; margin-bottom: 8px; }
+/* ---------- 19. Connexion ---------- */
+/* Fond photo (bleu nuit, flouté), puis une carte en deux volets : accueil translucide à gauche, formulaire sur panneau sombre à droite. */
+.cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center;
+  background: var(--sb-accent) url(../img/fond-connexion.jpg) center / cover no-repeat; }
+
+/* Palette sombre limitée à la carte : les composants communs (champs, boutons, alertes) s'y recolorent seuls. */
+.cx-carte {
+  --sb-bg: #081B2F;                          /* panneau du formulaire ; fond des libellés flottants */
+  --sb-surface: rgba(247,245,240,.06);
+  --sb-ink: #F7F5F0;
+  --sb-ink-2: rgba(247,245,240,.78);
+  --sb-ink-3: rgba(247,245,240,.62);
+  --sb-label: rgba(247,245,240,.85);
+  --sb-line: rgba(247,245,240,.14);
+  --sb-border: rgba(247,245,240,.24);
+  --sb-border-hover: rgba(247,245,240,.5);
+  --sb-hover: rgba(247,245,240,.08);
+  --sb-bo-hover: rgba(247,245,240,.06);
+  --sb-accent: #F7F5F0;                      /* bouton principal blanc cassé, texte bleu nuit */
+  --sb-accent-hover: #D9B872;                /* or du logo, éclairci pour rester lisible sur le sombre */
+  --sb-on-accent: #0A2540;
+  --sb-link-hover: #F7F5F0;
+  --sb-err: #F97066;
+  --sb-err-bg: rgba(249,112,102,.14);
+  width: 100%; max-width: 1040px; min-height: 600px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  border-radius: var(--sb-r-card); overflow: hidden;
+  border: 1px solid rgba(247,245,240,.12);
+  background: rgba(8,27,47,.45);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 24px 64px rgba(4,14,26,.45);
+  color: var(--sb-ink);
+}
+
+.cx-accueil { padding: 64px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.cx-accroche { font-size: 48px; font-weight: 800; line-height: 1.1; letter-spacing: -1.5px; color: var(--sb-ink); max-width: 440px; }
+.cx-accroche-texte { font-size: 17px; font-weight: 500; line-height: 1.6; color: var(--sb-ink-2); max-width: 440px; }
+.cx-filet { width: 48px; height: 3px; border-radius: var(--sb-r-pill); background: var(--sb-or-logo); }
+
+.cx-panneau { background: var(--sb-bg); padding: 48px; display: flex; align-items: center; }
+.cx-cote { width: 100%; display: flex; flex-direction: column; gap: 24px; }
+.cx-logo { display: block; align-self: flex-start; height: 48px; width: auto; }
 .cx-form { display: flex; flex-direction: column; gap: 24px; }
-.cx-entete { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
-.cx-titre { font-size: 32px; letter-spacing: -1px; }
+.cx-entete { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cx-titre { font-size: 32px; letter-spacing: -1px; color: var(--sb-ink); }
 .cx-sous-titre { font-size: 16px; line-height: 1.5; color: var(--sb-ink-2); }
 
 /* Champ à libellé flottant : le libellé est dans le champ, puis monte sur la bordure au focus ou une fois rempli. */
@@ -581,17 +619,9 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .cx-oeil .cx-oeil-ouvert, .cx-oeil[aria-pressed="true"] .cx-oeil-barre { display: none; }
 .cx-oeil[aria-pressed="true"] .cx-oeil-ouvert { display: grid; }
 
-/* Interrupteur « Se souvenir de moi » : la pastille glisse à droite quand il est activé. */
-.cx-interrupteur { align-self: flex-start; display: inline-flex; align-items: center; gap: 16px; font-size: 15px; font-weight: 500; color: var(--sb-label); cursor: pointer; }
-.cx-interrupteur .sw-piste { width: 40px; height: 24px; padding: 4px; transition: background .15s ease; }
-.cx-interrupteur .sw-piste::after { width: 16px; height: 16px; transition: transform .15s ease; }
-.cx-interrupteur:has(:checked) .sw-piste { background: var(--sb-accent); justify-content: flex-start; }
-.cx-interrupteur:has(:checked) .sw-piste::after { transform: translateX(16px); }
-.cx-interrupteur:has(:focus-visible) .sw-piste { outline: 2px solid var(--sb-accent); outline-offset: 2px; }
-
 .cx-cote .bp, .cx-cote .bo { width: 100%; height: 48px; justify-content: center; font-size: 16px; }
 /* Étapes en ligne : « 1. Identifiants   2. Code », l'étape en cours en gras. */
-.cx-etapes { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 24px; counter-reset: etape; font-size: 16px; font-weight: 500; color: var(--sb-ink-3); }
+.cx-etapes { list-style: none; margin: 0; padding: 0; display: flex; justify-content: flex-start; gap: 24px; counter-reset: etape; font-size: 16px; font-weight: 500; color: var(--sb-ink-3); }
 .cx-etapes li { counter-increment: etape; white-space: nowrap; }
 .cx-etapes li::before { content: counter(etape) ". "; }
 .cx-etapes li[aria-current="step"] { color: var(--sb-ink); font-weight: 800; }
@@ -618,6 +648,9 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   .sb-heros { grid-template-columns: minmax(0, 1fr); }
   .sb-heros-cel + .sb-heros-cel { padding-left: 0; border-left: 0; }
   .cx-page { padding: 16px; align-items: flex-start; }
+  .cx-carte { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .cx-accueil { display: none; }
+  .cx-panneau { padding: 32px 24px; }
   .cx-titre { font-size: 28px; letter-spacing: -.8px; }
-  .cx-logo { height: 56px; }
+  .cx-logo { height: 40px; }
 }
