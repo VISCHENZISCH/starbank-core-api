@@ -215,6 +215,7 @@ public static class FormatTableau
             TypeTache.DemandesAccesEnLigne => "cle",
             TypeTache.DepotAConfirmer => "especes",
             TypeTache.PieceExpiree => "document",
+            TypeTache.RendezVous => "calendrier",
             _ => "personne"
         },
         t.Type switch

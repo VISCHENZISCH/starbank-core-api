@@ -8,7 +8,7 @@ public sealed class IconeTagHelper : TagHelper
 {
     public string Nom { get; set; } = string.Empty;
     public int Taille { get; set; } = 20;
-    public double Trait { get; set; } = 2;
+    public double Trait { get; set; } = Icones.TraitParDefaut;
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {

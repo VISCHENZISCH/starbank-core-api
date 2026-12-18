@@ -54,11 +54,11 @@ Le logo officiel est `wwwroot/img/logo-starbank.svg` (texte clair, anneau en dé
 
 ## 3. Espacement : un rythme de 8 px
 
-Valeurs autorisées : `8 · 16 · 24 · 32 · 48 · 64`. Rien d'autre pour les marges, les paddings et les gaps.
+Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`. Le back-office interne est en densité **compacte** : 20 px s'ajoute pour la page et les cartes.
 
-- Page : padding 24 · écart entre blocs 24
-- Carte : padding 24 · écart interne 16
-- Contrôles : hauteur 48 (champs, boutons) · 40 (filtres compacts) · ligne de tableau **56**
+- Page : padding 20 · écart entre blocs 20
+- Carte : padding 20 · écart interne 16
+- Contrôles : hauteur 42 (champs, boutons, bouton-icône) · 34 (filtres, onglets segmentés, bouton compact) · ligne de tableau **48** · menu **40**
 
 ## 4. Échelle typographique : des extrêmes
 
@@ -66,19 +66,20 @@ On saute de ×3 en taille ou on oppose les graisses 200 et 800. Jamais de petits
 
 | Niveau | Taille | Graisse | Usage |
 |---|---|---|---|
-| caption | 12 | 800, capitales, espacement 2 px | sur-titres, libellés de KPI, en-têtes de section de menu |
-| body | 16 | 400 / 500 | texte courant, cellules, menus |
-| display | 48 | 200 | H1 de page, chiffres clés |
-| hero | 144 | 200 | uniquement pour un chiffre héros isolé (rare) |
+| caption | 11 | 800, capitales, espacement 1,6 px | sur-titres, libellés de KPI, en-têtes de section de menu |
+| body | 14 | 500 / 600 | texte courant, cellules, menus |
+| meta | 12–13 | 500 | sous-lignes, détails, pastilles |
+| display | 32–34 | 600 | H1 de page, chiffres clés |
+| hero | 144 | 500 | uniquement pour un chiffre héros isolé (rare) |
 
-Les titres de carte sont en 16 / 800. La hiérarchie vient de la graisse, pas d'une taille intermédiaire.
+Les titres de carte sont en 15 / 700. La hiérarchie vient de la graisse, pas d'une taille intermédiaire.
 
 ## 5. Formes, ombres, densité
 
 - Rayons (multiples de 8) : carte **24** · bloc interne **16** · champ **16** · bouton, filtre et puce en **pilule (999)** · bouton-icône **rond**.
 - Bordures : aucune sur les cartes. Un trait de 1 px `rgba(255,255,255,.12)` seulement sur les boutons secondaires et les filtres inactifs.
 - Ombres : **aucune** sur les cartes. Une seule ombre, `0 24px 64px rgba(0,0,0,.6)`, réservée à ce qui flotte (fenêtre, infobulle, menu).
-- Densité : barre latérale de 264 px · élément de menu de 48 px · cartes de 24 px de padding · lignes de tableau de 56 px.
+- Densité : barre latérale de 232 px · élément de menu de 40 px · cartes de 20 px de padding · lignes de tableau de 48 px.
 
 ## 6. Inventaire des composants existants
 
@@ -127,6 +128,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Les ombres à 0,1 d'opacité posées sur tous les éléments.
 - Un deuxième style de bouton principal.
 - Les emoji comme icônes (seulement des SVG au trait).
+- Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, trait arrondi de **1,75**, un aplat duotone `.ic-d` (même couleur, 22 %) sur la forme principale. Menu : gris, orange sur le lien actif. Tâches : orange dans une pastille carrée arrondie.
 
 ## 9. Écarts connus dans les écrans existants
 
