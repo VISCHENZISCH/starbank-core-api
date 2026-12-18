@@ -23,16 +23,18 @@ Chargement : `https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@20
 
 Déclarées en variables CSS dans le `<helmet>` de chaque écran, utilisées en inline via `var(--…)`.
 
-Palette corail : `#E35252`, `#EC5F4A`, `#FB7B52`, `#FC9E42` (`--sb-p1` à `--sb-p4`). Deux thèmes, choisis par le réglage du système (`prefers-color-scheme`) : un blanc net en clair, un noir profond en sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+Palette : `#E35252`, `#EC5F4A`, `#FB7B52`, `#FC9E42` (`--sb-p1` à `--sb-p4`). **La dominante est l'orange** (`#FB7B52` → `#FC9E42`) : boutons, dégradés, logo. Les deux rouges restent en réserve. Deux thèmes, choisis par le réglage du système (`prefers-color-scheme`) : un blanc net en clair, un noir profond en sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 ```css
 :root{                                   /* thème clair */
   --sb-bg:#F6F6F8;  --sb-surface:#FFFFFF;  --sb-surface-2:#F3F3F6;  --sb-hover:#ECECF1;
   --sb-ink:#16161D; --sb-ink-2:#4B4B57;    --sb-ink-3:#686874;
-  /* Accent : corail #E35252, UNE action principale par zone (texte blanc à 4,5:1). */
-  --sb-accent:#E35252; --sb-accent-hover:#C94343; --sb-on-accent:#FFFFFF;
-  --sb-degrade:linear-gradient(90deg,#E35252,#EC5F4A,#FB7B52,#FC9E42); /* décors seulement */
-  --sb-degrade-texte:linear-gradient(90deg,#E35252,#EC5F4A);           /* gros titres seulement */
+  /* Accent : orange #FB7B52 en fond, UNE action principale par zone (texte foncé à 7:1). */
+  --sb-accent:#FB7B52; --sb-accent-hover:#FC9E42; --sb-on-accent:#16161D;
+  /* L'orange posé en texte, en contour de focus ou en bordure active : orange brûlé (5,2:1 sur blanc). */
+  --sb-accent-texte:#C2410C; --sb-accent-texte-hover:#9A3412;
+  --sb-degrade:linear-gradient(90deg,#FB7B52,#FC9E42);        /* décors seulement */
+  --sb-degrade-texte:linear-gradient(90deg,#C2410C,#E8590C);  /* gros titres seulement */
   /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
   --sb-ok:#E3F3E6;   --sb-ok-ink:#17462A;
   --sb-warn:#FFF1D6; --sb-warn-ink:#5C3D00;
@@ -41,17 +43,17 @@ Palette corail : `#E35252`, `#EC5F4A`, `#FB7B52`, `#FC9E42` (`--sb-p1` à `--sb-
 @media (prefers-color-scheme: dark){ :root{   /* thème sombre */
   --sb-bg:#0B0B0F;  --sb-surface:#15151B;  --sb-surface-2:#1C1C24;  --sb-hover:#24242E;
   --sb-ink:#F4F4F6; --sb-ink-2:#B6B6C2;    --sb-ink-3:#8F8F9D;
-  /* Accent : corail clair #FB7B52, texte foncé à 7:1 (le blanc ne passe pas sur ce corail). */
-  --sb-accent:#FB7B52; --sb-accent-hover:#FC9E42; --sb-on-accent:#16161D;
+  --sb-accent-texte:#FB7B52; --sb-accent-texte-hover:#FC9E42;  /* lisible sur le noir */
   --sb-degrade-texte:linear-gradient(90deg,#FB7B52,#FC9E42);
   --sb-err:#F87171;
 }}
 ```
 
-- Le dégradé complet ne porte jamais de texte courant : sur fond clair, `#FB7B52` et `#FC9E42` descendent sous 3:1.
-- Sur l'accent, le texte est blanc en clair et foncé en sombre : toujours passer par `--sb-on-accent`.
+- Sur l'orange, le texte est toujours foncé (`--sb-on-accent`) : le blanc tombe à 2,6:1.
+- Un texte, un contour ou une bordure en orange passe par `--sb-accent-texte`, jamais par `--sb-accent` (2,6:1 sur blanc).
+- Le dégradé `--sb-degrade` ne porte jamais de texte.
 
-Le logo existe en deux fichiers : `wwwroot/img/logo-starbank.svg` (texte foncé, pour le thème clair) et `logo-starbank-sombre.svg` (texte clair). L'anneau porte le dégradé corail. Ils s'insèrent avec `<picture>` et une `<source media="(prefers-color-scheme: dark)">`. L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.
+Le logo existe en deux fichiers : `wwwroot/img/logo-starbank.svg` (texte foncé, pour le thème clair) et `logo-starbank-sombre.svg` (texte clair). L'anneau porte le dégradé orange. Ils s'insèrent avec `<picture>` et une `<source media="(prefers-color-scheme: dark)">`. L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.
 
 - **Une seule** action en accent par zone visible.
 - Les teintes d'état ne servent qu'aux statuts, aux alertes et aux résultats. Jamais comme fond décoratif.

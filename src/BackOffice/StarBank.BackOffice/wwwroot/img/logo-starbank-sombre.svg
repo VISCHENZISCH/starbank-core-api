@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 34" role="img" aria-label="StarBank">
 <defs>
   <linearGradient id="anneau" x1="2" y1="22" x2="29" y2="10" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#E35252"/><stop offset=".34" stop-color="#EC5F4A"/><stop offset=".67" stop-color="#FB7B52"/><stop offset="1" stop-color="#FC9E42"/>
+    <stop offset="0" stop-color="#FB7B52"/><stop offset="1" stop-color="#FC9E42"/>
   </linearGradient>
   <!-- L'anneau passe devant l'étoile : on la découpe au lieu de peindre un liseré à la couleur du fond. -->
   <mask id="decoupe" maskUnits="userSpaceOnUse" x="0" y="-2" width="34" height="36">
