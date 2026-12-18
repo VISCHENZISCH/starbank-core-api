@@ -11,29 +11,28 @@ Les « composants » sont donc des **motifs de balisage** à recopier à l'ident
 
 | Rôle | Famille | Graisses autorisées |
 |---|---|---|
-| Display | Plus Jakarta Sans | 200 (grands chiffres, titres H1) · 800 (sur-titres, libellés de KPI) |
-| Body | Plus Jakarta Sans | 400 · 500 · 600 |
-| Mono | JetBrains Mono | 500 (identifiants, n° client, n° de compte, codes, IP, raccourcis clavier) |
+| Display | Red Hat Display | 500 (grands chiffres, titres H1) · 800 (sur-titres, libellés de KPI, mots forts) |
+| Body | Red Hat Display | 500 (par défaut) · 600 |
+| Mono | Red Hat Mono | 500 (identifiants, n° client, n° de compte, codes, IP, raccourcis clavier) |
 
-Chargement : `https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;400;500;600;800&family=JetBrains+Mono:wght@500&display=swap`
+Chargement : auto-hébergées dans `wwwroot/fonts` (licence OFL, sources Fontsource). La CSP n'autorise que `font-src 'self'` : aucun chargement depuis Google Fonts. Red Hat Display est en version variable (graisses 300 à 900).
 
-**Interdites** : Inter, Roboto, Open Sans, Arial, system-ui, et toute police par défaut du navigateur.
+**Interdites** : Inter, Roboto, Open Sans, Arial, system-ui, et toute police par défaut du navigateur. Aucune graisse sous 500 pour le texte.
 
 ## 2. Couleur : une dominante, un accent
 
-Déclarées en variables CSS dans le `<helmet>` de chaque écran, utilisées en inline via `var(--…)`.
-
-Palette : `#E35252`, `#EC5F4A`, `#FB7B52`, `#FC9E42` (`--sb-p1` à `--sb-p4`). **La dominante est l'orange** (`#FB7B52` → `#FC9E42`) : boutons, dégradés, logo. Les deux rouges restent en réserve. Deux thèmes, choisis par le réglage du système (`prefers-color-scheme`) : un blanc net en clair, un noir profond en sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+Orange exact : `#FF6A1F` (principal : boutons, barre active du graphique, accents) et `#FF8443` (le même orange au survol). Deux thèmes, choisis par le réglage du système (`prefers-color-scheme`) : un blanc net en clair, un noir profond en sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 ```css
 :root{                                   /* thème clair */
+  --sb-orange:#FF6A1F; --sb-orange-survol:#FF8443;
   --sb-bg:#F6F6F8;  --sb-surface:#FFFFFF;  --sb-surface-2:#F3F3F6;  --sb-hover:#ECECF1;
   --sb-ink:#16161D; --sb-ink-2:#4B4B57;    --sb-ink-3:#686874;
-  /* Accent : orange #FB7B52 en fond, UNE action principale par zone (texte foncé à 7:1). */
-  --sb-accent:#FB7B52; --sb-accent-hover:#FC9E42; --sb-on-accent:#16161D;
+  /* Accent : orange en fond, UNE action principale par zone (texte #0C0C0C à 6,8:1). */
+  --sb-accent:#FF6A1F; --sb-accent-hover:#FF8443; --sb-on-accent:#0C0C0C;
   /* L'orange posé en texte, en contour de focus ou en bordure active : orange brûlé (5,2:1 sur blanc). */
   --sb-accent-texte:#C2410C; --sb-accent-texte-hover:#9A3412;
-  --sb-degrade:linear-gradient(90deg,#FB7B52,#FC9E42);        /* décors seulement */
+  --sb-degrade:linear-gradient(90deg,#FF6A1F,#FF8443);        /* décors seulement */
   --sb-degrade-texte:linear-gradient(90deg,#C2410C,#E8590C);  /* gros titres seulement */
   /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
   --sb-ok:#E3F3E6;   --sb-ok-ink:#17462A;
@@ -41,16 +40,19 @@ Palette : `#E35252`, `#EC5F4A`, `#FB7B52`, `#FC9E42` (`--sb-p1` à `--sb-p4`). *
   --sb-err:#B42318;  --sb-err-bg:rgba(180,35,24,.08);
 }
 @media (prefers-color-scheme: dark){ :root{   /* thème sombre */
-  --sb-bg:#0B0B0F;  --sb-surface:#15151B;  --sb-surface-2:#1C1C24;  --sb-hover:#24242E;
-  --sb-ink:#F4F4F6; --sb-ink-2:#B6B6C2;    --sb-ink-3:#8F8F9D;
-  --sb-accent-texte:#FB7B52; --sb-accent-texte-hover:#FC9E42;  /* lisible sur le noir */
-  --sb-degrade-texte:linear-gradient(90deg,#FB7B52,#FC9E42);
+  --sb-bg:#0C0C0C;         /* fond de page (et texte posé sur l'orange) */
+  --sb-surface:#171717;    /* cartes, barre latérale */
+  --sb-surface-2:#1F1F1F;  /* champs, pastilles, éléments posés sur une carte */
+  --sb-hover:#242424;      /* survol */
+  --sb-ink:#F5F5F5; --sb-ink-2:#B8B8B8; --sb-ink-3:#8F8F8F;
+  --sb-accent-texte:#FF6A1F; --sb-accent-texte-hover:#FF8443;  /* lisible sur le noir (6,3:1) */
+  --sb-degrade-texte:linear-gradient(90deg,#FF6A1F,#FF8443);
   --sb-err:#F87171;
 }}
 ```
 
-- Sur l'orange, le texte est toujours foncé (`--sb-on-accent`) : le blanc tombe à 2,6:1.
-- Un texte, un contour ou une bordure en orange passe par `--sb-accent-texte`, jamais par `--sb-accent` (2,6:1 sur blanc).
+- Sur l'orange, le texte est toujours `#0C0C0C` (`--sb-on-accent`) : le blanc tombe à 2,9:1.
+- Un texte, un contour ou une bordure en orange passe par `--sb-accent-texte`, jamais par `--sb-accent` (2,9:1 sur blanc).
 - Le dégradé `--sb-degrade` ne porte jamais de texte.
 
 Le logo existe en deux fichiers : `wwwroot/img/logo-starbank.svg` (texte foncé, pour le thème clair) et `logo-starbank-sombre.svg` (texte clair). L'anneau porte le dégradé orange. Ils s'insèrent avec `<picture>` et une `<source media="(prefers-color-scheme: dark)">`. L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.

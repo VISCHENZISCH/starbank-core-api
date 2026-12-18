@@ -5,28 +5,29 @@
    ========================================================================== */
 
 /* ---------- 1. Polices (auto-hébergées, OFL) ---------- */
+/* Red Hat Display (variable 300–900) pour tout le texte ; Red Hat Mono pour les identifiants et montants techniques. */
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Red Hat Display';
   font-style: normal;
-  font-weight: 200 800;
+  font-weight: 300 900;
   font-display: swap;
-  src: url(../fonts/plus-jakarta-sans-latin-ext.woff2) format('woff2');
+  src: url(../fonts/red-hat-display-latin-ext.woff2) format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Red Hat Display';
   font-style: normal;
-  font-weight: 200 800;
+  font-weight: 300 900;
   font-display: swap;
-  src: url(../fonts/plus-jakarta-sans-latin.woff2) format('woff2');
+  src: url(../fonts/red-hat-display-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: 'Red Hat Mono';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url(../fonts/jetbrains-mono-500-latin.woff2) format('woff2');
+  src: url(../fonts/red-hat-mono-500-latin.woff2) format('woff2');
 }
 
 /* ---------- 2. Variables ---------- */
@@ -34,9 +35,9 @@
   /* DESIGN.md §2 — palette corail : #E35252, #EC5F4A, #FB7B52, #FC9E42.
      Thème clair : blanc net. Le thème sombre (plus bas) suit le réglage du système. */
   color-scheme: light;
-  --sb-p1: #E35252; --sb-p2: #EC5F4A; --sb-p3: #FB7B52; --sb-p4: #FC9E42;
-  /* Dominante orange : #FB7B52 → #FC9E42 (boutons, dégradés) ; #E35252 et #EC5F4A restent en réserve. */
-  --sb-degrade: linear-gradient(90deg, var(--sb-p3) 0%, var(--sb-p4) 100%);
+  --sb-orange: #FF6A1F;          /* orange principal : boutons, barre active, accents */
+  --sb-orange-survol: #FF8443;   /* le même orange au survol */
+  --sb-degrade: linear-gradient(90deg, var(--sb-orange) 0%, var(--sb-orange-survol) 100%);
   /* Dégradé posé sur du texte : orange brûlé en clair (≥ 3:1 sur blanc, gros titres seulement). */
   --sb-degrade-texte: linear-gradient(90deg, #C2410C 0%, #E8590C 100%);
 
@@ -48,11 +49,11 @@
   --sb-ink: #16161D;
   --sb-ink-2: #4B4B57;
   --sb-ink-3: #686874;
-  /* accent : orange #FB7B52, une action principale par zone (texte foncé à 7:1 : le blanc ne passe pas) */
-  --sb-accent: #FB7B52;
-  --sb-accent-hover: #FC9E42;
-  --sb-on-accent: #16161D;
-  /* accent posé en texte, contour de focus ou bordure active : orange brûlé (5,2:1 sur blanc) */
+  /* accent : orange #FF6A1F, une action principale par zone (texte #0C0C0C à 6,8:1 : le blanc ne passe pas) */
+  --sb-accent: var(--sb-orange);
+  --sb-accent-hover: var(--sb-orange-survol);
+  --sb-on-accent: #0C0C0C;
+  /* accent posé en texte, contour de focus ou bordure active : orange brûlé (5,2:1 sur blanc ; #FF6A1F n'y fait que 2,9:1) */
   --sb-accent-texte: #C2410C;
   --sb-accent-texte-hover: #9A3412;
   /* teintes d'état */
@@ -91,35 +92,35 @@
   /* §5 — rayons */
   --sb-r-card: 24px; --sb-r-block: 16px; --sb-r-field: 16px; --sb-r-pill: 999px;
   /* §1 — polices */
-  --sb-font: 'Plus Jakarta Sans', sans-serif;
-  --sb-mono: 'JetBrains Mono', monospace;
+  --sb-font: 'Red Hat Display', sans-serif;
+  --sb-mono: 'Red Hat Mono', monospace;
 }
 
 /* Thème sombre : noir profond, surfaces à peine relevées ; l'accent orange garde son texte foncé. */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --sb-degrade-texte: linear-gradient(90deg, var(--sb-p3) 0%, var(--sb-p4) 100%);
-    --sb-bg: #0B0B0F;
-    --sb-surface: #15151B;
-    --sb-surface-2: #1C1C24;
-    --sb-hover: #24242E;
+    --sb-degrade-texte: linear-gradient(90deg, var(--sb-orange) 0%, var(--sb-orange-survol) 100%);
+    --sb-bg: #0C0C0C;              /* fond de page */
+    --sb-surface: #171717;         /* cartes, barre latérale */
+    --sb-surface-2: #1F1F1F;       /* champs, pastilles, éléments posés sur une carte */
+    --sb-hover: #242424;           /* survol */
     --sb-line: rgba(255,255,255,.08);
-    --sb-ink: #F4F4F6;
-    --sb-ink-2: #B6B6C2;
-    --sb-ink-3: #8F8F9D;
-    --sb-accent-texte: #FB7B52;
-    --sb-accent-texte-hover: #FC9E42;
+    --sb-ink: #F5F5F5;
+    --sb-ink-2: #B8B8B8;
+    --sb-ink-3: #8F8F8F;
+    --sb-accent-texte: var(--sb-orange);
+    --sb-accent-texte-hover: var(--sb-orange-survol);
     --sb-ok: #12301D;   --sb-ok-ink: #8FE0A8;
     --sb-warn: #3A2C0C; --sb-warn-ink: #F5D27A;
     --sb-err: #F87171;  --sb-err-bg: rgba(248,113,113,.12);
     --sb-ok-text: #6BD48E;
     --sb-ok-hover: #183D26;
     --sb-ok-dot: #4CC274;
-    --sb-label: #D0D0DA;
-    --sb-bar: #2C2C36;
-    --sb-sk-hi: #23232C;
-    --sb-link-hover: #FC9E42;
+    --sb-label: #D4D4D4;
+    --sb-bar: #2A2A2A;
+    --sb-sk-hi: #242424;
+    --sb-link-hover: var(--sb-orange-survol);
     --sb-err-hover: #FCA5A5;
     --sb-line-soft: rgba(255,255,255,.05);
     --sb-border: rgba(255,255,255,.14);
@@ -142,7 +143,7 @@
 /* ---------- 3. Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--sb-bg); }
-body { font-family: var(--sb-font); color: var(--sb-ink); font-size: 16px; }
+body { font-family: var(--sb-font); color: var(--sb-ink); font-size: 16px; font-weight: 500; }
 button, input, textarea, select { font-family: var(--sb-font); }
 a { color: var(--sb-accent-texte); }
 a:hover { color: var(--sb-link-hover); }
@@ -178,9 +179,9 @@ svg { flex: none; }
 
 /* ---------- 4. Typographie (§4) ---------- */
 .sb-caption { font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--sb-ink-3); }
-.sb-h1 { font-size: 48px; font-weight: 200; letter-spacing: -1.6px; line-height: 1.05; }
-.sb-display { font-size: 48px; font-weight: 200; letter-spacing: -1.6px; line-height: 1; }
-.sb-hero { font-size: 144px; font-weight: 200; letter-spacing: -6px; line-height: .85; }
+.sb-h1 { font-size: 48px; font-weight: 500; letter-spacing: -1.6px; line-height: 1.05; }
+.sb-display { font-size: 48px; font-weight: 500; letter-spacing: -1.6px; line-height: 1; }
+.sb-hero { font-size: 144px; font-weight: 500; letter-spacing: -6px; line-height: .85; }
 .sb-hero .sb-unite-48 { font-size: 48px; letter-spacing: -1.6px; color: var(--sb-ink-3); }
 .sb-unite { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--sb-ink-3); }
 .sb-titre-carte { font-size: 16px; font-weight: 800; }
@@ -383,7 +384,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .sb-kpis { background: var(--sb-surface); border-radius: var(--sb-r-card); padding: 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .sb-kpi { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sb-kpi + .sb-kpi { padding-left: 24px; border-left: 1px solid var(--sb-line); }
-.sb-kpi-valeur { font-size: 48px; font-weight: 200; letter-spacing: -1.6px; line-height: 1; }
+.sb-kpi-valeur { font-size: 48px; font-weight: 500; letter-spacing: -1.6px; line-height: 1; }
 .sb-kpi-valeur--vide { color: var(--sb-ink-3); }
 .sb-kpi-sous { font-size: 14px; color: var(--sb-ink-2); }
 .sb-kpi-sous--hausse { color: var(--sb-ok-text); }
@@ -608,8 +609,8 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 
 /* Volet d'accueil : le message de bienvenue, puis le logo en grand. */
 .cx-accueil { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; }
-.cx-accroche { font-size: 44px; font-weight: 300; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
-.cx-accroche strong { font-weight: 700; }
+.cx-accroche { font-size: 44px; font-weight: 500; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
+.cx-accroche strong { font-weight: 800; }
 .cx-degrade { background: var(--sb-degrade-texte); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cx-logo-grand { display: block; width: 340px; max-width: 100%; height: auto; }
 .cx-logo--panneau { display: none; height: 34px; width: auto; align-self: flex-start; }
@@ -619,7 +620,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   border: 1px solid var(--sb-border); border-radius: var(--sb-r-card);
   background: var(--sb-surface); }
 .cx-panneau::after { content: ""; position: absolute; top: 0; right: 0; width: 56px; height: 56px; pointer-events: none;
-  clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(225deg, var(--sb-p4) 0%, var(--sb-p3) 100%); }
+  clip-path: polygon(0 0, 100% 0, 100% 100%); background: linear-gradient(225deg, var(--sb-orange-survol) 0%, var(--sb-orange) 100%); }
 .cx-cote { width: 100%; display: flex; flex-direction: column; gap: 18px; }
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
