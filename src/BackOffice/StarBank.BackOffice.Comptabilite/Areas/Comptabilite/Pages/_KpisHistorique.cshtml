@@ -1,0 +1,11 @@
+@model StarBank.BackOffice.Comptabilite.Transactions.VueHistorique
+@*
+    Dans la page : à sa place. Dans une réponse htmx : hx-swap-oob remplace les chiffres clés de la page,
+    hors de la zone des résultats (ils dépendent de la période).
+*@
+<sb-kpis id="kpis-historique" libelle-aria="Chiffres clés de la période" hx-swap-oob="@(ViewData[StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.HistoriqueModel.HorsZone] is true ? "true" : null)">
+    @foreach (var k in Model.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>

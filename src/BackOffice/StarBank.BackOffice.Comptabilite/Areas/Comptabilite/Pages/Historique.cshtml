@@ -1,0 +1,71 @@
+@page
+@model StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.HistoriqueModel
+@using StarBank.BackOffice.Comptabilite.Transactions
+@{
+    ViewData["Title"] = "Historique";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <p class="sb-caption">COMPTABILITÉ</p>
+    <h1 class="sb-h1">Historique</h1>
+    <p class="sb-texte-2">Les transactions validées ou rejetées, avec leur motif : chaque décision est aussi dans le journal d'audit.</p>
+</div>
+
+<partial name="_KpisHistorique" model="vue" />
+
+@*
+    Période, filtre et recherche dans un seul formulaire GET : chaque requête porte les trois.
+    htmx ne remplace que #resultats-historique (et les chiffres clés, hors zone) : la recherche garde le focus.
+*@
+<section aria-labelledby="t-historique" class="sb-carte" hx-target="#resultats-historique" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#resultats-historique">
+    <h2 id="t-historique" class="sr-only">Décisions</h2>
+    <form method="get" action="@VueHistorique.UrlBase" hx-get="@VueHistorique.UrlBase" hx-trigger="submit, change from:#periodes-historique, change from:#filtres-historique, input delay:300ms from:#q-historique" hx-sync="this:replace" role="search" class="sb-carte-tete">
+        <div class="sb-rangee">
+            <fieldset id="periodes-historique" class="seg seg--nuit">
+                <legend class="sr-only">Période</legend>
+                @foreach (var p in vue.Periodes)
+                {
+                    <label class="seg-btn tr"><input type="radio" name="periode" value="@p.Valeur" checked="@p.Actif">@p.Libelle</label>
+                }
+            </fieldset>
+            <fieldset id="filtres-historique" class="filtres">
+                <legend class="sr-only">Décision</legend>
+                @foreach (var f in vue.Filtres)
+                {
+                    <label class="fp tr"><input type="radio" name="decision" value="@f.Valeur" checked="@f.Actif">@f.Libelle</label>
+                }
+            </fieldset>
+        </div>
+        <label class="fw tr fw--recherche">
+            <sb-icone nom="recherche" taille="18" />
+            <input id="q-historique" type="search" name="q" value="@vue.Texte" aria-label="Rechercher une décision" placeholder="Réf., client, compte ou employé…" maxlength="@VueHistorique.LongueurMaxRecherche" autocomplete="off">
+        </label>
+        <button type="submit" class="sr-only">Rechercher</button>
+    </form>
+    <div id="resultats-historique" class="resultats">
+        <partial name="@StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.HistoriqueModel.VueResultats" model="vue" />
+    </div>
+</section>
+
+@if (Model.Detail is { } d)
+{
+    <sb-fenetre id="fenetre-detail" titre="@d.Reference" sur-titre="@d.SurTitre" ton="@(d.Rejet ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@d.Compte</span></p>
+            <p class="compte-nom">@d.Client</p>
+            <p class="sb-meta">@d.Operation · <span class="fw-600 c-ink">@d.Montant</span></p>
+        </div>
+        <dl class="infos">
+            <div><dt>Saisie par</dt><dd>@d.Saisie</dd></div>
+            <div><dt>Décision</dt><dd>@d.Decision</dd></div>
+        </dl>
+        <div>
+            <p class="champ-libelle">Motif</p>
+            <p class="motif-complet">@d.Motif</p>
+        </div>
+        <div class="fenetre-pied">
+            <p class="fenetre-pied-note">Décision définitive, enregistrée dans le journal d'audit.</p>
+            <sb-bouton variante="Secondaire" href="@vue.Url">Fermer</sb-bouton>
+        </div>
+    </sb-fenetre>
+}

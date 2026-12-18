@@ -46,7 +46,7 @@
                     @foreach (var t in Model.Lignes)
                     {
                         <tr>
-                            <td><span class="mono-14">@t.Reference</span></td>
+                            <td class="nowrap"><span class="mono-14">@t.Reference</span></td>
                             <td title="@t.Client"><span class="ell fw-500">@t.Client</span><span class="ell t-14 c-ink-3 mono">@t.Compte</span></td>
                             <td><span class="ell">@t.Operation</span><span class="ell t-14 c-ink-3">@t.Saisie</span></td>
                             <td class="montant">@t.Montant</td>

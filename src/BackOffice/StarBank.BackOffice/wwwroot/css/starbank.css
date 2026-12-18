@@ -130,6 +130,7 @@ svg { flex: none; }
 .t-16 { font-size: 16px; }
 .lh-15 { line-height: 1.5; }
 .ml-auto { margin-left: auto; }
+.mt-4 { margin-top: 4px; }
 .mt-8 { margin-top: 8px; }
 .self-start { align-self: flex-start; }
 
@@ -319,6 +320,7 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .resultats.htmx-request { opacity: .55; }
 
 .seg { display: flex; gap: 2px; background: var(--sb-surface); border-radius: var(--sb-r-pill); padding: 3px; flex-wrap: wrap; }
+fieldset.seg { border: 0; margin: 0; min-width: 0; }
 .seg--nuit { background: var(--sb-bg); }
 .seg--debut { align-self: flex-start; }
 .seg-btn { height: 34px; padding: 0 14px; border-radius: var(--sb-r-pill); border: 0; background: transparent; color: var(--sb-ink-2); font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; position: relative; }
@@ -374,8 +376,10 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .t-client > span:last-child { min-width: 0; }
 .t-actions { display: inline-flex; gap: 8px; }
 .t--attente td { height: 64px; }
+.motif-complet { margin: 8px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .col-6 { width: 6%; } .col-7 { width: 7%; } .col-9 { width: 9%; } .col-12 { width: 12%; }
 .col-13 { width: 13%; } .col-14 { width: 14%; } .col-15 { width: 15%; } .col-22 { width: 22%; }
+.col-10 { width: 10%; } .col-16 { width: 16%; } .col-17 { width: 17%; } .col-19 { width: 19%; } .col-20 { width: 20%; }
 .col-18 { width: 18%; } .col-24 { width: 24%; } .col-25 { width: 25%; } .col-27 { width: 27%; } .col-28 { width: 28%; } .col-29 { width: 29%; }
 
 /* Pagination */

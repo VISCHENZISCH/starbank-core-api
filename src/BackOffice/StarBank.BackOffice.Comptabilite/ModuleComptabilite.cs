@@ -22,7 +22,7 @@ public sealed class ModuleComptabilite : IModuleBackOffice
     public IReadOnlyList<EntreeMenu> Menu =>
     [
         new("Transactions en attente", "/Comptabilite/TransactionsEnAttente", "liste", CleEnAttente),
-        new("Historique", "/AVenir?ecran=Historique", "horloge"),
+        new("Historique", "/Comptabilite/Historique", "horloge"),
         new("Rapprochements", "/AVenir?ecran=Rapprochements", "balance"),
     ];
 

@@ -14,7 +14,44 @@ public interface ITransactionsEnAttenteApi
 
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<IssueDecision> DeciderAsync(Validateur comptable, Guid transactionId, DecisionTransaction decision, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Historique des décisions, les plus récentes d'abord. ENDPOINT MANQUANT : GET /api/transactions?statut=Validee|Rejetee
+    /// avec la période, la recherche, la pagination, l'auteur de la décision et son motif (TransactionDto n'a que MotifRejet).
+    /// Le résumé porte sur la période seule, sans le filtre ni la recherche.
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<PageHistorique> ListerHistoriqueAsync(Validateur comptable, RechercheHistorique recherche, CancellationToken ct);
+
+    /// <summary>Null si la transaction n'a pas encore de décision ou n'existe pas.</summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<DecisionPassee?> LireDecisionAsync(Validateur comptable, Guid transactionId, CancellationToken ct);
 }
+
+public enum PeriodeHistorique { Aujourdhui, SeptJours, TrenteJours }
+
+public enum FiltreDecisions { Toutes, Validees, Rejetees }
+
+/// <param name="Texte">Référence, client, compte ou employé (sans tenir compte de la casse ni des accents).</param>
+public sealed record RechercheHistorique(PeriodeHistorique Periode, FiltreDecisions Filtre, string? Texte, int Page, int Taille);
+
+public sealed record DecisionPassee(
+    Guid Id,
+    string Reference,
+    string Compte,
+    string Client,
+    string Operation,
+    decimal Montant,
+    string SaisiePar,
+    DateTimeOffset SaisieLe,
+    DecisionTransaction Decision,
+    string DecidePar,
+    DateTimeOffset DecideLe,
+    string Motif);
+
+public sealed record ResumeHistorique(int Decisions, int Validees, int Rejetees, decimal MontantValide);
+
+public sealed record PageHistorique(IReadOnlyList<DecisionPassee> Decisions, int Total, int Page, int Taille, ResumeHistorique Resume);
 
 /// <summary>Employé qui décide : identifiant pour les droits, identifiant de connexion pour le journal.</summary>
 public sealed record Validateur(Guid Id, string Login);
