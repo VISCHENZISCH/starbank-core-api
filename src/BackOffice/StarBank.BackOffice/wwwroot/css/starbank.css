@@ -547,14 +547,9 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 .toast form { margin: 0; }
 
 /* ---------- 19. Connexion ---------- */
-/* Fond bleu nuit (photo floutée sous un voile) ; carte en deux volets : présentation à gauche, formulaire à droite.
+/* Fond bleu nuit uni ; deux volets posés dessus : accueil à gauche, formulaire à droite.
    Netteté : bordures fines et dégradés plutôt que des ombres portées. */
-.cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center;
-  background:
-    radial-gradient(55% 45% at 12% 8%, rgba(70,120,210,.30), transparent 70%),
-    radial-gradient(45% 55% at 92% 92%, rgba(50,95,190,.22), transparent 70%),
-    linear-gradient(rgba(4,12,26,.74), rgba(4,12,26,.74)),
-    #061226 url(../img/fond-connexion.jpg) center / cover no-repeat; }
+.cx-page { min-height: 100vh; padding: 48px 24px; display: flex; align-items: center; justify-content: center; background: #061226; }
 
 /* Palette sombre limitée à la carte : les composants communs (boutons, alertes, aide) s'y recolorent seuls. */
 .cx-carte {
@@ -578,37 +573,21 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   --sb-link-hover: #F7F5F0;
   --sb-err: #F97066;
   --sb-err-bg: rgba(249,112,102,.14);
-  position: relative; width: 100%; max-width: 1000px; min-height: 540px;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
-  border-radius: var(--sb-r-card); border: 1px solid var(--cx-trait);
-  background: linear-gradient(135deg, #0D2346 0%, #091A35 55%, #071428 100%);
-  overflow: hidden; color: var(--sb-ink);
+  width: 100%; max-width: 1040px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 64px;
+  color: var(--sb-ink);
 }
 
-/* Volet de présentation */
-.cx-accueil { position: relative; isolation: isolate; padding: 56px 48px 36px; display: flex; flex-direction: column; gap: 18px; }
-.cx-accueil::before { content: ""; position: absolute; top: 16px; left: 18px; width: 84px; height: 30px; z-index: -1;
-  background-image: radial-gradient(rgba(200,215,240,.32) 1px, transparent 1.5px); background-size: 12px 12px; }
-.cx-vague { position: absolute; left: 0; bottom: 0; width: 240px; height: 96px; z-index: -1; pointer-events: none; }
-.cx-logo { display: block; align-self: flex-start; height: 44px; width: auto; }
-.cx-logo--panneau { display: none; height: 34px; }
-.cx-filet { width: 160px; height: 3px; margin-top: 14px; border-radius: var(--sb-r-pill);
-  background: linear-gradient(90deg, var(--cx-or) 0 40%, rgba(226,188,110,.22) 40%, transparent 100%); }
-.cx-accroche { font-size: 40px; font-weight: 300; line-height: 1.12; letter-spacing: -1px; color: var(--sb-ink); }
+/* Volet d'accueil : le message de bienvenue, puis le logo en grand. */
+.cx-accueil { display: flex; flex-direction: column; align-items: flex-start; gap: 40px; }
+.cx-accroche { font-size: 44px; font-weight: 300; line-height: 1.12; letter-spacing: -1.2px; color: var(--sb-ink); }
 .cx-accroche strong { font-weight: 700; }
 .cx-or { background: linear-gradient(180deg, #F6D892 0%, #D9A64A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.cx-accroche-texte { max-width: 440px; font-size: 15px; line-height: 1.6; color: var(--sb-ink-2); }
-.cx-atouts { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 12px; }
-.cx-atouts li { display: flex; align-items: center; gap: 10px; padding: 2px 18px; font-size: 13px; line-height: 1.35; color: var(--sb-ink-2); }
-.cx-atouts li:first-child { padding-left: 0; }
-.cx-atouts li + li { border-left: 1px solid var(--sb-line); }
-.cx-atouts svg { color: var(--cx-or); }
-.cx-devise { margin-top: auto; padding-top: 16px; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 13px; font-style: italic; letter-spacing: .2em; color: var(--sb-ink-2); }
-.cx-devise::before, .cx-devise::after { content: ""; flex: 0 0 32px; height: 1px; background: var(--sb-line); }
-.cx-devise em { color: var(--cx-or); }
+.cx-logo-grand { display: block; width: 340px; max-width: 100%; height: auto; }
+.cx-logo--panneau { display: none; height: 34px; width: auto; align-self: flex-start; }
 
 /* Volet du formulaire : carte bordée, coin doré en haut à droite */
-.cx-panneau { position: relative; margin: -1px -1px -1px 0; padding: 32px 36px; display: flex; align-items: center; overflow: hidden;
+.cx-panneau { position: relative; padding: 32px 36px; display: flex; align-items: center; overflow: hidden;
   border: 1px solid rgba(140,175,235,.3); border-radius: var(--sb-r-card);
   background: linear-gradient(165deg, #12294F 0%, #0C2244 45%, #08172F 100%); }
 .cx-panneau::after { content: ""; position: absolute; top: 0; right: 0; width: 56px; height: 56px; pointer-events: none;
@@ -674,9 +653,9 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
 
 /* Écran moyen : la présentation se resserre. */
 @container sb (max-width: 1080px) {
-  .cx-carte { max-width: 920px; grid-template-columns: minmax(0, 1fr) minmax(0, 390px); }
-  .cx-accueil { padding: 52px 36px 32px; }
-  .cx-accroche { font-size: 34px; }
+  .cx-carte { grid-template-columns: minmax(0, 1fr) minmax(0, 390px); gap: 40px; }
+  .cx-accroche { font-size: 36px; }
+  .cx-logo-grand { width: 280px; }
   .cx-panneau { padding: 28px 30px; }
 }
 
@@ -697,9 +676,9 @@ textarea.fld { height: auto; padding: 16px; line-height: 1.5; resize: vertical; 
   .sb-heros { grid-template-columns: minmax(0, 1fr); }
   .sb-heros-cel + .sb-heros-cel { padding-left: 0; border-left: 0; }
   .cx-page { padding: 16px; align-items: flex-start; }
-  .cx-carte { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .cx-carte { grid-template-columns: minmax(0, 1fr); }
   .cx-accueil { display: none; }
-  .cx-panneau { margin: -1px; padding: 28px 20px; }
+  .cx-panneau { padding: 28px 20px; }
   .cx-logo--panneau { display: block; }
   .cx-titre { font-size: 24px; }
 }
