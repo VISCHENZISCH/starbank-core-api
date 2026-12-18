@@ -38,6 +38,11 @@ public static class Icones
         ["personne"] = """<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6"/>""",
         ["debit"] = """<path d="M12 19V5M5 12l7-7 7 7"/>""",
         ["credit"] = """<path d="M12 5v14M5 12l7 7 7-7"/>""",
+        ["qr"] = """<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20h2"/>""",
+        ["connexion"] = """<path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/>""",
+        ["bouclier"] = """<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>""",
+        ["echange"] = """<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>""",
+        ["barres"] = """<path d="M5 20v-6M10 20V9M15 20v-9M20 20V5"/>""",
     };
 
     /// <summary>Étoile pleine du logo.</summary>

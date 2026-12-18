@@ -11,35 +11,58 @@
     <main class="cx-page">
         <div class="cx-carte">
             <section class="cx-accueil" aria-label="Présentation">
+                <svg class="cx-vague" viewBox="0 0 300 140" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="cx-vague-or" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stop-color="#E2BC6E" stop-opacity=".95" />
+                            <stop offset="1" stop-color="#E2BC6E" stop-opacity="0" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M0 52C58 104 150 132 300 140H0Z" fill="url(#cx-vague-or)" />
+                    <path d="M0 30C70 92 170 124 300 132" fill="none" stroke="#5B86D6" stroke-opacity=".45" stroke-width="1.5" />
+                </svg>
+
+                <img src="~/img/logo-starbank-clair.svg" asp-append-version="true" alt="StarBank" class="cx-logo" width="170" height="44">
                 <span class="cx-filet" aria-hidden="true"></span>
-                <p class="cx-accroche">Bienvenue sur votre espace StarBank</p>
+
+                <p class="cx-accroche">Bienvenue <strong>sur votre</strong><br>espace <strong class="cx-or">StarBank</strong></p>
                 <p class="cx-accroche-texte">Clients, comptes, crédits et opérations de l'agence : tous vos outils de travail, réunis au même endroit.</p>
+
+                <ul class="cx-atouts">
+                    <li><sb-icone nom="comptes" taille="24" /><span>Gérez<br>vos comptes</span></li>
+                    <li><sb-icone nom="echange" taille="24" /><span>Effectuez<br>vos opérations</span></li>
+                    <li><sb-icone nom="barres" taille="24" /><span>Suivez<br>vos activités</span></li>
+                </ul>
+
+                <p class="cx-devise"><span>Plus proche de vous, plus loin <em>avec vous</em></span></p>
             </section>
 
             <div class="cx-panneau">
                 <div class="cx-cote">
-                    <img src="~/img/logo-starbank-clair.svg" asp-append-version="true" alt="StarBank" class="cx-logo" width="132" height="34">
+                    <img src="~/img/logo-starbank-clair.svg" asp-append-version="true" alt="StarBank" class="cx-logo cx-logo--panneau" width="132" height="34">
 
                     @if (Model.Etape == 1)
                     {
                         <form method="post" class="cx-form" novalidate>
                             <input type="hidden" name="retour" value="@Model.Retour">
                             <ol class="cx-etapes" aria-label="Étape 1 sur 2">
-                                <li aria-current="step">Identifiants</li>
-                                <li>Code</li>
+                                <li aria-current="step"><sb-icone nom="personne" taille="18" />Identifiants</li>
+                                <li><sb-icone nom="qr" taille="18" />Code</li>
                             </ol>
 
                             <div class="cx-entete">
-                                <h1 class="sb-h1 cx-titre">Se connecter</h1>
+                                <h1 class="cx-titre"><sb-icone nom="cadenas" taille="26" />Se connecter</h1>
                                 <p class="cx-sous-titre">Accès réservé au personnel de l'entreprise.</p>
                             </div>
 
                             <div class="cx-flottant">
+                                <span class="cx-champ-icone"><sb-icone nom="personne" taille="18" /></span>
                                 <input asp-for="Identifiant" class="cx-saisie cx-saisie--mono" placeholder="ex. conseiller.02" autocomplete="username" maxlength="50" autofocus="@string.IsNullOrEmpty(Model.Identifiant)">
                                 <label for="Identifiant">Identifiant employé</label>
                             </div>
 
                             <div class="cx-flottant">
+                                <span class="cx-champ-icone"><sb-icone nom="cadenas" taille="18" /></span>
                                 <input id="MotDePasse" name="MotDePasse" type="password" class="cx-saisie cx-saisie--oeil" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required autofocus="@(!string.IsNullOrEmpty(Model.Identifiant))">
                                 <label for="MotDePasse">Mot de passe</label>
                                 <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="MotDePasse" aria-pressed="false" data-sb-oeil>
@@ -53,32 +76,34 @@
                                 <p role="alert" class="alerte-err">@Model.Erreur</p>
                             }
 
-                            <sb-bouton variante="Principal" type="submit" large>Continuer</sb-bouton>
+                            <button type="submit" class="bp cx-continuer tr"><sb-icone nom="connexion" taille="20" />Continuer</button>
                         </form>
 
                         <p class="cx-separateur">ou</p>
-                        <sb-bouton variante="Secondaire" href="#aide" large>Mot de passe oublié ?</sb-bouton>
+                        <sb-bouton variante="Secondaire" href="#aide" icone="bouclier">Mot de passe oublié ?</sb-bouton>
                     }
                     else
                     {
                         <form method="post" asp-page-handler="Code" asp-route-retour="@Model.Retour" class="cx-form" novalidate>
                             <ol class="cx-etapes" aria-label="Étape 2 sur 2">
-                                <li>Identifiants</li>
-                                <li aria-current="step">Code</li>
+                                <li><sb-icone nom="personne" taille="18" />Identifiants</li>
+                                <li aria-current="step"><sb-icone nom="qr" taille="18" />Code</li>
                             </ol>
 
                             <div class="cx-entete">
-                                <h1 class="sb-h1 cx-titre">Code de vérification</h1>
+                                <h1 class="cx-titre"><sb-icone nom="bouclier" taille="26" />Code de vérification</h1>
                                 <p class="cx-sous-titre">Saisissez le code à 6 chiffres affiché dans votre application d'authentification.</p>
                             </div>
 
                             <div class="cx-flottant cx-flottant--lecture">
+                                <span class="cx-champ-icone"><sb-icone nom="personne" taille="18" /></span>
                                 <span id="IdentifiantLu" class="cx-saisie cx-saisie--mono">@Model.LoginEnAttente</span>
                                 <span class="cx-libelle" aria-hidden="true">Identifiant employé</span>
                                 <button type="submit" class="cx-modifier" asp-page-handler="Annuler" asp-route-retour="@Model.Retour" aria-describedby="IdentifiantLu" formnovalidate>Modifier</button>
                             </div>
 
                             <div class="cx-flottant">
+                                <span class="cx-champ-icone"><sb-icone nom="qr" taille="18" /></span>
                                 <input id="Code" name="Code" class="cx-saisie cx-saisie--code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" autocomplete="one-time-code" placeholder="000 000" autofocus required>
                                 <label for="Code">Code</label>
                             </div>
@@ -88,11 +113,11 @@
                                 <p role="alert" class="alerte-err">@Model.Erreur</p>
                             }
 
-                            <sb-bouton variante="Principal" type="submit" large>Continuer</sb-bouton>
+                            <button type="submit" class="bp cx-continuer tr"><sb-icone nom="connexion" taille="20" />Continuer</button>
                         </form>
 
                         <p class="cx-separateur">ou</p>
-                        <sb-bouton variante="Secondaire" href="#aide" large>Code indisponible ?</sb-bouton>
+                        <sb-bouton variante="Secondaire" href="#aide" icone="bouclier">Code indisponible ?</sb-bouton>
                     }
 
                     <p id="aide" class="cx-aide sb-aide">Identifiants perdus, code indisponible ou compte bloqué : contactez l'administrateur sécurité. Pour votre sécurité, le message d'erreur ne précise jamais lequel des champs est faux.</p>
