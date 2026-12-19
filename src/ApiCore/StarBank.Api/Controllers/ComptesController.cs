@@ -45,23 +45,31 @@ public class ComptesController(CompteService service) : ControllerBase
         return cree ? CreatedAtAction(nameof(Obtenir), new { id = compte.Id }, compte) : Ok(compte);
     }
 
+    /// <summary>
+    /// Bloque le compte (motif de 20 à 500 caractères, inscrit au journal d'audit) : 200 avec le compte. 404 hors portefeuille ;
+    /// 409 « SansEffet » si le compte est déjà bloqué.
+    /// </summary>
     [HttpPost("{id:guid}/bloquer")]
     [Authorize(Policy = Politiques.GestionClientele)]
-    public async Task<CompteDto> Bloquer(Guid id, CancellationToken ct)
-    {
-        var compte = await service.BloquerAsync(PorteeConsultation, id, ct);
-        Suivre(compte.ClientId);
-        return compte;
-    }
+    [Consumes("application/xml")]
+    public Task<CompteDto> Bloquer(Guid id, DecisionAccesRequest req, CancellationToken ct) => DefinirBlocageAsync(id, req, true, ct);
 
+    /// <summary>Débloque le compte (même motif) : 200 avec le compte. 404 hors portefeuille ; 409 « SansEffet » si le compte n'est pas bloqué.</summary>
     [HttpPost("{id:guid}/debloquer")]
     [Authorize(Policy = Politiques.GestionClientele)]
-    public async Task<CompteDto> Debloquer(Guid id, CancellationToken ct)
+    [Consumes("application/xml")]
+    public Task<CompteDto> Debloquer(Guid id, DecisionAccesRequest req, CancellationToken ct) => DefinirBlocageAsync(id, req, false, ct);
+
+    private async Task<CompteDto> DefinirBlocageAsync(Guid id, DecisionAccesRequest req, bool bloque, CancellationToken ct)
     {
-        var compte = await service.DebloquerAsync(PorteeConsultation, id, ct);
-        Suivre(compte.ClientId);
-        return compte;
+        HttpContext.Items[AuditMiddleware.CleMotif] = req.Motif.Trim();
+        // Le client est inscrit au journal même quand l'action est refusée (409).
+        Suivre((await service.ObtenirAsync(PorteeConsultation, id, ct)).ClientId);
+        return bloque
+            ? await service.BloquerAsync(PorteeConsultation, id, ct)
+            : await service.DebloquerAsync(PorteeConsultation, id, ct);
     }
+
 
     /// <summary>Historique : transactions où le compte est source ou destination.</summary>
     [HttpGet("{id:guid}/transactions")]

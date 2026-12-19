@@ -87,25 +87,6 @@ public class AdministrationTests
         Assert.Contains("hx-swap-oob", html);
     }
 
-    [Fact]
-    public async Task Export_csv_avec_bom_et_entetes()
-    {
-        await using var u = new UsineBackOffice();
-        var r = await u.Client(RolesApi.Administrateur).GetAsync("/Administration/Journal?handler=Csv&periode=30j");
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.StartsWith("text/csv", r.Content.Headers.ContentType!.ToString());
-        var octets = await r.Content.ReadAsByteArrayAsync();
-        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, octets[..3]);
-        Assert.StartsWith("Date;Employé;Action", Encoding.UTF8.GetString(octets[3..]));
-    }
-
-    [Fact]
-    public async Task Export_csv_interdit_aux_autres_roles()
-    {
-        await using var u = new UsineBackOffice();
-        var r = await u.Client(RolesApi.Comptable).GetAsync("/Administration/Journal?handler=Csv");
-        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-    }
 
     [Fact]
     public async Task Api_factice_filtre_sensibles_et_pagine()
@@ -384,7 +365,8 @@ public class AdministrationTests
         public Task<IssueRevocationSessions> RevoquerSessionsAsync(Guid employeId, CancellationToken ct) => throw new NotSupportedException();
         public Task<EchecsConnexion> ListerEchecsConnexionAsync(DateTimeOffset depuis, CancellationToken ct) => throw new NotSupportedException();
         public Task<PageAudit> RechercherAuditAsync(RechercheAudit recherche, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<EntreeAudit>> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ExportAudit> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct) => throw new NotSupportedException();
+        public Task<VerificationExport> VerifierExportAsync(byte[] fichier, CancellationToken ct) => throw new NotSupportedException();
     }
 
     [Fact]

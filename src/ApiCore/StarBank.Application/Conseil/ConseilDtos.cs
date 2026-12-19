@@ -98,6 +98,9 @@ public class PortefeuilleClientsDto
 [XmlType("CompteClient")]
 public class CompteClientDto
 {
+    /// <summary>Identifiant du compte : sert aux routes api/comptes/{id}/bloquer et /debloquer.</summary>
+    public Guid Id { get; set; }
+
     public string Numero { get; set; } = string.Empty;
     public string Intitule { get; set; } = string.Empty;
     public TypeCompte Type { get; set; }
@@ -202,6 +205,9 @@ public class FicheClientDto
 [XmlType("CompteResume")]
 public class CompteResumeDto
 {
+    /// <summary>Identifiant du compte : sert aux routes api/comptes/{id}/bloquer et /debloquer.</summary>
+    public Guid Id { get; set; }
+
     public string Numero { get; set; } = string.Empty;
     public string Intitule { get; set; } = string.Empty;
     public TypeCompte Type { get; set; }

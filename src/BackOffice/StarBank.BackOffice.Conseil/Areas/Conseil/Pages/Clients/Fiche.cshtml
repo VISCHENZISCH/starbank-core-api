@@ -115,7 +115,11 @@
             }
             else
             {
-                <p class="sb-aide">Aucun accès en ligne. La demande se fait depuis l'application StarBank ; elle apparaîtra dans « Accès en ligne ».</p>
+                <p class="sb-aide">Aucun accès en ligne. Le client peut le demander depuis l'application StarBank, ou à l'agence : la demande apparaît dans « Accès en ligne ».</p>
+                @if (vue.PeutDemanderAcces)
+                {
+                    <sb-bouton variante="Principal" href="@vue.UrlDemandeAcces" compact class="self-start">Créer une demande d'accès</sb-bouton>
+                }
             }
         </section>
 
@@ -233,6 +237,44 @@
                 <div class="sb-rangee">
                     <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
                     <sb-bouton variante="Principal" type="submit">Envoyer le code</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+
+@if (Model.FenetreDemandeAcces)
+{
+    <sb-fenetre id="fenetre-demande" titre="Créer une demande d'accès" sur-titre="ACCÈS EN LIGNE · JOURNALISÉ" ton="Accent" fermer-href="@vue.Url" serree>
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@vue.Numero</span></p>
+            <p class="compte-nom">@vue.Nom</p>
+            <p class="sb-meta">La demande est enregistrée au nom du client (canal « Agence ») et apparaît dans « Accès en ligne », où elle reste à activer ou à refuser.</p>
+        </div>
+        <p class="sb-aide">Vérifiez l'identité du client avant d'enregistrer la demande.</p>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-page-handler="Demande" asp-route-id="@vue.Id" class="sb-pile-16" novalidate>
+            @if (vue.Filtre != FiltreOperations.Toutes)
+            {
+                <input type="hidden" name="ops" value="@Model.Ops">
+            }
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-demande-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                J'ai vérifié l'identité de @vue.Nom
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-demande-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Créer la demande</sb-bouton>
                 </div>
             </div>
         </form>

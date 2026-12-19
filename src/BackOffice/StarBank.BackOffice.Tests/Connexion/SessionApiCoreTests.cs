@@ -41,7 +41,8 @@ public class SessionApiCoreTests
         public Task<IssueRevocationSessions> RevoquerSessionsAsync(Guid employeId, CancellationToken ct) => Refus<IssueRevocationSessions>();
         public Task<EchecsConnexion> ListerEchecsConnexionAsync(DateTimeOffset depuis, CancellationToken ct) => Refus<EchecsConnexion>();
         public Task<PageAudit> RechercherAuditAsync(RechercheAudit recherche, CancellationToken ct) => Refus<PageAudit>();
-        public Task<IReadOnlyList<EntreeAudit>> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct) => Refus<IReadOnlyList<EntreeAudit>>();
+        public Task<ExportAudit> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct) => Refus<ExportAudit>();
+        public Task<VerificationExport> VerifierExportAsync(byte[] fichier, CancellationToken ct) => Refus<VerificationExport>();
         public Task<IReadOnlyList<ParametreBanque>> LireParametresAsync(CancellationToken ct) => Refus<IReadOnlyList<ParametreBanque>>();
     }
 

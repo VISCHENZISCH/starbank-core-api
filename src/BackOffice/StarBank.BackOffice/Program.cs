@@ -38,6 +38,7 @@ builder.Services.AjouterClientApi<ITableauDeBordApi, HttpTableauDeBordApi, FakeT
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ConnexionsEnAttente>();
+builder.Services.AddSingleton<ChangementsMotDePasseEnAttente>();
 builder.Services.AddSingleton<StarBank.BackOffice.Commun.Securite.EssaisMotDePasse>();
 
 // ---------- Authentification par cookie, autorisation par rôle ----------
@@ -79,6 +80,7 @@ builder.Services.AddRazorPages(o =>
     foreach (var module in modules)
         o.Conventions.AuthorizeAreaFolder(module.Nom, "/", module.PolicyRequise);
     o.Conventions.AllowAnonymousToPage("/Connexion");
+    o.Conventions.AllowAnonymousToPage("/ChangerMotDePasse"); // sans session : jeton provisoire côté serveur seulement
     o.Conventions.AllowAnonymousToPage("/Error");
 });
 

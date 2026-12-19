@@ -26,6 +26,7 @@ public class ConnexionModel(
     IAuthApi auth,
     ISecondFacteurApi secondFacteur,
     ConnexionsEnAttente enAttente,
+    ChangementsMotDePasseEnAttente changements,
     ReseauInterne reseau,
     IOptions<PosteOptions> postes,
     TimeProvider horloge,
@@ -40,7 +41,9 @@ public class ConnexionModel(
     public const string MessageTropDEssais = "Trop de codes incorrects. Saisissez à nouveau votre identifiant et votre mot de passe.";
     public const string MessageExpire = "La vérification a expiré. Saisissez à nouveau votre identifiant et votre mot de passe.";
     public const string MessageIndisponible = "Le service de connexion ne répond pas. Réessayez dans un instant.";
-    public const string MessageProvisoire = "Votre mot de passe est provisoire : il doit être changé avant d'accéder au back-office. Contactez l'administrateur sécurité.";
+    public const string MessageMotDePasseChange = "Votre mot de passe a été changé. Reconnectez-vous avec le nouveau mot de passe.";
+    public const string MotifMotDePasseChange = "mot-de-passe-change";
+    public const string MotifChangementExpire = "changement-expire";
     public const string MessageHorsReseau = "Connexion impossible depuis ce poste : accès réservé au réseau interne de l'agence.";
     public const string MessageSessionFermee = "Votre session a été fermée (par un administrateur, par une révocation ou à son expiration). Reconnectez-vous pour continuer.";
 
@@ -77,6 +80,9 @@ public class ConnexionModel(
     public string? CleManuelle { get; private set; }
 
     public string? Erreur { get; private set; }
+
+    /// <summary>Message de succès (mot de passe changé) affiché au-dessus du formulaire.</summary>
+    public string? Information { get; private set; }
     public ReseauInterne.Poste Poste { get; private set; } = new("poste inconnu", "—", false);
 
     /// <summary>Le code sans espaces ; null s'il ne compte pas exactement six chiffres.</summary>
@@ -94,6 +100,8 @@ public class ConnexionModel(
         if (attente is not null) PasserAuCode(attente);
         else if (Request.Cookies.TryGetValue(CookieIdentifiant, out var memorise)) Identifiant = memorise;
         if (attente is null && Motif == JetonRefuseMiddleware.Motif) Erreur = MessageSessionFermee;
+        if (attente is null && Motif == MotifChangementExpire) Erreur = MessageExpire;
+        if (attente is null && Motif == MotifMotDePasseChange) Information = MessageMotDePasseChange;
         return Page();
     }
 
@@ -185,8 +193,17 @@ public class ConnexionModel(
         AbandonnerAttente();
         if (reponse.Employe.DoitChangerMotDePasse)
         {
-            journal.LogInformation("Connexion de {Login} bloquée : mot de passe provisoire", reponse.Employe.Login);
-            return Refuser(MessageProvisoire);
+            // Pas de session de back-office : le jeton provisoire reste côté serveur et ne sert qu'à changer le mot de passe.
+            journal.LogInformation("Connexion de {Login} : mot de passe provisoire, changement demandé", reponse.Employe.Login);
+            // Un changement précédent resté en attente sur ce navigateur est oublié : un seul jeton provisoire à la fois.
+            if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var precedent)) changements.Fermer(precedent);
+            var idChangement = changements.Ouvrir(reponse, Poste.Adresse);
+            Response.Cookies.Append(ChangementsMotDePasseEnAttente.Cookie, idChangement, new CookieOptions
+            {
+                HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true,
+                MaxAge = ChangementsMotDePasseEnAttente.Duree
+            });
+            return RedirectToPage("/ChangerMotDePasse");
         }
 
         await OuvrirSessionAsync(reponse);

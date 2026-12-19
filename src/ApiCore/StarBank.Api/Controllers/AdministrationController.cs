@@ -64,15 +64,17 @@ public class AdministrationController(
 
     /// <summary>
     /// Export XML du journal d'audit (fichier téléchargé), du plus ancien au plus récent.
-    /// depuis obligatoire, jusqua = maintenant par défaut, 366 jours maximum.
+    /// depuis obligatoire, jusqua = maintenant par défaut, 366 jours maximum. Filtres facultatifs comme GET api/audit :
+    /// q, sensible=true, famille=refus.
     /// Se termine par une empreinte SHA-256, aussi enregistrée au journal d'audit
     /// (vérifiable avec POST api/admin/audit/export/verifier).
     /// </summary>
     [HttpGet("audit/export")]
-    public async Task ExporterAudit([FromQuery, BindRequired] DateTimeOffset depuis, [FromQuery] DateTimeOffset? jusqua, CancellationToken ct)
+    public async Task ExporterAudit([FromQuery, BindRequired] DateTimeOffset depuis, [FromQuery] DateTimeOffset? jusqua,
+        [FromQuery] string? q, [FromQuery] bool? sensible, [FromQuery] string? famille, CancellationToken ct)
     {
         // Validation avant d'écrire quoi que ce soit : une erreur ici donne encore un ProblemDetails propre.
-        var entrees = service.ExporterAudit(depuis, jusqua, out var debut, out var fin);
+        var entrees = service.ExporterAudit(depuis, jusqua, q, sensible, famille, out var debut, out var fin, out var filtres);
 
         Response.ContentType = "application/xml; charset=utf-8";
         Response.Headers.ContentDisposition =
@@ -85,9 +87,11 @@ public class AdministrationController(
         await xml.WriteStartDocumentAsync();
         await xml.WriteStartElementAsync(null, "ExportAudit", null);
         using var empreinte = new EmpreinteExport();
-        empreinte.AjouterEnTete(Iso(debut), Iso(fin));
+        empreinte.AjouterEnTete(Iso(debut), Iso(fin), filtres);
         await xml.WriteAttributeStringAsync(null, "Depuis", null, Iso(debut));
         await xml.WriteAttributeStringAsync(null, "Jusqua", null, Iso(fin));
+        // Export filtré : les filtres sont dans le fichier et dans l'empreinte (il ne peut pas passer pour un export complet).
+        if (filtres is not null) await xml.WriteAttributeStringAsync(null, "Filtres", null, filtres);
         await xml.WriteAttributeStringAsync(null, "GenereLe", null, Iso(horloge.GetUtcNow().UtcDateTime));
         await xml.WriteAttributeStringAsync(null, "GenerePar", null, User.Identity?.Name ?? "");
 
@@ -137,6 +141,7 @@ public class AdministrationController(
     {
         using var empreinte = new EmpreinteExport();
         string? empreinteFichier = null;
+        string? filtres = null;
         var nombre = 0;
 
         using var lecteur = XmlReader.Create(Request.Body, new XmlReaderSettings
@@ -148,7 +153,8 @@ public class AdministrationController(
             await lecteur.MoveToContentAsync();
             if (lecteur.LocalName != "ExportAudit")
                 throw new Domain.Exceptions.DomainException("Ce fichier n'est pas un export du journal d'audit.");
-            empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "");
+            filtres = lecteur.GetAttribute("Filtres");
+            empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "", filtres);
             await lecteur.ReadAsync();
 
             while (!lecteur.EOF && !ct.IsCancellationRequested)
@@ -178,7 +184,7 @@ public class AdministrationController(
             throw new Domain.Exceptions.DomainException($"Fichier XML illisible : {ex.Message}");
         }
 
-        return await service.VerifierExportAsync(empreinteFichier, empreinte.Finaliser(nombre), nombre, ct);
+        return await service.VerifierExportAsync(empreinteFichier, empreinte.Finaliser(nombre), nombre, ct, filtres);
     }
 
     private static string Booleen(bool v) => v ? "true" : "false";

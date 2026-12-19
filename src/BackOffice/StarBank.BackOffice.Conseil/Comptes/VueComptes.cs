@@ -148,6 +148,32 @@ public sealed class VueComptes
 /// <summary>Détail d'un compte, déjà mis en forme.</summary>
 public sealed class VueCompte
 {
+    public const int MotifMin = 20;
+    public const int MotifMax = 500;
+
+    /// <summary>Identifiant du compte (Guid de l'API Core) : sert aux routes de blocage.</summary>
+    public required Guid Id { get; init; }
+    public required bool PeutBloquer { get; init; }
+    public required bool PeutDebloquer { get; init; }
+
+    public string Url => LiensConseil.Compte(Numero);
+
+    /// <summary>« /Conseil/Comptes/CPT-0091?decision=bloquer » : ouvre la fenêtre de confirmation.</summary>
+    public static string Adresse(string numero, DecisionCompte? decision = null) =>
+        LiensConseil.Compte(numero) + (decision is { } d ? "?decision=" + CodeDecision(d) : "");
+
+    public static string CodeDecision(DecisionCompte d) => d == DecisionCompte.Bloquer ? "bloquer" : "debloquer";
+
+    /// <summary>« bloquer » / « debloquer » → décision ; toute autre valeur : aucune.</summary>
+    public static DecisionCompte? LireDecision(string? code) => code switch
+    {
+        "bloquer" => DecisionCompte.Bloquer,
+        "debloquer" => DecisionCompte.Debloquer,
+        _ => null
+    };
+
+    public bool Autorise(DecisionCompte d) => d == DecisionCompte.Bloquer ? PeutBloquer : PeutDebloquer;
+
     public required string Numero { get; init; }
     public required string Libelle { get; init; }
     public required string Solde { get; init; }
@@ -175,6 +201,9 @@ public sealed class VueCompte
         var jour = Format.EnAgence(maintenant);
         return new VueCompte
         {
+            Id = c.Id,
+            PeutBloquer = c.Statut == StatutCompte.Actif,
+            PeutDebloquer = c.Statut == StatutCompte.Bloque,
             Numero = c.Numero,
             Libelle = VueFicheClient.LibelleCompte(c.Type),
             Solde = c.Solde.ToString("#,0", Format.Nombres),
@@ -198,7 +227,7 @@ public sealed class VueCompte
                 (o.Sens == SensMouvement.Credit ? "+" : "−") + Format.Francs(o.Montant), o.Sens == SensMouvement.Credit)).ToList(),
             Alerte = c.Statut switch
             {
-                StatutCompte.Bloque => "Compte bloqué : aucune opération n'est possible au guichet ni en ligne jusqu'à sa régularisation par la direction d'agence.",
+                StatutCompte.Bloque => "Compte bloqué : aucune opération n'est possible au guichet ni en ligne jusqu'à son déblocage.",
                 StatutCompte.Cloture => "Compte clôturé : il reste consultable mais n'accepte plus d'opération.",
                 _ => null
             },

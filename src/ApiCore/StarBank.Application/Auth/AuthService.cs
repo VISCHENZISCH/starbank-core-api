@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
 using StarBank.Application.Employes;
+using StarBank.Application.Sessions;
 using StarBank.Domain.Entities;
+using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
 
 namespace StarBank.Application.Auth;
@@ -149,6 +151,9 @@ public class AuthService(
 
         employe.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         employe.DoitChangerMotDePasse = false;
+        // Toutes ses sessions sont fermées, y compris celle du jeton qui a servi au changement : il se reconnecte.
+        employe.VersionJeton++;
+        await SessionService.FermerDeEmployeAsync(db, employe.Id, FermetureSession.ChangementMotDePasse, horloge.GetUtcNow().UtcDateTime, ct);
         await db.SaveChangesAsync(ct);
     }
 }

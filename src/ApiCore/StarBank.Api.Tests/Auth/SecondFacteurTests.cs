@@ -322,4 +322,24 @@ public class SecondFacteurTests
             await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => dbB.SaveChangesAsync());
         }
     }
+
+    [Fact]
+    public async Task Changer_le_mot_de_passe_ferme_toutes_les_sessions_y_compris_celle_du_jeton_utilise()
+    {
+        await using var usine = await UsineAvecEmployeEnroleAsync();
+        var autre = await usine.ConnexionCompleteAsync("rh.01");
+        var jeton = await usine.ConnexionCompleteAsync("rh.01");
+        const string nouveau = "Nouveau-mot-de-passe-2026";
+
+        var r = await usine.ClientXml(jeton).PostAsync("api/auth/mot-de-passe", UsineApi.Xml(
+            $"<ChangementMotDePasse><AncienMotDePasse>{UsineApi.MotDePasse}</AncienMotDePasse><NouveauMotDePasse>{nouveau}</NouveauMotDePasse></ChangementMotDePasse>"));
+
+        Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await usine.ClientXml(jeton).GetAsync("api/auth/moi")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await usine.ClientXml(autre).GetAsync("api/auth/moi")).StatusCode);
+        var sessions = await usine.BaseAsync(db => db.Sessions.AsNoTracking().ToListAsync());
+        Assert.All(sessions, s => Assert.NotNull(s.FermeeLe));
+        var employe = await usine.BaseAsync(db => db.Employes.AsNoTracking().SingleAsync());
+        Assert.False(employe.DoitChangerMotDePasse);
+    }
 }

@@ -102,20 +102,41 @@ public sealed class HttpAdministrationApi(HttpClient http, TimeProvider horloge)
             new ResumeAudit(r.Evenements, r.Sensibles, r.Refuses, r.Employes));
     }
 
-    /// <summary>Parcourt les pages de 500 entrées jusqu'à la fin ou jusqu'à <see cref="IAdministrationApi.ExportMaximum"/>.</summary>
-    public async Task<IReadOnlyList<EntreeAudit>> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct)
+    /// <summary>
+    /// Le fichier de l'API Core, octet pour octet : mêmes période (depuis minuit à l'agence jusqu'à maintenant) et mêmes filtres que l'écran.
+    /// </summary>
+    public async Task<ExportAudit> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct)
     {
         var maintenant = horloge.GetUtcNow();
-        var taille = IAdministrationApi.TailleMaxPageAudit;
-        var entrees = new List<EntreeAudit>();
-        for (var numero = 1; entrees.Count < IAdministrationApi.ExportMaximum; numero++)
+        var p = new List<string>
         {
-            var page = await LirePageAsync(recherche, maintenant, numero, taille, ct);
-            entrees.AddRange(page.Elements.Select(Convertir));
-            if (page.Elements.Count == 0 || numero * taille >= page.Total) break;
-        }
-        return entrees.Take(IAdministrationApi.ExportMaximum).ToList();
+            "depuis=" + Iso(PeriodesAudit.Debut(recherche.Periode, maintenant)),
+            "jusqua=" + Iso(maintenant),
+        };
+        if (!string.IsNullOrWhiteSpace(recherche.Texte)) p.Add("q=" + Uri.EscapeDataString(recherche.Texte.Trim()));
+        if (recherche.Filtre == FiltreAudit.Sensibles) p.Add("sensible=true");
+        if (recherche.Filtre == FiltreAudit.Refuses) p.Add("famille=refus");
+        var (contenu, nom) = await GetFichierAsync("api/admin/audit/export?" + string.Join('&', p), IAdministrationApi.TailleMaxExport, ct);
+        return new ExportAudit(NomFichierSur(nom, maintenant), contenu);
     }
+
+    public async Task<VerificationExport> VerifierExportAsync(byte[] fichier, CancellationToken ct)
+    {
+        var x = await PostFichierXmlAsync<VerificationExportXml>("api/admin/audit/export/verifier", fichier, ct);
+        return new VerificationExport(x.Authentique, x.ContenuIntact, x.EnregistreAuJournal, x.Verdict, x.NombreEntrees,
+            x.EmpreinteFichier, x.EmpreinteRecalculee, x.ExporteLe is { } le ? Instant(le) : null, string.IsNullOrWhiteSpace(x.ExportePar) ? null : x.ExportePar,
+            string.IsNullOrWhiteSpace(x.Filtres) ? null : x.Filtres);
+    }
+
+    /// <summary>Nom proposé par l'API Core, nettoyé (jamais de chemin) ; à défaut, un nom daté.</summary>
+    private static string NomFichierSur(string? nom, DateTimeOffset maintenant)
+    {
+        var simple = Path.GetFileName(nom ?? "");
+        var valide = simple.Length is > 0 and <= 100 && simple.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
+                     && simple.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
+        return valide ? simple : $"journal-audit-{maintenant.UtcDateTime:yyyyMMdd-HHmm}.xml";
+    }
+
 
     private Task<JournalAuditXml> LirePageAsync(RechercheAudit r, DateTimeOffset maintenant, int page, int taille, CancellationToken ct)
     {

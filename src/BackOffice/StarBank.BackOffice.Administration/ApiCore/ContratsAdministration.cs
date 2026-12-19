@@ -179,3 +179,19 @@ public sealed class ParametreXml
     public string Description { get; set; } = string.Empty;
     public SourceParametre Source { get; set; }
 }
+
+/// <summary>VerificationExportDto de l'API Core (réponse de POST api/admin/audit/export/verifier).</summary>
+[XmlRoot("VerificationExport")]
+public sealed class VerificationExportXml
+{
+    public bool Authentique { get; set; }
+    public string Verdict { get; set; } = string.Empty;
+    public bool ContenuIntact { get; set; }
+    public bool EnregistreAuJournal { get; set; }
+    public string? EmpreinteFichier { get; set; }
+    public string EmpreinteRecalculee { get; set; } = string.Empty;
+    public int NombreEntrees { get; set; }
+    public DateTime? ExporteLe { get; set; }
+    public string? ExportePar { get; set; }
+    public string? Filtres { get; set; }
+}

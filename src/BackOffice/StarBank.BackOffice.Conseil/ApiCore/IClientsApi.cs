@@ -91,6 +91,22 @@ public interface IClientsApi
     Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct);
 
     /// <summary>
+    /// Bloque ou débloque un compte du portefeuille ; le motif et l'auteur sont inscrits au journal d'audit.
+    /// Routes : POST /api/comptes/{compteId}/bloquer (et /debloquer), corps DecisionAcces (Motif de 20 à 500 caractères) ;
+    /// {compteId} est l'identifiant du compte (<see cref="CompteResume.Id"/>), pas son numéro.
+    /// </summary>
+    /// <returns><see cref="ResultatAcces.Introuvable"/> hors du portefeuille ; <see cref="ResultatAcces.SansEffet"/> si le compte est
+    /// déjà dans l'état demandé (409 SansEffet).</returns>
+    Task<ResultatAcces> ChangerBlocageCompteAsync(Acteur conseiller, Guid compteId, DecisionCompte decision, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Crée une demande d'accès en ligne au nom du client, reçue en agence (canal « Agence »).
+    /// Route : POST /api/clients/{clientId}/demandes-acces (sans corps) : 201, ou 409 AccesExistant / DemandeEnCours.
+    /// La demande apparaît ensuite dans « Accès en ligne ».
+    /// </summary>
+    Task<IssueDemandeAcces> CreerDemandeAccesAsync(Acteur conseiller, Guid clientId, CancellationToken ct);
+
+    /// <summary>
     /// Modifie les coordonnées du client ; le motif et la liste des champs changés (jamais les valeurs) vont au journal.
     /// Route : PUT /api/clients/{clientId}/coordonnees, corps ModificationCoordonnees (Telephone, Email, Adresse, Motif).
     /// </summary>
@@ -106,6 +122,7 @@ public interface IClientsApi
 public sealed record RechercheComptes(TypeCompte? Type, StatutCompte? Statut, string? Texte, int Page, int Taille);
 
 public sealed record CompteResume(
+    Guid Id,
     string Numero,
     TypeCompte Type,
     decimal Solde,
@@ -209,6 +226,11 @@ public sealed record Acteur(Guid Id, string Login);
 
 public enum DecisionAcces { Geler, Reactiver }
 
+public enum DecisionCompte { Bloquer, Debloquer }
+
+/// <summary>Issue de la création d'une demande d'accès en agence : 409 AccesExistant et DemandeEnCours se distinguent.</summary>
+public enum IssueDemandeAcces { Creee, Introuvable, AccesExistant, DemandeEnCours }
+
 public enum ResultatAcces { Fait, Introuvable, SansEffet }
 
 public enum TypeCompte { Courant, Epargne, Professionnel }
@@ -217,7 +239,7 @@ public enum StatutCompte { Actif, Bloque, Cloture }
 
 public enum SensMouvement { Credit, Debit }
 
-public sealed record CompteClient(string Numero, TypeCompte Type, decimal Solde, StatutCompte Statut, DateOnly OuvertLe);
+public sealed record CompteClient(Guid Id, string Numero, TypeCompte Type, decimal Solde, StatutCompte Statut, DateOnly OuvertLe);
 
 public sealed record OperationClient(string Libelle, DateTimeOffset Date, string Compte, decimal Montant, SensMouvement Sens);
 

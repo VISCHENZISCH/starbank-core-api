@@ -220,6 +220,12 @@ public sealed class ClientsEspion : IClientsApi
     public Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct) =>
         _donnees.EnvoyerNouveauCodeAsync(conseiller, clientId, ct);
 
+    public Task<ResultatAcces> ChangerBlocageCompteAsync(Acteur conseiller, Guid compteId, DecisionCompte decision, string motif, CancellationToken ct) =>
+        _donnees.ChangerBlocageCompteAsync(conseiller, compteId, decision, motif, ct);
+
+    public Task<IssueDemandeAcces> CreerDemandeAccesAsync(Acteur conseiller, Guid clientId, CancellationToken ct) =>
+        _donnees.CreerDemandeAccesAsync(conseiller, clientId, ct);
+
     public Task<ResultatAcces> ModifierCoordonneesAsync(Acteur conseiller, Guid clientId, CoordonneesClient coordonnees, string motif, CancellationToken ct) =>
         _donnees.ModifierCoordonneesAsync(conseiller, clientId, coordonnees, motif, ct);
 }

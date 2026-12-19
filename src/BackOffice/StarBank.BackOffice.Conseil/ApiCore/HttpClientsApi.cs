@@ -42,7 +42,7 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
             Convertir(xml.Client),
             depuis,
             Jour(xml.IdentiteVerifieeLe),
-            xml.Comptes.Select(c => new CompteClient(c.Numero, Lire<TypeCompte>(c.Type), c.Solde, Lire<StatutCompte>(c.Statut), Jour(c.OuvertLe) ?? depuis)).ToList(),
+            xml.Comptes.Select(c => new CompteClient(c.Id, c.Numero, Lire<TypeCompte>(c.Type), c.Solde, Lire<StatutCompte>(c.Statut), Jour(c.OuvertLe) ?? depuis)).ToList(),
             xml.Operations.Select(Convertir).ToList(),
             new AccesEnLigneClient(Lire(xml.Acces.Etat, AccesEnLigne.SansAcces), Jour(xml.Acces.ActiveLe), Instant(xml.Acces.DerniereConnexion), xml.Acces.DoubleAuthentification),
             new CoordonneesClient(xml.Coordonnees.Telephone ?? "", xml.Coordonnees.Email ?? "", xml.Coordonnees.Adresse ?? ""),
@@ -89,6 +89,32 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
 
     public Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct) =>
         ActionAsync<object>($"api/clients/{clientId}/acces-en-ligne/nouveau-code", null, ct);
+
+    public Task<ResultatAcces> ChangerBlocageCompteAsync(Acteur conseiller, Guid compteId, DecisionCompte decision, string motif, CancellationToken ct) =>
+        ActionAsync($"api/comptes/{compteId}/{(decision == DecisionCompte.Bloquer ? "bloquer" : "debloquer")}",
+            new DecisionAccesRequete { Motif = motif }, ct);
+
+    public async Task<IssueDemandeAcces> CreerDemandeAccesAsync(Acteur conseiller, Guid clientId, CancellationToken ct)
+    {
+        try
+        {
+            await PostSansReponseAsync<object>($"api/clients/{clientId}/demandes-acces", null, ct);
+            return IssueDemandeAcces.Creee;
+        }
+        catch (ApiCoreException e) when (e.Statut == HttpStatusCode.NotFound)
+        {
+            return IssueDemandeAcces.Introuvable;
+        }
+        catch (ApiCoreException e) when (e.Statut == HttpStatusCode.Conflict && Code(e) == "AccesExistant")
+        {
+            return IssueDemandeAcces.AccesExistant;
+        }
+        catch (ApiCoreException e) when (e.Statut == HttpStatusCode.Conflict && Code(e) == "DemandeEnCours")
+        {
+            return IssueDemandeAcces.DemandeEnCours;
+        }
+        // Tout autre refus reste une ApiCoreException.
+    }
 
     /// <summary>404 : hors du portefeuille ; 409 avec code : déjà fait ou sans objet. Le corps de la réponse n'est pas utilisé.</summary>
     private async Task<ResultatAcces> ActionAsync<TCorps>(string chemin, TCorps? corps, CancellationToken ct)
@@ -256,7 +282,7 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
             Lire(c.Acces, AccesEnLigne.SansAcces), Instant(c.DerniereOperation));
 
     private CompteResume Convertir(CompteResumeXml c) =>
-        new(c.Numero, Lire<TypeCompte>(c.Type), c.Solde, Lire<StatutCompte>(c.Statut), Jour(c.OuvertLe) ?? Aujourdhui(),
+        new(c.Id, c.Numero, Lire<TypeCompte>(c.Type), c.Solde, Lire<StatutCompte>(c.Statut), Jour(c.OuvertLe) ?? Aujourdhui(),
             c.ClientId, c.Titulaire ?? "", c.NumeroClient ?? "", Instant(c.DerniereOperation));
 
     private OperationClient Convertir(OperationClientXml o) =>

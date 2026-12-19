@@ -36,8 +36,9 @@ public abstract class XmlApiClient(HttpClient http)
         EnvoyerAvecStatutAsync<TReponse>(Requete(HttpMethod.Post, chemin, corps, enTetes), ct, lireCorps: true);
 
     /// <summary>POST dont la réponse n'a pas de corps utile (204, ou corps ignoré).</summary>
-    protected Task PostSansReponseAsync<TCorps>(string chemin, TCorps? corps, CancellationToken ct) =>
-        EnvoyerAsync<object?>(Requete(HttpMethod.Post, chemin, corps, null), ct, lireCorps: false);
+    protected Task PostSansReponseAsync<TCorps>(string chemin, TCorps? corps, CancellationToken ct,
+        IReadOnlyDictionary<string, string>? enTetes = null) =>
+        EnvoyerAsync<object?>(Requete(HttpMethod.Post, chemin, corps, enTetes), ct, lireCorps: false);
 
     protected Task<TReponse> PutAsync<TCorps, TReponse>(string chemin, TCorps corps, CancellationToken ct) =>
         EnvoyerAsync<TReponse>(Requete(HttpMethod.Put, chemin, corps, null), ct);
@@ -63,13 +64,53 @@ public abstract class XmlApiClient(HttpClient http)
     private async Task<T> EnvoyerAsync<T>(HttpRequestMessage requete, CancellationToken ct, bool lireCorps = true) =>
         (await EnvoyerAvecStatutAsync<T>(requete, ct, lireCorps)).Corps;
 
-    private async Task<(HttpStatusCode Statut, T Corps)> EnvoyerAvecStatutAsync<T>(HttpRequestMessage requete, CancellationToken ct, bool lireCorps)
+    private Task<(HttpStatusCode Statut, T Corps)> EnvoyerAvecStatutAsync<T>(HttpRequestMessage requete, CancellationToken ct, bool lireCorps) =>
+        ExecuterAsync(requete, ct, async reponse =>
+        {
+            if (!lireCorps) return (reponse.StatusCode, default(T)!);
+            await using var flux = await reponse.Content.ReadAsStreamAsync(ct);
+            using var lecteur = XmlReader.Create(flux, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, Async = true });
+            return (reponse.StatusCode, (T)new XmlSerializer(typeof(T)).Deserialize(lecteur)!);
+        });
+
+    /// <summary>
+    /// GET dont la réponse est un fichier à livrer tel quel (octets inchangés : une empreinte ne se refait pas).
+    /// Au-delà de <paramref name="octetsMax"/>, l'export est refusé plutôt que chargé en mémoire.
+    /// </summary>
+    protected Task<(byte[] Contenu, string? NomFichier)> GetFichierAsync(string chemin, long octetsMax, CancellationToken ct) =>
+        ExecuterAsync(new HttpRequestMessage(HttpMethod.Get, chemin), ct, async reponse =>
+        {
+            if (reponse.Content.Headers.ContentLength > octetsMax)
+                throw new ApiCoreException(reponse.StatusCode, "Le fichier renvoyé par l'API Core dépasse la taille admise.");
+            await using var flux = await reponse.Content.ReadAsStreamAsync(ct);
+            using var tampon = new MemoryStream();
+            var bloc = new byte[81_920];
+            int lus;
+            while ((lus = await flux.ReadAsync(bloc, ct)) > 0)
+            {
+                if (tampon.Length + lus > octetsMax)
+                    throw new ApiCoreException(reponse.StatusCode, "Le fichier renvoyé par l'API Core dépasse la taille admise.");
+                tampon.Write(bloc, 0, lus);
+            }
+            var disposition = reponse.Content.Headers.ContentDisposition;
+            return (tampon.ToArray(), (disposition?.FileNameStar ?? disposition?.FileName)?.Trim('"'));
+        });
+
+    /// <summary>POST d'un fichier XML envoyé tel quel en corps de requête (octets inchangés), réponse lue en XML.</summary>
+    protected Task<TReponse> PostFichierXmlAsync<TReponse>(string chemin, byte[] contenu, CancellationToken ct)
+    {
+        var requete = new HttpRequestMessage(HttpMethod.Post, chemin) { Content = new ByteArrayContent(contenu) };
+        requete.Content.Headers.ContentType = new MediaTypeHeaderValue("application/xml");
+        return EnvoyerAsync<TReponse>(requete, ct);
+    }
+
+    private async Task<T> ExecuterAsync<T>(HttpRequestMessage requete, CancellationToken ct, Func<HttpResponseMessage, Task<T>> lire)
     {
         requete.Headers.Accept.Add(Xml);
         HttpResponseMessage reponse;
         try
         {
-            reponse = await Http.SendAsync(requete, ct);
+            reponse = await Http.SendAsync(requete, HttpCompletionOption.ResponseHeadersRead, ct);
         }
         catch (HttpRequestException e)
         {
@@ -85,11 +126,7 @@ public abstract class XmlApiClient(HttpClient http)
             if (!reponse.IsSuccessStatusCode)
                 throw new ApiCoreException(reponse.StatusCode, $"L'API Core a répondu {(int)reponse.StatusCode}.",
                     probleme: await LireProblemeAsync(reponse, ct));
-            if (!lireCorps) return (reponse.StatusCode, default!);
-
-            await using var flux = await reponse.Content.ReadAsStreamAsync(ct);
-            using var lecteur = XmlReader.Create(flux, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, Async = true });
-            return (reponse.StatusCode, (T)new XmlSerializer(typeof(T)).Deserialize(lecteur)!);
+            return await lire(reponse);
         }
     }
 

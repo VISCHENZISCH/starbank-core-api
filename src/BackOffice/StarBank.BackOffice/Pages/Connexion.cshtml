@@ -48,6 +48,11 @@
                                 </button>
                             </div>
 
+                            @if (Model.Information is not null)
+                            {
+                                <p role="status" class="alerte-ok">@Model.Information</p>
+                            }
+
                             @if (Model.Erreur is not null)
                             {
                                 <p role="alert" class="alerte-err">@Model.Erreur</p>

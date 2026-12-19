@@ -12,9 +12,9 @@ namespace StarBank.BackOffice.Administration.Areas.Administration.Pages;
 
 /// <summary>
 /// Journal d'audit : période, filtre, recherche et pagination côté serveur (htmx, sinon formulaire GET) ;
-/// export CSV des mêmes entrées (?handler=Csv), tracé dans le journal applicatif sans le texte recherché.
+/// export XML vérifiable des mêmes entrées (?handler=Export, fichier de l'API Core livré tel quel), tracé dans le journal applicatif sans le texte recherché.
 /// </summary>
-public class JournalModel(IAdministrationApi api, TimeProvider horloge, ILogger<JournalModel> journal) : PageModel
+public class JournalModel(IAdministrationApi api, ILogger<JournalModel> journal) : PageModel
 {
     public const string VueResultats = "_ResultatsJournal";
     public const string HorsZone = "sb:hors-zone";
@@ -52,18 +52,21 @@ public class JournalModel(IAdministrationApi api, TimeProvider horloge, ILogger<
         return partielle;
     }
 
-    /// <summary>Téléchargement : en cas de panne, retour à la page (qui montre le bandeau d'erreur).</summary>
-    public async Task<IActionResult> OnGetCsvAsync()
+    /// <summary>
+    /// Téléchargement du fichier d'export de l'API Core, livré octet pour octet (l'API en a enregistré l'empreinte : le fichier
+    /// ne doit jamais être réécrit). En cas de panne, retour à la page (qui montre le bandeau d'erreur).
+    /// </summary>
+    public async Task<IActionResult> OnGetExportAsync()
     {
         var periode = VueJournalAudit.LirePeriode(Periode);
         var filtre = VueJournalAudit.LireFiltre(Filtre);
         var texte = VueJournalAudit.NettoyerRecherche(Q);
         try
         {
-            var entrees = await api.ExporterAuditAsync(new RechercheAudit(periode, filtre, texte, 1, IAdministrationApi.ExportMaximum), HttpContext.RequestAborted);
-            journal.LogInformation("Export du journal d'audit par {Login} ({Nombre} entrées, période {Periode})", User.Login(), entrees.Count, VueJournalAudit.Code(periode));
+            var export = await api.ExporterAuditAsync(new RechercheAudit(periode, filtre, texte, 1, VueJournalAudit.TaillePage), HttpContext.RequestAborted);
+            journal.LogInformation("Export du journal d'audit par {Login} ({Octets} octets, période {Periode})", User.Login(), export.Contenu.Length, VueJournalAudit.Code(periode));
             Response.Headers.CacheControl = "no-store";
-            return File(VueJournalAudit.Csv(entrees), "text/csv; charset=utf-8", VueJournalAudit.NomFichierCsv(horloge.GetUtcNow()));
+            return File(export.Contenu, "application/xml; charset=utf-8", export.NomFichier);
         }
         catch (ApiCoreException e)
         {

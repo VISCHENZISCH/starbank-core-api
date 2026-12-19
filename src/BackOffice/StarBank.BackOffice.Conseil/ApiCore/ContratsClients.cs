@@ -49,6 +49,7 @@ public sealed class PortefeuilleClientsXml
 
 public sealed class CompteClientXml
 {
+    public Guid Id { get; set; }
     public string Numero { get; set; } = string.Empty;
     public string? Intitule { get; set; }
     public string Type { get; set; } = string.Empty;
@@ -122,6 +123,7 @@ public sealed class FicheClientXml
 
 public sealed class CompteResumeXml
 {
+    public Guid Id { get; set; }
     public string Numero { get; set; } = string.Empty;
     public string? Intitule { get; set; }
     public string Type { get; set; } = string.Empty;

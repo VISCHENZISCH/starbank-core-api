@@ -51,6 +51,9 @@ public sealed class VueFicheClient
     public required bool PeutGeler { get; init; }
     public required bool PeutReactiver { get; init; }
 
+    /// <summary>Sans accès en ligne : une demande peut être créée en agence.</summary>
+    public required bool PeutDemanderAcces { get; init; }
+
     public required IReadOnlyList<InfoVue> Informations { get; init; }
 
     /// <summary>Téléphone masqué (« +229 01 •• •• •• 12 ») : destinataire du nouveau code.</summary>
@@ -63,6 +66,11 @@ public sealed class VueFicheClient
     public string UrlNouveauCode => Adresse(Id, Filtre) + (Filtre == FiltreOperations.Toutes ? "?" : "&") + "fenetre=" + FenetreCode;
 
     public const string FenetreCode = "code";
+
+    /// <summary>Fenêtre « Créer une demande d'accès » (?fenetre=demande).</summary>
+    public string UrlDemandeAcces => Adresse(Id, Filtre) + (Filtre == FiltreOperations.Toutes ? "?" : "&") + "fenetre=" + FenetreDemande;
+
+    public const string FenetreDemande = "demande";
 
     private static readonly (FiltreOperations Filtre, string Code, string Libelle)[] Definitions =
     [
@@ -182,6 +190,7 @@ public sealed class VueFicheClient
             DetailsAcces = details,
             PeutGeler = acces.Etat == AccesEnLigne.Actif,
             PeutReactiver = acces.Etat == AccesEnLigne.Gele,
+            PeutDemanderAcces = acces.Etat == AccesEnLigne.SansAcces,
             Informations =
             [
                 new("Téléphone", Masquage.Telephone(f.Coordonnees.Telephone)),

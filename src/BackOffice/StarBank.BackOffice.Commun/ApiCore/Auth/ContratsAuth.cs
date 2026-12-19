@@ -69,6 +69,13 @@ public sealed class VerificationRequete
     public string MotDePasse { get; set; } = string.Empty;
 }
 
+[XmlRoot("ChangementMotDePasse")]
+public sealed class ChangementMotDePasseRequete
+{
+    public string AncienMotDePasse { get; set; } = string.Empty;
+    public string NouveauMotDePasse { get; set; } = string.Empty;
+}
+
 [XmlRoot("ResultatVerification")]
 public sealed class ResultatVerification
 {

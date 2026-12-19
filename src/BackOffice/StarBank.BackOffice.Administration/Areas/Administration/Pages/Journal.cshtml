@@ -16,7 +16,10 @@
     </div>
     @if (!vue.EnErreur)
     {
-        <sb-bouton variante="Principal" href="@vue.UrlCsv" icone="telecharger" download>Télécharger (CSV)</sb-bouton>
+        <div class="sb-rangee">
+            <sb-bouton variante="Secondaire" href="@LiensAdministration.VerifierExport">Vérifier un export</sb-bouton>
+            <sb-bouton variante="Principal" href="@vue.UrlExport" icone="telecharger" download>Exporter (XML signé)</sb-bouton>
+        </div>
     }
 </div>
 

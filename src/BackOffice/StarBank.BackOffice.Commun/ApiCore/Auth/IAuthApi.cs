@@ -28,6 +28,33 @@ public interface IVerificationMotDePasseApi
     Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct);
 }
 
+/// <summary>Issue d'un changement de mot de passe provisoire.</summary>
+public enum ResultatChangementMotDePasse
+{
+    /// <summary>Mot de passe changé (204).</summary>
+    Change,
+
+    /// <summary>L'ancien mot de passe saisi est faux (401 avec détail).</summary>
+    AncienIncorrect,
+
+    /// <summary>L'API refuse le jeton provisoire lui-même (session fermée ou expirée) : il faut se reconnecter.</summary>
+    SessionExpiree
+}
+
+/// <summary>
+/// Changement du mot de passe provisoire : POST /api/auth/mot-de-passe avec le jeton provisoire, qui n'ouvre que cette route,
+/// api/auth/moi et la déconnexion. Le jeton est passé explicitement : il n'est jamais rangé dans le cookie de session.
+/// </summary>
+public interface IChangementMotDePasseApi
+{
+    /// <exception cref="ApiCoreException">422 ou 400 (règle non respectée, détail à montrer), ou API indisponible.</exception>
+    Task<ResultatChangementMotDePasse> ChangerAsync(string jeton, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct);
+
+    /// <summary>Ferme la session du jeton provisoire (POST api/auth/deconnexion) ; sans erreur si elle est déjà fermée.</summary>
+    /// <exception cref="ApiCoreException">API indisponible.</exception>
+    Task FermerSessionAsync(string jeton, CancellationToken ct);
+}
+
 /// <summary>Déconnexion : POST /api/auth/deconnexion ferme la session du jeton présenté (204), qui ne sert plus à rien.</summary>
 public interface IDeconnexionApi
 {
@@ -37,7 +64,7 @@ public interface IDeconnexionApi
 }
 
 /// <summary>Les routes d'authentification de l'API Core (le jeton de l'employé est ajouté par JetonApiHandler quand il existe).</summary>
-public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi
+public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi
 {
     public Task<Defi?> ConnexionAsync(string login, string motDePasse, CancellationToken ct) =>
         PostOuNullSi401Async<ConnexionRequete, Defi>(
@@ -53,4 +80,28 @@ public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi,
             "api/auth/verification", new VerificationRequete { MotDePasse = motDePasse }, ct)).Valide;
 
     public Task DeconnecterAsync(CancellationToken ct) => PostSansReponseAsync<object>("api/auth/deconnexion", null, ct);
+
+    private static Dictionary<string, string> Porteur(string jeton) => new() { ["Authorization"] = "Bearer " + jeton };
+
+    public async Task<ResultatChangementMotDePasse> ChangerAsync(string jeton, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct)
+    {
+        try
+        {
+            await PostSansReponseAsync("api/auth/mot-de-passe",
+                new ChangementMotDePasseRequete { AncienMotDePasse = ancienMotDePasse, NouveauMotDePasse = nouveauMotDePasse },
+                ct, Porteur(jeton));
+            return ResultatChangementMotDePasse.Change;
+        }
+        catch (ApiCoreException e) when (e.Statut == System.Net.HttpStatusCode.Unauthorized)
+        {
+            // Ancien mot de passe faux : problème détaillé de l'API. Jeton refusé : 401 nu avec défi Bearer.
+            return e.Probleme is null ? ResultatChangementMotDePasse.SessionExpiree : ResultatChangementMotDePasse.AncienIncorrect;
+        }
+    }
+
+    public async Task FermerSessionAsync(string jeton, CancellationToken ct)
+    {
+        try { await PostSansReponseAsync<object>("api/auth/deconnexion", null, ct, Porteur(jeton)); }
+        catch (ApiCoreException e) when (e.Statut == System.Net.HttpStatusCode.Unauthorized) { /* session déjà fermée */ }
+    }
 }

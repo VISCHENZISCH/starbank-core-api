@@ -154,7 +154,7 @@ public partial class ConseilService(
             Rccm = client.Rccm,
             Comptes = comptes.Select(c => new CompteClientDto
             {
-                Numero = c.NumeroCompte, Intitule = c.Intitule, Type = c.Type, Solde = c.Solde, Statut = Statut(c.Bloque),
+                Id = c.Id, Numero = c.NumeroCompte, Intitule = c.Intitule, Type = c.Type, Solde = c.Solde, Statut = Statut(c.Bloque),
                 OuvertLe = Iso(Jour(c.DateOuverture)), DepotInitialAttendu = c.DepotInitialAttendu
             }).ToList(),
             Operations = operations,
@@ -329,7 +329,7 @@ public partial class ConseilService(
 
         return lignes.Select(l => new CompteResumeDto
         {
-            Numero = l.Numero, Intitule = l.Intitule, Type = l.Type, Solde = l.Solde, Statut = Statut(l.Bloque),
+            Id = l.Id, Numero = l.Numero, Intitule = l.Intitule, Type = l.Type, Solde = l.Solde, Statut = Statut(l.Bloque),
             OuvertLe = Iso(Jour(l.Ouvert)), ClientId = l.ClientId,
             Titulaire = l.TypeClient == TypeClient.Professionnel || string.IsNullOrWhiteSpace(l.Prenom) ? l.Nom : $"{l.Prenom} {l.Nom}",
             NumeroClient = l.NumeroClient,

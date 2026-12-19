@@ -1,0 +1,76 @@
+@page
+@model ChangerMotDePasseModel
+@using StarBank.BackOffice.Commun.Securite
+@{
+    ViewData["Title"] = "Changer votre mot de passe";
+    Layout = "_Base";
+}
+@section Scripts {
+    <script src="~/js/saisie.js" asp-append-version="true" defer></script>
+}
+<div class="sb-app">
+    <main class="cx-page">
+        <div class="cx-carte">
+            <section class="cx-accueil" aria-label="Présentation">
+                <p class="cx-accroche">Bienvenue <strong>sur votre</strong><br>espace <strong class="cx-degrade">StarBank</strong></p>
+                <p class="cx-accroche-texte">Votre mot de passe a été choisi par l'administrateur : choisissez-en un qui n'est connu que de vous.</p>
+                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo-grand" width="340" height="88">
+            </section>
+
+            <div class="cx-panneau">
+                <div class="cx-cote">
+                    <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo--panneau" width="132" height="34">
+
+                    <form method="post" class="cx-form" novalidate>
+                        <div class="cx-entete">
+                            <h1 class="cx-titre">Changer votre mot de passe</h1>
+                            <p class="cx-sous-titre">Votre mot de passe actuel est provisoire (compte <span translate="no">@Model.LoginEnAttente</span>). Il doit être changé avant d'accéder au back-office.</p>
+                        </div>
+
+                        <div class="cx-flottant">
+                            <input id="AncienMotDePasse" name="AncienMotDePasse" type="password" class="cx-saisie cx-saisie--oeil" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required autofocus>
+                            <label for="AncienMotDePasse">Mot de passe actuel</label>
+                            <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="AncienMotDePasse" aria-pressed="false" data-sb-oeil>
+                                <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="18" /></span>
+                                <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="18" /></span>
+                            </button>
+                        </div>
+
+                        <div class="cx-flottant">
+                            <input id="NouveauMotDePasse" name="NouveauMotDePasse" type="password" class="cx-saisie cx-saisie--oeil" autocomplete="new-password" placeholder="••••••••••••" minlength="@PolitiqueMotDePasse.LongueurMin" maxlength="@PolitiqueMotDePasse.LongueurMax" aria-describedby="regles-mdp" required>
+                            <label for="NouveauMotDePasse">Nouveau mot de passe</label>
+                            <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="NouveauMotDePasse" aria-pressed="false" data-sb-oeil>
+                                <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="18" /></span>
+                                <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="18" /></span>
+                            </button>
+                        </div>
+
+                        <div class="cx-flottant">
+                            <input id="Confirmation" name="Confirmation" type="password" class="cx-saisie cx-saisie--oeil" autocomplete="new-password" placeholder="••••••••••••" maxlength="@PolitiqueMotDePasse.LongueurMax" required>
+                            <label for="Confirmation">Confirmer le nouveau mot de passe</label>
+                            <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="Confirmation" aria-pressed="false" data-sb-oeil>
+                                <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="18" /></span>
+                                <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="18" /></span>
+                            </button>
+                        </div>
+
+                        <ul id="regles-mdp" class="cx-aide sb-aide">
+                            @foreach (var regle in Model.Regles)
+                            {
+                                <li>@regle</li>
+                            }
+                        </ul>
+
+                        @foreach (var erreur in Model.Erreurs)
+                        {
+                            <p role="alert" class="alerte-err">@erreur</p>
+                        }
+
+                        <button type="submit" class="bp cx-continuer tr">Changer le mot de passe</button>
+                        <button type="submit" class="cx-modifier" asp-page-handler="Annuler" formnovalidate>Annuler</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>

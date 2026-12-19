@@ -1,0 +1,49 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.VerifierExportModel
+@using StarBank.BackOffice.Administration.Supervision
+@using StarBank.BackOffice.Administration.ApiCore
+@{
+    ViewData["Title"] = "Vérifier un export";
+    var resultat = Model.Resultat;
+}
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <p class="sb-caption">ADMINISTRATION</p>
+        <h1 class="sb-h1">Vérifier un export</h1>
+        <p class="sb-texte-2">Contrôlez qu'un fichier exporté du journal d'audit n'a pas été modifié depuis son export.</p>
+    </div>
+    <sb-bouton variante="Secondaire" href="@LiensAdministration.Journal">Retour au journal</sb-bouton>
+</div>
+
+<section aria-labelledby="t-verifier" class="sb-carte">
+    <h2 id="t-verifier" class="sb-titre-carte">Fichier à vérifier</h2>
+    <form method="post" enctype="multipart/form-data" class="champ">
+        <label for="fichier" class="champ-libelle">Export du journal d'audit (XML, @IAdministrationApi.TailleMaxVerificationTexte au plus)</label>
+        <input id="fichier" name="fichier" type="file" class="fld" accept=".xml,application/xml,text/xml" required aria-describedby="aide-fichier">
+        <p id="aide-fichier" class="champ-aide">Le fichier est envoyé tel quel à l'API Core, qui recalcule son empreinte et la compare à celle enregistrée lors de l'export. Il n'est pas conservé.</p>
+        @if (Model.Erreur is not null)
+        {
+            <p role="alert" class="alerte-err">@Model.Erreur@if (Model.ReferenceIncident is not null) { <text> Référence de l'incident : <span class="mono">@Model.ReferenceIncident</span>.</text> }</p>
+        }
+        <div>
+            <button type="submit" class="bp tr">Vérifier le fichier</button>
+        </div>
+    </form>
+</section>
+
+@if (resultat is not null)
+{
+    <section aria-labelledby="t-resultat" class="sb-carte" role="status">
+        <h2 id="t-resultat" class="sb-titre-carte">Résultat <sb-pastille statut="@resultat.Pastille" point="true">@resultat.Titre</sb-pastille></h2>
+        <p class="sb-texte-2">@resultat.Explication</p>
+        <dl class="infos">
+            <div><dt>Verdict de l'API Core</dt><dd>@resultat.Verdict</dd></div>
+            <div><dt>Contenu</dt><dd>@resultat.Contenu</dd></div>
+            <div><dt>Entrées dans le fichier</dt><dd>@resultat.Entrees</dd></div>
+            <div><dt>Exporté le</dt><dd>@resultat.Date</dd></div>
+            <div><dt>Exporté par</dt><dd>@resultat.Auteur</dd></div>
+            <div><dt>Empreinte du fichier</dt><dd class="mono ell">@resultat.EmpreinteFichier</dd></div>
+            <div><dt>Empreinte recalculée</dt><dd class="mono ell">@resultat.EmpreinteRecalculee</dd></div>
+        </dl>
+    </section>
+}

@@ -11,7 +11,7 @@ public sealed record ChoixAuditVue(string Valeur, string Libelle, bool Actif);
 
 public sealed record LigneAuditVue(string Horodatage, string Qui, string Libelle, string Action, string Ressource, string Adresse, string Resultat, StatutPastille Pastille, bool Sensible);
 
-/// <summary>Journal d'audit : période, filtre, recherche, pagination serveur et export CSV, déjà mis en forme.</summary>
+/// <summary>Journal d'audit : période, filtre, recherche, pagination serveur et export XML vérifiable, déjà mis en forme.</summary>
 public sealed class VueJournalAudit
 {
     public const string UrlBase = LiensAdministration.Journal;
@@ -35,7 +35,7 @@ public sealed class VueJournalAudit
 
     public bool EnErreur => MessageErreur is not null;
     public string Url => Adresse(Periode, Filtre, Texte, Pagination?.Page ?? 1);
-    public string UrlCsv => Adresse(Periode, Filtre, Texte, 1, csv: true);
+    public string UrlExport => Adresse(Periode, Filtre, Texte, 1, export: true);
 
     private static readonly (PeriodeAudit Periode, string Code, string Libelle)[] DefinitionsPeriodes =
         [(PeriodeAudit.Aujourdhui, "jour", "Aujourd'hui"), (PeriodeAudit.SeptJours, "7j", "7 jours"), (PeriodeAudit.TrenteJours, "30j", "30 jours")];
@@ -57,10 +57,10 @@ public sealed class VueJournalAudit
         return t.Length > LongueurMaxRecherche ? t[..LongueurMaxRecherche].TrimEnd() : t;
     }
 
-    public static string Adresse(PeriodeAudit periode, FiltreAudit filtre, string? texte, int page, bool csv = false)
+    public static string Adresse(PeriodeAudit periode, FiltreAudit filtre, string? texte, int page, bool export = false)
     {
         var p = new List<string>();
-        if (csv) p.Add("handler=Csv");
+        if (export) p.Add("handler=Export");
         if (periode != PeriodeAudit.SeptJours) p.Add("periode=" + Code(periode));
         if (filtre != FiltreAudit.Tous) p.Add("filtre=" + Code(filtre));
         if (!string.IsNullOrEmpty(texte)) p.Add("q=" + Uri.EscapeDataString(texte));
@@ -120,18 +120,4 @@ public sealed class VueJournalAudit
         Kpis = LibellesKpi.Select(l => new KpiAdminVue(l, "—", "", "indisponible", TendanceKpi.Vide)).ToList(),
         MessageErreur = VueTableauDeBordAdmin.MessageErreurApi(e), ReferenceIncident = reference,
     };
-
-    // ---------- Export CSV ----------
-
-    public static string NomFichierCsv(DateTimeOffset maintenant) => $"journal-audit-{Format.EnAgence(maintenant):yyyy-MM-dd}.csv";
-
-    private static readonly string[] EnTetesCsv = ["Date", "Employé", "Action", "Méthode et route", "Ressource", "Adresse IP", "Résultat", "Sensible"];
-
-    /// <summary>Une ligne par entrée, au format de <see cref="ExportCsv"/>.</summary>
-    public static byte[] Csv(IEnumerable<EntreeAudit> entrees) => ExportCsv.Fichier(EnTetesCsv, entrees.Select(e => new[]
-    {
-        Format.EnAgence(e.Horodatage).ToString("dd'/'MM'/'yyyy HH\\:mm\\:ss", CultureInfo.InvariantCulture),
-        e.Login ?? "inconnu", e.Libelle, e.Action, e.Ressource, e.AdresseIp, e.Resultat,
-        e.Sensible ? "oui" : "non",
-    }));
 }

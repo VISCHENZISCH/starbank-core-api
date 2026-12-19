@@ -47,6 +47,9 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
     /// <summary>Fenêtre « Envoyer un nouveau code » ouverte.</summary>
     public bool FenetreCode { get; private set; }
 
+    /// <summary>Fenêtre « Créer une demande d'accès » ouverte.</summary>
+    public bool FenetreDemandeAcces { get; private set; }
+
     public bool ConfirmationManquante { get; private set; }
     public string? ErreurAction { get; private set; }
 
@@ -70,6 +73,8 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
             Fenetre = d;
         else if (Vue is { PeutGeler: true } && FenetreDemandee == VueFicheClient.FenetreCode)
             FenetreCode = true;
+        else if (Vue is { PeutDemanderAcces: true } && FenetreDemandee == VueFicheClient.FenetreDemande)
+            FenetreDemandeAcces = true;
         return Page();
     }
 
@@ -100,6 +105,40 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
 
         if (!await ChargerAsync(id, filtre)) return NotFound();
         if (Vue is { PeutGeler: true }) FenetreCode = true;
+        else if (Vue is not null) return Redirect(VueFicheClient.Adresse(id, filtre));
+        return Page();
+    }
+
+    /// <summary>Demande d'accès en ligne créée en agence, au nom du client, après confirmation (PRG).</summary>
+    public async Task<IActionResult> OnPostDemandeAsync(Guid id)
+    {
+        var filtre = VueFicheClient.LireFiltre(Ops);
+        ConfirmationManquante = !Confirme;
+        if (!ConfirmationManquante)
+        {
+            try
+            {
+                var issue = await api.CreerDemandeAccesAsync(Conseiller, id, HttpContext.RequestAborted);
+                if (issue == IssueDemandeAcces.Introuvable) return NotFound();
+                journal.LogInformation("Accès en ligne : demande en agence pour le client {ClientId} par {Login} ({Issue})", id, User.Login(), issue);
+                TempData[Toast.Cle] = issue switch
+                {
+                    IssueDemandeAcces.AccesExistant => "Aucune demande créée : ce client a déjà un accès en ligne.",
+                    IssueDemandeAcces.DemandeEnCours => "Aucune demande créée : une demande d'accès est déjà en cours pour ce client.",
+                    _ => "Demande d'accès créée · à traiter dans « Accès en ligne »"
+                };
+                return Redirect(VueFicheClient.Adresse(id, filtre));
+            }
+            catch (ApiCoreException e)
+            {
+                var reference = Format.ReferenceIncident();
+                journal.LogError(e, "Création d'une demande d'accès impossible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
+                ErreurAction = $"{VueFicheClient.MessageErreur(e)} Référence : {reference}.";
+            }
+        }
+
+        if (!await ChargerAsync(id, filtre)) return NotFound();
+        if (Vue is { PeutDemanderAcces: true }) FenetreDemandeAcces = true;
         else if (Vue is not null) return Redirect(VueFicheClient.Adresse(id, filtre));
         return Page();
     }

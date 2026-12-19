@@ -272,6 +272,77 @@ public class AuditTests
     }
 
     [Fact]
+    public async Task L_export_applique_les_memes_filtres_que_le_journal_et_reste_verifiable()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var maintenant = usine.Horloge.GetUtcNow().UtcDateTime;
+        await usine.AjouterAuditAsync("POST api/comptes/{id:guid}/bloquer", "200", "Blocage d'un compte", true, maintenant.AddHours(-2), admin.Id);
+        await usine.AjouterAuditAsync("GET api/clients", "200", "Liste des clients", false, maintenant.AddHours(-1), admin.Id);
+        await usine.AjouterAuditAsync("GET api/clients", "403", "Liste des clients", false, maintenant.AddMinutes(-30), admin.Id);
+        var depuis = Uri.EscapeDataString(maintenant.AddDays(-1).ToString("o"));
+
+        async Task<(string Fichier, int Entrees)> ExporterAsync(string filtres)
+        {
+            var r = await usine.ClientXml(jeton).GetAsync($"api/admin/audit/export?depuis={depuis}{filtres}");
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            var fichier = await r.Content.ReadAsStringAsync();
+            return (fichier, XElement.Parse(fichier).Elements("EntreeAudit").Count());
+        }
+
+        var (sensibles, nbSensibles) = await ExporterAsync("&sensible=true");
+        var (refus, nbRefus) = await ExporterAsync("&famille=refus");
+        var (texte, nbTexte) = await ExporterAsync("&q=bloquer");
+
+        Assert.Equal(1, nbSensibles);
+        Assert.Equal(1, nbRefus);
+        Assert.Equal(1, nbTexte);
+        Assert.Contains("Blocage d'un compte", sensibles);
+        foreach (var fichier in new[] { sensibles, refus, texte })
+            Assert.Equal("true", (await VerifierAsync(usine, jeton, fichier)).Element("Authentique")!.Value);
+
+        // Les filtres sont déclarés dans le fichier et rendus par la vérification.
+        Assert.Equal("sensible=true", XElement.Parse(sensibles).Attribute("Filtres")?.Value);
+        Assert.Equal("famille=refus", XElement.Parse(refus).Attribute("Filtres")?.Value);
+        Assert.Equal("q=bloquer", (await VerifierAsync(usine, jeton, texte)).Element("Filtres")?.Value);
+
+        // Un export complet n'a pas d'attribut Filtres.
+        var (complet, _) = await ExporterAsync("");
+        Assert.Null(XElement.Parse(complet).Attribute("Filtres"));
+        Assert.Null((await VerifierAsync(usine, jeton, complet)).Element("Filtres"));
+    }
+
+    [Fact]
+    public async Task Un_export_filtre_ne_peut_pas_passer_pour_un_export_complet()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var maintenant = usine.Horloge.GetUtcNow().UtcDateTime;
+        await usine.AjouterAuditAsync("POST api/comptes/{id:guid}/bloquer", "200", "Blocage d'un compte", true, maintenant.AddHours(-2), admin.Id);
+        var depuis = Uri.EscapeDataString(maintenant.AddDays(-1).ToString("o"));
+        var r = await usine.ClientXml(jeton).GetAsync($"api/admin/audit/export?depuis={depuis}&sensible=true");
+        var document = XElement.Parse(await r.Content.ReadAsStringAsync());
+
+        document.Attribute("Filtres")!.Remove();
+        var verification = await VerifierAsync(usine, jeton, document.ToString());
+        Assert.Equal("false", verification.Element("Authentique")!.Value);
+        Assert.Equal("false", verification.Element("ContenuIntact")!.Value);
+    }
+
+    [Fact]
+    public async Task Les_filtres_d_export_inconnus_ou_trop_longs_sont_refuses()
+    {
+        var (usine, jeton, _) = await AdministrateurAsync();
+        await using var _u = usine;
+        var depuis = Uri.EscapeDataString(usine.Horloge.GetUtcNow().UtcDateTime.AddDays(-1).ToString("o"));
+        var r = await usine.ClientXml(jeton).GetAsync($"api/admin/audit/export?depuis={depuis}&famille=inconnue");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+
+        var long_ = await usine.ClientXml(jeton).GetAsync($"api/admin/audit/export?depuis={depuis}&q={new string('a', 201)}");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, long_.StatusCode);
+    }
+
+    [Fact]
     public async Task Un_export_produit_avant_le_lot_se_verifie_toujours()
     {
         var (usine, jeton, admin) = await AdministrateurAsync();

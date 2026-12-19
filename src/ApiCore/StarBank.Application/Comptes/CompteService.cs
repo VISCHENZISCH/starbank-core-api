@@ -19,6 +19,8 @@ public class CompteService(IStarBankDbContext db, IOptions<GuichetOptions> optio
     public const string CodeCompteBloque = "CompteBloque";
     public const string CodeSoldeInsuffisant = "SoldeInsuffisant";
     public const string CodeDeviseDifferente = "DeviseDifferente";
+    /// <summary>409 : le compte est déjà dans l'état demandé (bloqué ou débloqué).</summary>
+    public const string CodeSansEffet = "SansEffet";
 
     /// <summary>Comptes visibles dans la portée : tous, ou ceux des clients du conseiller.</summary>
     private static IQueryable<Compte> DansPortee(IQueryable<Compte> q, Portee portee)
@@ -143,6 +145,8 @@ public class CompteService(IStarBankDbContext db, IOptions<GuichetOptions> optio
     {
         var compte = await DansPortee(db.Comptes, portee).FirstOrDefaultAsync(c => c.Id == id, ct)
             ?? throw new NotFoundException("Compte", id);
+        if (compte.Bloque == bloque)
+            throw new ConflitMetierException(CodeSansEffet, bloque ? "Ce compte est déjà bloqué." : "Ce compte n'est pas bloqué.");
         compte.Bloque = bloque;
         await db.SaveChangesAsync(ct);
         return CompteDto.From(compte);

@@ -299,50 +299,6 @@ public class HttpAdministrationApiTests
         Assert.Single(page.Entrees);
     }
 
-    [Fact]
-    public async Task Exporter_parcourt_les_pages_de_500_jusqu_au_total()
-    {
-        var (api, serveur) = Creer(a =>
-        {
-            var p = int.Parse(a.Requete["page"]!);
-            var n = Math.Min(500, 1_203 - (p - 1) * 500);
-            return (HttpStatusCode.OK, Journal(1_203, p, 500, Enumerable.Range(1, n).Select(i => Entree((p - 1) * 500 + i))));
-        });
-
-        var liste = await api.ExporterAuditAsync(new RechercheAudit(PeriodeAudit.TrenteJours, FiltreAudit.Sensibles, "valid", 1, IAdministrationApi.ExportMaximum), Ct);
-
-        Assert.Equal(1_203, liste.Count);
-        Assert.Equal(["1", "2", "3"], serveur.Appels.Select(a => a.Requete["page"]));
-        Assert.All(serveur.Appels, a =>
-        {
-            Assert.Equal("500", a.Requete["taille"]);
-            Assert.Equal("valid", a.Requete["q"]);
-            Assert.Equal("true", a.Requete["sensible"]);
-        });
-    }
-
-    [Fact]
-    public async Task Exporter_s_arrete_a_ExportMaximum()
-    {
-        var (api, serveur) = Creer(a =>
-        {
-            var p = int.Parse(a.Requete["page"]!);
-            return (HttpStatusCode.OK, Journal(20_000, p, 500, Enumerable.Range(1, 500).Select(i => Entree((p - 1) * 500 + i))));
-        });
-
-        var liste = await api.ExporterAuditAsync(new RechercheAudit(PeriodeAudit.TrenteJours, FiltreAudit.Tous, null, 1, IAdministrationApi.ExportMaximum), Ct);
-
-        Assert.Equal(IAdministrationApi.ExportMaximum, liste.Count);
-        Assert.Equal(10, serveur.Appels.Count);
-    }
-
-    [Fact]
-    public async Task Exporter_un_journal_vide()
-    {
-        var (api, serveur) = Creer(_ => (HttpStatusCode.OK, Journal(0, 1, 500, [])));
-        Assert.Empty(await api.ExporterAuditAsync(new RechercheAudit(PeriodeAudit.Aujourdhui, FiltreAudit.Tous, null, 1, 5_000), Ct));
-        Assert.Single(serveur.Appels);
-    }
 
     // ---------- Paramètres ----------
 

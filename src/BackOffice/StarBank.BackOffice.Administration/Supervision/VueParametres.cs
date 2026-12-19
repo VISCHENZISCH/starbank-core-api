@@ -30,8 +30,8 @@ public static class VueParametres
         new("Comptes", "Code:Comptes:DepotInitialMaximum", "Dépôt initial maximum", "100000000", OrigineParametre.Manquant, "Au-delà, l'ouverture passe par la direction d'agence.", SourceParametre.Code),
         new("Décisions", "BackOffice:MotifMinimum", "Motif d'une décision", "20", OrigineParametre.BackOffice,
             "Nombre minimal de caractères du motif, vérifié par le back-office ; l'API Core limite le motif à 500 caractères.", SourceParametre.Code),
-        new("Journal", "BackOffice:ExportMaximum", "Entrées d'un export CSV du journal", IAdministrationApi.ExportMaximum.ToString(CultureInfo.InvariantCulture),
-            OrigineParametre.BackOffice, "Plafond de l'export CSV de l'écran Journal d'audit.", SourceParametre.Code),
+        new("Journal", "BackOffice:VerificationExportMaxMo", "Taille d'un export à vérifier (Mo)", (IAdministrationApi.TailleMaxVerification / (1024 * 1024)).ToString(CultureInfo.InvariantCulture),
+            OrigineParametre.BackOffice, "Taille maximale du fichier téléversé dans « Vérifier un export ».", SourceParametre.Code),
         new("Postes", "BackOffice:Postes:ExigerReseauInterne", "Réseau interne exigé à la connexion", postes.ExigerReseauInterne ? "true" : "false",
             OrigineParametre.BackOffice, "Le back-office refuse la connexion d'un poste hors des réseaux internes (voir « Postes autorisés »).", SourceParametre.Configuration),
     ];

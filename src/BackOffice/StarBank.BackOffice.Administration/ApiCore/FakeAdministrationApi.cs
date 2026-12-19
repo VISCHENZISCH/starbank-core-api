@@ -186,11 +186,42 @@ public sealed class FakeAdministrationApi : IAdministrationApi
         return Task.FromResult(new PageAudit(filtrees.Skip((page - 1) * taille).Take(taille).ToList(), filtrees.Count, page, taille, resume));
     }
 
-    public Task<IReadOnlyList<EntreeAudit>> ExporterAuditAsync(RechercheAudit r, CancellationToken ct)
+    private readonly Dictionary<string, (DateTimeOffset Le, string Par)> _exports = [];
+
+    /// <summary>Même XML et même empreinte que l'API Core ; l'export est mémorisé, comme l'API le trace dans le journal.</summary>
+    public Task<ExportAudit> ExporterAuditAsync(RechercheAudit r, CancellationToken ct)
     {
         SimulerPanne();
-        IReadOnlyList<EntreeAudit> liste = Filtrer(r, out _).Take(IAdministrationApi.ExportMaximum).ToList();
-        return Task.FromResult(liste);
+        var maintenant = _horloge.GetUtcNow();
+        var entrees = Filtrer(r, out _);
+        var (contenu, empreinte) = ExportFactice.Produire(entrees, PeriodesAudit.Debut(r.Periode, maintenant), maintenant, maintenant, "admin",
+            login => login is null ? null : IdEmploye(login), ExportFactice.Filtres(r));
+        lock (_exports) _exports[empreinte] = (maintenant, "admin");
+        return Task.FromResult(new ExportAudit($"audit-{maintenant.UtcDateTime:yyyyMMdd-HHmm}.xml", contenu));
+    }
+
+    public Task<VerificationExport> VerifierExportAsync(byte[] fichier, CancellationToken ct)
+    {
+        SimulerPanne();
+        (string? declaree, string recalculee, int nombre, string? filtres) lu;
+        try { lu = ExportFactice.Lire(fichier); }
+        catch (FormatException e)
+        {
+            throw new ApiCoreException(HttpStatusCode.UnprocessableEntity, "L'API Core a répondu 422.",
+                probleme: new ProblemeApi("Règle métier non respectée", e.Message, new Dictionary<string, string>()));
+        }
+        (DateTimeOffset Le, string Par)? export;
+        lock (_exports) export = _exports.TryGetValue(lu.recalculee, out var trouve) ? trouve : null;
+        var intact = string.Equals(lu.declaree, lu.recalculee, StringComparison.OrdinalIgnoreCase);
+        var verdict = (intact, export is not null) switch
+        {
+            (true, true) => "Authentique : contenu intact et export enregistré au journal d'audit.",
+            (true, false) => "Non reconnu : l'empreinte du fichier est cohérente, mais aucun export de StarBank ne la porte. Le fichier a pu être fabriqué ou modifié puis ré-empreinté.",
+            (false, true) => "Empreinte du fichier altérée, mais le contenu correspond à un export enregistré.",
+            _ => "Altéré : le contenu ne correspond ni à l'empreinte du fichier ni à aucun export enregistré."
+        };
+        return Task.FromResult(new VerificationExport(intact && export is not null, intact, export is not null, verdict, lu.nombre,
+            lu.declaree, lu.recalculee, export?.Le, export?.Par, lu.filtres));
     }
 
     // ---------- Paramètres ----------

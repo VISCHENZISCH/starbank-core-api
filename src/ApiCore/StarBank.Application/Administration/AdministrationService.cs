@@ -208,8 +208,16 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
 
     // ---------- 6. Export du journal d'audit ----------
 
-    /// <summary>Valide la période puis renvoie un flux (lu au fil de l'écriture, sans tout charger en mémoire).</summary>
-    public IAsyncEnumerable<JournalAuditDto> ExporterAudit(DateTimeOffset depuis, DateTimeOffset? jusqua, out DateTime debut, out DateTime fin)
+    /// <summary>Longueur maximale du texte recherché dans un export filtré.</summary>
+    public const int ExportRechercheMax = 200;
+
+    /// <summary>
+    /// Valide la période et les filtres puis renvoie un flux (lu au fil de l'écriture, sans tout charger en mémoire).
+    /// <paramref name="filtres"/> décrit les filtres appliqués (« q=…;sensible=true;famille=refus »), null pour un export complet :
+    /// il est écrit dans le fichier et compté dans l'empreinte, pour qu'un export filtré ne passe jamais pour un export complet.
+    /// </summary>
+    public IAsyncEnumerable<JournalAuditDto> ExporterAudit(DateTimeOffset depuis, DateTimeOffset? jusqua, string? q, bool? sensible, string? famille,
+        out DateTime debut, out DateTime fin, out string? filtres)
     {
         debut = depuis.UtcDateTime;
         fin = jusqua?.UtcDateTime ?? horloge.GetUtcNow().UtcDateTime;
@@ -217,10 +225,33 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
             throw new DomainException("La date de fin précède la date de début.");
         if ((fin - debut).TotalDays > ExportJoursMax)
             throw new DomainException($"Période trop longue : {ExportJoursMax} jours maximum par export.");
+        if (q is { Length: > ExportRechercheMax })
+            throw new DomainException($"Texte recherché trop long : {ExportRechercheMax} caractères maximum.");
+        var familleRetenue = string.IsNullOrWhiteSpace(famille) ? null : famille.Trim();
+        if (familleRetenue is not null && !string.Equals(familleRetenue, AuditService.FamilleRefus, StringComparison.OrdinalIgnoreCase))
+            throw new DomainException($"Famille inconnue : seule « {AuditService.FamilleRefus} » est admise.");
 
         var d = debut; var f = fin;
-        return db.JournauxAudit.AsNoTracking()
-            .Where(j => j.Horodatage >= d && j.Horodatage <= f)
+        // Mêmes filtres que la consultation du journal (q, sensible, famille) : l'export contient ce que l'administrateur voit.
+        var requete = db.JournauxAudit.AsNoTracking().Where(j => j.Horodatage >= d && j.Horodatage <= f);
+        var description = new List<string>();
+        if (Texte.PourRecherche(q) is { Length: > 0 } recherche)
+        {
+            requete = requete.Where(j => j.Recherche.Contains(recherche));
+            description.Add("q=" + q!.Trim());
+        }
+        if (sensible == true)
+        {
+            requete = requete.Where(j => j.Sensible);
+            description.Add("sensible=true");
+        }
+        if (familleRetenue is not null)
+        {
+            requete = requete.Where(j => j.Resultat.StartsWith("4") || j.Resultat.StartsWith("5"));
+            description.Add("famille=" + AuditService.FamilleRefus);
+        }
+        filtres = description.Count == 0 ? null : string.Join(';', description);
+        return requete
             .OrderBy(j => j.Horodatage)
             .Select(j => new JournalAuditDto
             {
@@ -237,7 +268,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
     /// (le journal est en base : celui qui détient le fichier ne peut pas le modifier).
     /// </summary>
     public async Task<VerificationExportDto> VerifierExportAsync(
-        string? empreinteFichier, string empreinteRecalculee, int nombreEntrees, CancellationToken ct)
+        string? empreinteFichier, string empreinteRecalculee, int nombreEntrees, CancellationToken ct, string? filtres = null)
     {
         var marque = $"sha256={empreinteRecalculee}";
         var export = await db.JournauxAudit.AsNoTracking()
@@ -265,7 +296,8 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
             EmpreinteRecalculee = empreinteRecalculee,
             NombreEntrees = nombreEntrees,
             ExporteLe = export?.Horodatage,
-            ExportePar = export?.Login
+            ExportePar = export?.Login,
+            Filtres = string.IsNullOrEmpty(filtres) ? null : filtres
         };
     }
 

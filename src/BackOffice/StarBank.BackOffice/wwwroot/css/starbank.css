@@ -561,6 +561,7 @@ fieldset.seg { border: 0; margin: 0; min-width: 0; }
 .bandeau-err-ref { font-family: var(--sb-mono); font-weight: 500; color: var(--sb-err); }
 .bandeau-err form { margin: 0; }
 .alerte-err { background: var(--sb-err-bg); color: var(--sb-err); border-radius: var(--sb-r-block); padding: 8px 14px; font-size: 13px; font-weight: 600; }
+.alerte-ok { background: var(--sb-ok); color: var(--sb-ok-ink); border-radius: var(--sb-r-block); padding: 8px 14px; font-size: 13px; font-weight: 600; }
 .alerte-info { background: var(--sb-err-bg); border-radius: var(--sb-r-block); padding: 16px; font-size: 14px; line-height: 1.5; color: var(--sb-ink); }
 
 /* ---------- 17. Fenêtre de confirmation (§6) ---------- */

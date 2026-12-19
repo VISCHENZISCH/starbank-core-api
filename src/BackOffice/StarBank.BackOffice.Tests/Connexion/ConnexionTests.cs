@@ -236,8 +236,8 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
     public async Task Un_mot_de_passe_provisoire_ne_donne_pas_de_session()
     {
         var reponse = await SeConnecterAsync(usine.Client(), "conseiller.09", UsineBackOffice.CodeDemo);
-        var html = Html(await reponse.Content.ReadAsStringAsync());
-        Assert.Contains("mot de passe est provisoire", html);
+        Assert.Equal(HttpStatusCode.Redirect, reponse.StatusCode);
+        Assert.Equal("/ChangerMotDePasse", reponse.Headers.Location!.OriginalString);
         Assert.DoesNotContain("__Host-starbank=", Cookies(reponse));
     }
 

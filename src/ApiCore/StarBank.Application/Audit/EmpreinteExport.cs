@@ -31,7 +31,15 @@ public sealed class EmpreinteExport : IDisposable
         _hash.AppendData(Encoding.UTF8.GetBytes(ligne.ToString()));
     }
 
-    public void AjouterEnTete(string depuis, string jusqua) => Ajouter("ExportAudit", depuis, jusqua);
+    /// <summary>
+    /// En-tête : « ExportAudit | Depuis | Jusqua », suivi de « | Filtres » pour un export filtré (un export complet garde
+    /// exactement l'empreinte d'avant les filtres, et un filtre retiré du fichier fait échouer la vérification).
+    /// </summary>
+    public void AjouterEnTete(string depuis, string jusqua, string? filtres = null)
+    {
+        if (string.IsNullOrEmpty(filtres)) Ajouter("ExportAudit", depuis, jusqua);
+        else Ajouter("ExportAudit", depuis, jusqua, filtres);
+    }
 
     public void AjouterEntree(string id, string horodatage, string? employeId, string? login,
         string action, string ressource, string adresseIp, string resultat, string? libelle = null, string? sensible = null)

@@ -186,6 +186,9 @@ public class VerificationExportDto
     public int NombreEntrees { get; set; }
     public DateTime? ExporteLe { get; set; }
     public string? ExportePar { get; set; }
+
+    /// <summary>Filtres déclarés par le fichier (« q=…;sensible=true;famille=refus ») ; null pour un export complet de la période.</summary>
+    public string? Filtres { get; set; }
 }
 
 // ---------- 7. Paramètres appliqués ----------

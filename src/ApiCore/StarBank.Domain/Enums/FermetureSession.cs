@@ -22,5 +22,8 @@ public enum FermetureSession
     ReinitialisationMotDePasse,
 
     /// <summary>Son second facteur a été réinitialisé.</summary>
-    ReinitialisationSecondFacteur
+    ReinitialisationSecondFacteur,
+
+    /// <summary>L'employé a changé son mot de passe : le jeton (provisoire ou non) qui a servi au changement ne vaut plus rien.</summary>
+    ChangementMotDePasse
 }

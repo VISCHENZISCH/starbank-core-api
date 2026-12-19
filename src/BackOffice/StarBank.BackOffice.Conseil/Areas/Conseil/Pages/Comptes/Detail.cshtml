@@ -1,5 +1,6 @@
 @page "/Conseil/Comptes/{numero}"
 @model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Comptes.DetailModel
+@using StarBank.BackOffice.Conseil.ApiCore
 @{
     var vue = Model.Vue;
     ViewData["Title"] = vue is null ? "Compte" : $"Compte {vue.Numero}";
@@ -30,6 +31,14 @@
         </div>
     </div>
     <div class="sb-entete-actions">
+        @if (vue.PeutBloquer)
+        {
+            <sb-bouton variante="DangerContour" href="@VueCompte.Adresse(vue.Numero, DecisionCompte.Bloquer)">Bloquer le compte</sb-bouton>
+        }
+        else if (vue.PeutDebloquer)
+        {
+            <sb-bouton variante="Principal" href="@VueCompte.Adresse(vue.Numero, DecisionCompte.Debloquer)">Débloquer le compte</sb-bouton>
+        }
         <sb-bouton variante="Secondaire" href="@vue.UrlFiche" icone="personne">Fiche du client</sb-bouton>
     </div>
 </div>
@@ -108,3 +117,50 @@
         </section>
     </div>
 </div>
+
+@if (Model.Fenetre is { } decision)
+{
+    var bloquer = decision == DecisionCompte.Bloquer;
+    <sb-fenetre id="fenetre-blocage" titre="@(bloquer ? "Bloquer le compte" : "Débloquer le compte")" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(bloquer ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@vue.Numero</span></p>
+            <p class="compte-nom">@vue.Titulaire</p>
+            <p class="sb-meta">@(bloquer
+                ? "Aucune opération ne sera possible sur ce compte, au guichet comme en ligne, jusqu'au déblocage."
+                : "Les opérations redeviendront possibles sur ce compte, au guichet comme en ligne.")</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-page-handler="Blocage" asp-route-numero="@vue.Numero" class="sb-pile-16" novalidate>
+            <input type="hidden" name="decision" value="@VueCompte.CodeDecision(decision)">
+            <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueCompte.MotifMax"
+                      aide="Entre 20 et 500 caractères : le motif est lu par l'audit."
+                      placeholder="@(bloquer ? "Ex. soupçon de fraude signalé par le client à l'agence" : "Ex. vérifications terminées, identité du client confirmée")" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                @(bloquer ? $"Je confirme le blocage du compte {vue.Numero}" : $"Je confirme le déblocage du compte {vue.Numero}")
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
+                    @if (bloquer)
+                    {
+                        <sb-bouton variante="Danger" type="submit">Bloquer le compte</sb-bouton>
+                    }
+                    else
+                    {
+                        <sb-bouton variante="Principal" type="submit">Débloquer le compte</sb-bouton>
+                    }
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

@@ -27,7 +27,7 @@ public sealed class DemoOptions
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(attendu), Encoding.UTF8.GetBytes(saisi));
 }
 
-public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi
+public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi
 {
     /// <summary>Employés des maquettes (Tableau-de-bord : A. Hounkpè ; Action-sensible : M. Kpossou).</summary>
     public static readonly IReadOnlyList<EmployeApi> Employes =
@@ -41,6 +41,7 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondF
     ];
 
     private const string PrefixeDefi = "defi-factice:";
+    private const string PrefixeProvisoire = "jeton-factice-provisoire-";
 
     /// <summary>Démonstration : toujours l'étape Code (jamais d'enrôlement).</summary>
     public Task<Defi?> ConnexionAsync(string login, string motDePasse, CancellationToken ct)
@@ -66,7 +67,7 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondF
             return Task.FromResult<Authentification?>(null);
         return Task.FromResult<Authentification?>(new Authentification
         {
-            Jeton = "jeton-factice-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
+            Jeton = (employe.DoitChangerMotDePasse ? PrefixeProvisoire : "jeton-factice-") + Convert.ToHexString(RandomNumberGenerator.GetBytes(16)),
             Expiration = DateTime.UtcNow.AddHours(8),
             Employe = employe
         });
@@ -78,4 +79,20 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondF
 
     /// <summary>Démonstration : aucune session à fermer côté API.</summary>
     public Task DeconnecterAsync(CancellationToken ct) => Task.CompletedTask;
+
+    /// <summary>
+    /// Démonstration : le mot de passe actuel est celui de ApiCore:Demo:MotDePasse ; le nouveau suit les règles de l'API.
+    /// Les employés factices restent provisoires (liste statique partagée) : rien n'est mémorisé.
+    /// </summary>
+    public Task<ResultatChangementMotDePasse> ChangerAsync(string jeton, string ancienMotDePasse, string nouveauMotDePasse, CancellationToken ct)
+    {
+        if (!jeton.StartsWith(PrefixeProvisoire, StringComparison.Ordinal)) return Task.FromResult(ResultatChangementMotDePasse.SessionExpiree);
+        if (!DemoOptions.Egal(demo.Value.MotDePasse, ancienMotDePasse)) return Task.FromResult(ResultatChangementMotDePasse.AncienIncorrect);
+        if (nouveauMotDePasse == ancienMotDePasse)
+            throw new ApiCoreException(System.Net.HttpStatusCode.UnprocessableEntity, "L'API Core a répondu 422.",
+                probleme: new ProblemeApi("Règle métier non respectée", "Le nouveau mot de passe doit être différent de l'ancien.", new Dictionary<string, string>()));
+        return Task.FromResult(ResultatChangementMotDePasse.Change);
+    }
+
+    public Task FermerSessionAsync(string jeton, CancellationToken ct) => Task.CompletedTask;
 }

@@ -42,15 +42,34 @@ public interface IAdministrationApi
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<PageAudit> RechercherAuditAsync(RechercheAudit recherche, CancellationToken ct);
 
-    /// <summary>Toutes les entrées qui correspondent (sans pagination), pour l'export CSV, au plus <see cref="ExportMaximum"/>.</summary>
-    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
-    Task<IReadOnlyList<EntreeAudit>> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct);
+    /// <summary>
+    /// GET /api/admin/audit/export (période, texte, sensibles, refus) : le fichier XML signé, tel que l'API Core l'a produit
+    /// (octets inchangés : l'empreinte qu'il porte et qu'elle enregistre au journal ne se recalcule pas).
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur, ou le fichier dépasse <see cref="TailleMaxExport"/>.</exception>
+    Task<ExportAudit> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct);
 
+    /// <summary>
+    /// POST /api/admin/audit/export/verifier : le fichier est envoyé tel quel. 422 (« ce n'est pas un export », XML illisible) :
+    /// <see cref="Commun.ApiCore.ApiCoreException"/> avec le détail à montrer.
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou refuse le fichier.</exception>
+    Task<VerificationExport> VerifierExportAsync(byte[] fichier, CancellationToken ct);
     /// <summary>GET /api/admin/parametres : les réglages que l'API Core applique réellement (valeurs en texte invariant).</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<IReadOnlyList<ParametreBanque>> LireParametresAsync(CancellationToken ct);
 
-    public const int ExportMaximum = 5_000;
+    /// <summary>Taille maximale d'un export reçu de l'API Core (au-delà : réduire la période ou filtrer).</summary>
+    public const long TailleMaxExport = 50L * 1024 * 1024;
+
+    /// <summary>
+    /// Taille maximale d'un fichier d'export téléversé pour vérification : la même que celle d'un export, pour que tout fichier
+    /// livré par le back-office puisse être vérifié (l'API Core en accepte 200 Mo).
+    /// </summary>
+    public const long TailleMaxVerification = TailleMaxExport;
+
+    /// <summary>« 50 Mo » : la limite affichée à l'administrateur.</summary>
+    public static string TailleMaxVerificationTexte => $"{TailleMaxVerification / (1024 * 1024)} Mo";
 
     /// <summary>Taille maximale d'une page de GET /api/audit.</summary>
     public const int TailleMaxPageAudit = 500;
@@ -152,3 +171,31 @@ public enum OrigineParametre
 /// <param name="Valeur">Texte invariant (« 1000000 », « true ») ; la mise en forme se fait à l'affichage.</param>
 /// <param name="Source">Modifiable dans la configuration, ou fixé dans le code (clé préfixée « Code: » côté API Core).</param>
 public sealed record ParametreBanque(string Categorie, string Cle, string Libelle, string Valeur, OrigineParametre Origine, string Description, SourceParametre Source);
+
+/// <summary>Fichier d'export du journal, tel que l'API Core l'a produit.</summary>
+public sealed record ExportAudit(string NomFichier, byte[] Contenu);
+
+public enum IssueVerificationExport
+{
+    /// <summary>Contenu intact et export enregistré au journal d'audit.</summary>
+    Integre,
+    /// <summary>Le contenu ne correspond pas à l'empreinte du fichier : il a été modifié.</summary>
+    Modifie,
+    /// <summary>Contenu cohérent avec son empreinte, mais aucun export de StarBank ne la porte.</summary>
+    Inconnu
+}
+
+/// <summary>VerificationExportDto de l'API Core.</summary>
+/// <param name="Verdict">Phrase de l'API Core, à montrer telle quelle.</param>
+/// <param name="ExporteLe">Date de l'export enregistré au journal ; nulle si l'export est inconnu.</param>
+/// <param name="ExportePar">Auteur de l'export enregistré au journal ; nul si l'export est inconnu.</param>
+/// <param name="Filtres">Filtres déclarés par le fichier (« q=…;sensible=true;famille=refus », comptés dans l'empreinte) ; null pour un export complet.</param>
+public sealed record VerificationExport(bool Authentique, bool ContenuIntact, bool EnregistreAuJournal, string Verdict, int NombreEntrees,
+    string? EmpreinteFichier, string EmpreinteRecalculee, DateTimeOffset? ExporteLe, string? ExportePar, string? Filtres = null)
+{
+    /// <summary>Intègre : authentique. Inconnu : contenu intact mais export non enregistré. Modifié : tout le reste.</summary>
+    public IssueVerificationExport Issue =>
+        Authentique ? IssueVerificationExport.Integre
+        : ContenuIntact && !EnregistreAuJournal ? IssueVerificationExport.Inconnu
+        : IssueVerificationExport.Modifie;
+}

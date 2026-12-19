@@ -193,7 +193,7 @@ public class CreationEtOuvertureTests
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.GetAsync($"api/clients/{client.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.GetAsync($"api/comptes/{compte.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.GetAsync($"api/comptes/{compte.Id}/transactions")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.PostAsync($"api/comptes/{compte.Id}/bloquer", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.PostAsync($"api/comptes/{compte.Id}/bloquer", ContexteConseil.Decision())).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.PutAsync($"api/clients/{client.Id}", modification)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.PutAsync($"api/clients/{client.Id}/piece", piece)).StatusCode);
         Assert.DoesNotContain(client.Id.ToString(), await c.ConseilB.GetStringAsync("api/clients"));
@@ -203,7 +203,7 @@ public class CreationEtOuvertureTests
         Assert.Equal(HttpStatusCode.OK, (await c.ConseilA.GetAsync($"api/comptes/{compte.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.Guichet.GetAsync($"api/comptes/{compte.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.Compta.GetAsync($"api/clients/{client.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await c.AdminHttp.PostAsync($"api/comptes/{compte.Id}/bloquer", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await c.AdminHttp.PostAsync($"api/comptes/{compte.Id}/bloquer", ContexteConseil.Decision())).StatusCode);
         Assert.Equal(c.A.Id, (await c.Usine.BaseAsync(db => db.Clients.AsNoTracking().SingleAsync())).ConseillerId);
     }
 
