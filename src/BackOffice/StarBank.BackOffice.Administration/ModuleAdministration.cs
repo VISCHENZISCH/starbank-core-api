@@ -8,7 +8,7 @@ using StarBank.BackOffice.Commun.Securite;
 
 namespace StarBank.BackOffice.Administration;
 
-/// <summary>Module Administration : tableau de bord, journal d'audit, postes autorisés et paramètres (lecture seule).</summary>
+/// <summary>Module Administration : tableau de bord, journal d'audit, sessions ouvertes (fermeture), postes autorisés et paramètres (lecture seule).</summary>
 public sealed class ModuleAdministration : IModuleBackOffice
 {
     public string Nom => "Administration";
@@ -27,7 +27,7 @@ public sealed class ModuleAdministration : IModuleBackOffice
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ConfigurationPostes>(configuration.GetSection(ConfigurationPostes.Section));
-        services.AjouterClientFacticeSeulement<IAdministrationApi, FakeAdministrationApi>(configuration, "Administration");
+        services.AjouterConfigurationPostes(configuration);
+        services.AjouterClientApi<IAdministrationApi, HttpAdministrationApi, FakeAdministrationApi>(configuration, "Administration");
     }
 }

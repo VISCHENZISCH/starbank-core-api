@@ -31,6 +31,7 @@ public sealed class ModuleRH : IModuleBackOffice
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AjouterConfigurationPostes(configuration);
         services.AjouterClientApi<IEmployesApi, HttpEmployesApi, FakeEmployesApi>(configuration, "RH");
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,6 +36,17 @@ public sealed class ModuleGuichet : IModuleBackOffice
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AjouterClientApi<IGuichetApi, HttpGuichetApi, FakeGuichetApi>(configuration, "Guichet");
+
+        // Règles que l'écran du guichet applique lui-même : l'écran Paramètres de l'Administration les compare à l'API Core.
+        static string V(decimal m) => m.ToString(CultureInfo.InvariantCulture);
+        services.DeclarerReglage(new("Guichet", "Guichet:SeuilValidation", "Seuil de validation (écran du guichet)", V(ReglesGuichet.SeuilValidation),
+            "Seuil au-delà duquel l'écran du guichet annonce une validation de la comptabilité et exige un motif."));
+        services.DeclarerReglage(new("Guichet", "Guichet:MontantMinimum", "Montant minimum (écran du guichet)", V(ReglesGuichet.MontantMinimum),
+            "En dessous, l'écran du guichet refuse le dépôt ou le retrait."));
+        services.DeclarerReglage(new("Guichet", "Guichet:MontantMaximum", "Montant maximum (écran du guichet)", V(ReglesGuichet.MontantMaximum),
+            "Au-delà, l'écran du guichet renvoie vers un virement."));
+        services.DeclarerReglage(new("Guichet", "Guichet:FondsMaximum", "Fonds maximum (écran du guichet)", V(ReglesGuichet.FondsMaximum),
+            "Plafond des fonds d'ouverture que l'écran de la caisse accepte."));
     }
 
     /// <summary>Pastille « Journal du jour » : opérations du guichetier en attente de validation. Une panne n'empêche pas le menu.</summary>

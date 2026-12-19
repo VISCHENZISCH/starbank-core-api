@@ -71,6 +71,20 @@ public class HttpEmployesApiTests
     }
 
     [Fact]
+    public async Task Lister_lit_la_derniere_adresse_ip_facultative()
+    {
+        var (api, _) = Creer(_ => (HttpStatusCode.OK, "<Employes>"
+            + Employe(derniere: "<DerniereConnexion>2026-12-17T08:30:00Z</DerniereConnexion><DerniereAdresseIp>10.10.30.21</DerniereAdresseIp>")
+            + Employe("guichet.04", "Guichetier", derniere: "")
+            + "</Employes>"));
+
+        var liste = await api.ListerAsync(CancellationToken.None);
+
+        Assert.Equal("10.10.30.21", liste[0].DerniereAdresseIp);
+        Assert.Null(liste[1].DerniereAdresseIp);
+    }
+
+    [Fact]
     public async Task Lire_assemble_la_fiche_et_le_journal_les_plus_recents_d_abord()
     {
         var (api, serveur) = Creer(a => a.Chemin.EndsWith("/journal")

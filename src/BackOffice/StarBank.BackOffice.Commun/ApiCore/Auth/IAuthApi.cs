@@ -28,8 +28,16 @@ public interface IVerificationMotDePasseApi
     Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct);
 }
 
-/// <summary>Les trois routes d'authentification de l'API Core (le jeton de l'employé est ajouté par JetonApiHandler quand il existe).</summary>
-public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi
+/// <summary>Déconnexion : POST /api/auth/deconnexion ferme la session du jeton présenté (204), qui ne sert plus à rien.</summary>
+public interface IDeconnexionApi
+{
+    /// <exception cref="ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    /// <exception cref="JetonRefuseException">La session était déjà fermée ou expirée côté API.</exception>
+    Task DeconnecterAsync(CancellationToken ct);
+}
+
+/// <summary>Les routes d'authentification de l'API Core (le jeton de l'employé est ajouté par JetonApiHandler quand il existe).</summary>
+public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi
 {
     public Task<Defi?> ConnexionAsync(string login, string motDePasse, CancellationToken ct) =>
         PostOuNullSi401Async<ConnexionRequete, Defi>(
@@ -43,4 +51,6 @@ public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi,
     public async Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct) =>
         (await PostAsync<VerificationRequete, ResultatVerification>(
             "api/auth/verification", new VerificationRequete { MotDePasse = motDePasse }, ct)).Valide;
+
+    public Task DeconnecterAsync(CancellationToken ct) => PostSansReponseAsync<object>("api/auth/deconnexion", null, ct);
 }

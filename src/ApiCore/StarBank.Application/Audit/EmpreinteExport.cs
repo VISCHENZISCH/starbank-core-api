@@ -11,6 +11,8 @@ namespace StarBank.Application.Audit;
 ///   puis une ligne par entrée : Id | Horodatage | EmployeId | Login | Action | Ressource | AdresseIp | Resultat
 ///   puis le nombre d'entrées.
 /// Les valeurs absentes (EmployeId, Login) valent la chaîne vide.
+/// Un export d'avant le classement par l'API n'a ni Libelle ni Sensible : sa ligne s'arrête à Resultat, ce qui garde
+/// son empreinte identique et donc vérifiable. Un export récent ajoute Libelle puis Sensible (« true » ou « false »).
 /// </summary>
 public sealed class EmpreinteExport : IDisposable
 {
@@ -32,8 +34,13 @@ public sealed class EmpreinteExport : IDisposable
     public void AjouterEnTete(string depuis, string jusqua) => Ajouter("ExportAudit", depuis, jusqua);
 
     public void AjouterEntree(string id, string horodatage, string? employeId, string? login,
-        string action, string ressource, string adresseIp, string resultat) =>
-        Ajouter(id, horodatage, employeId, login, action, ressource, adresseIp, resultat);
+        string action, string ressource, string adresseIp, string resultat, string? libelle = null, string? sensible = null)
+    {
+        if (libelle is null && sensible is null)
+            Ajouter(id, horodatage, employeId, login, action, ressource, adresseIp, resultat);
+        else
+            Ajouter(id, horodatage, employeId, login, action, ressource, adresseIp, resultat, libelle, sensible);
+    }
 
     public string Finaliser(int nombreEntrees)
     {

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
+using StarBank.Application.Sessions;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
@@ -13,7 +14,7 @@ namespace StarBank.Application.Employes;
 /// personne n'agit sur son propre compte (rôle, désactivation, réinitialisation) ;
 /// le dernier administrateur actif ne peut être ni désactivé ni rétrogradé.
 /// </summary>
-public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
+public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, TimeProvider horloge)
 {
     public async Task<EmployeListeDto> ListerAsync(CancellationToken ct) => new()
     {
@@ -118,6 +119,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
         var cible = await ChargerCibleAsync(id, acteurId, "désactiver", ct);
         await VerifierPasDernierAdministrateurAsync(cible, ct);
         cible.Actif = false;
+        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }
@@ -142,6 +144,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
         cible.EchecsSecondFacteur = 0;
         cible.SecondFacteurDernierPas = null;
         cible.VersionJeton++;
+        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }
@@ -155,6 +158,10 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
         if (cible.Role == Role.Administrateur && req.Role != Role.Administrateur)
             await VerifierPasDernierAdministrateurAsync(cible, ct);
 
+        // Le jeton porte l'ancien rôle et est déjà refusé (contrôle du rôle à chaque requête) : ses sessions sont fermées
+        // pour que la liste des sessions ouvertes ne montre pas une session morte.
+        if (cible.Role != req.Role)
+            await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
         cible.Role = req.Role;
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
@@ -166,9 +173,12 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher)
         var cible = await ChargerCibleAsync(id, acteurId, "réinitialiser le mot de passe de", ct);
         cible.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         cible.DoitChangerMotDePasse = true; // mot de passe connu de la RH/l'admin : provisoire
+        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }
+
+    private DateTime Maintenant() => horloge.GetUtcNow().UtcDateTime;
 
     private async Task<Employe> ChargerAsync(Guid id, CancellationToken ct) =>
         await db.Employes.FirstOrDefaultAsync(e => e.Id == id, ct)

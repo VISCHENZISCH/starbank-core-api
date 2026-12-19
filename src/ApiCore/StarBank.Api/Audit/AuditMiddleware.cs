@@ -1,5 +1,6 @@
-using Microsoft.AspNetCore.Routing;
+﻿using Microsoft.AspNetCore.Routing;
 using StarBank.Api.Securite;
+using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Infrastructure.Persistence;
 
@@ -11,7 +12,7 @@ namespace StarBank.Api.Audit;
 /// L'écriture passe par un DbContext dédié : elle n'enregistre jamais par mégarde
 /// les modifications en cours (et peut-être invalides) de la requête auditée.
 /// </summary>
-public class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, ILogger<AuditMiddleware> logger)
+public class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, TimeProvider horloge, ILogger<AuditMiddleware> logger)
 {
     public const string CleEmployeId = "audit.employeId";
     public const string CleLogin = "audit.login";
@@ -54,15 +55,28 @@ public class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, 
             if (ctx.Items[CleComplement] is string complement)
                 ressource += $" ({complement})";
 
+            var action = Tronquer($"{ctx.Request.Method} {route}", 100);
+            var libelle = Tronquer(ClassementAudit.Libelle(action), 200);
+            var ressourceRetenue = Tronquer(ressource, 200);
+            var adresseIp = Tronquer(ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnue", 45);
+            var loginAuteur = ctx.Items[CleLogin] as string ?? ctx.User.FindFirst(Revendications.Login)?.Value;
+
             await using var scope = scopes.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<StarBankDbContext>();
             db.JournauxAudit.Add(new JournalAudit
             {
+                // Même horloge que le reste de l'API : période du résumé, statistiques sur 24 h et export restent cohérents.
+                Horodatage = horloge.GetUtcNow().UtcDateTime,
                 EmployeId = employeId,
-                Action = Tronquer($"{ctx.Request.Method} {route}", 100),
-                Ressource = Tronquer(ressource, 200),
-                AdresseIp = Tronquer(ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnue", 45),
+                Action = action,
+                Ressource = ressourceRetenue,
+                AdresseIp = adresseIp,
                 Resultat = statut.ToString(),
+                Libelle = libelle,
+                Sensible = ClassementAudit.Sensible(action, statut.ToString()),
+                Recherche = Tronquer(Texte.PourRecherche(
+                    string.Join(' ', new[] { loginAuteur, action, libelle, ressourceRetenue, adresseIp }
+                        .Where(v => !string.IsNullOrEmpty(v)))), 700),
                 Motif = ctx.Items[CleMotif] is string motif ? Tronquer(motif, 500) : null
             });
             await db.SaveChangesAsync(CancellationToken.None);

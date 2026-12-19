@@ -50,6 +50,9 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
     /// <summary>Clé d'idempotence → employé créé.</summary>
     private readonly Dictionary<Guid, Guid> _creations = [];
 
+    /// <summary>Adresse du poste de la dernière connexion : le réseau interne de l'agence (10.10.30.x), sauf un poste inconnu (1011).</summary>
+    private static string AdresseDe(int n) => $"10.10.30.{20 + n % 40}";
+
     private static List<Etat> Initialiser(DateTimeOffset maintenant)
     {
         var jour = Format.EnAgence(maintenant);
@@ -61,14 +64,16 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
         {
             Employe = new Employe(e.Id, e.Matricule, e.Nom, e.Login, e.Role, e.Actif, e.DoitChangerMotDePasse,
                 e.DoitChangerMotDePasse ? null : Il_y_a(i % 2, i),
-                e.DoitChangerMotDePasse ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif),
+                e.DoitChangerMotDePasse ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif,
+                e.DoitChangerMotDePasse ? null : AdresseDe(i)),
             EntreLe = aujourdhui.AddDays(-(400 + i * 170)),
         }).ToList();
         liste.AddRange(Agence.Select(a => new Etat
         {
             Employe = new Employe(IdDe(a.N), a.Matricule, a.Nom, a.Login, a.Role, a.Actif, a.Provisoire,
                 a.Jours is { } j ? Il_y_a(j, a.N) : null,
-                a.N == 1011 ? EtatSecondFacteur.Bloque : a.Jours is null ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif),
+                a.N == 1011 ? EtatSecondFacteur.Bloque : a.Jours is null ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif,
+                a.Jours is null ? null : a.N == 1011 ? "192.168.1.77" : AdresseDe(a.N)),
             EntreLe = aujourdhui.AddDays(-(a.Provisoire ? 2 : 200 + a.N % 37 * 31)),
         }));
         foreach (var e in liste)

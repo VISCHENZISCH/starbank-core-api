@@ -24,6 +24,9 @@ public class Employe
     /// <summary>Dernière connexion complète (mot de passe puis second facteur).</summary>
     public DateTime? DerniereConnexion { get; set; }
 
+    /// <summary>Adresse du poste de la dernière connexion complète.</summary>
+    public string? DerniereAdresseIp { get; set; }
+
     /// <summary>Clé d'idempotence de la création : un second envoi avec la même clé renvoie ce compte au lieu d'en créer un autre.</summary>
     public Guid? CleCreation { get; set; }
 

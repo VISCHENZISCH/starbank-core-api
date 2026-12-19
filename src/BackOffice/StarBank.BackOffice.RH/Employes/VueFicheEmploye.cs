@@ -94,7 +94,7 @@ public sealed class VueFicheEmploye
 
     private static string Date(DateOnly d) => d.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture);
 
-    public static VueFicheEmploye Depuis(FicheEmploye f, AuteurRH auteur, DateTimeOffset maintenant)
+    public static VueFicheEmploye Depuis(FicheEmploye f, AuteurRH auteur, DateTimeOffset maintenant, ConfigurationPostes postes)
     {
         var e = f.Employe;
         string? interdit = null;
@@ -129,6 +129,9 @@ public sealed class VueFicheEmploye
                 new("Rôle", RolesApi.Libelle(e.Role)),
                 new("Entré le", f.EntreLe is { } d ? Date(d) : "—"),
                 new("Dernière connexion", e.DerniereConnexion is { } c ? Format.JourEtHeure(c, maintenant) : "jamais"),
+                .. e.DerniereAdresseIp is { } ip
+                    ? new[] { new InfoVue("Dernier poste", postes.NomAffiche(ip) + " · " + ip) }
+                    : Array.Empty<InfoVue>(),
                 new("Mot de passe", e.DoitChangerMotDePasse ? "provisoire, à changer à la 1re connexion" : "choisi par l'employé"),
                 new("Second facteur", libelle2f.ToLowerInvariant()),
             ],

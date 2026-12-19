@@ -24,7 +24,7 @@ public class AuthentificationDto
 public class ChangerMotDePasseRequest
 {
     [Required, StringLength(128)] public string AncienMotDePasse { get; set; } = string.Empty;
-    [Required, StringLength(128, MinimumLength = 12)] public string NouveauMotDePasse { get; set; } = string.Empty;
+    [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)] public string NouveauMotDePasse { get; set; } = string.Empty;
 }
 
 /// <summary>Étapes possibles après le mot de passe : saisir le code, ou d'abord enrôler l'application d'authentification.</summary>

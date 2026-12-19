@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Options;
-using StarBank.BackOffice.Administration.Supervision;
+using StarBank.BackOffice.Commun.Securite;
 
 namespace StarBank.BackOffice.Administration.Areas.Administration.Pages;
 

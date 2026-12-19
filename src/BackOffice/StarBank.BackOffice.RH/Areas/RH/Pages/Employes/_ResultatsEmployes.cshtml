@@ -33,7 +33,21 @@ else
                                 }
                             </span>
                         </td>
-                        <td class="c-ink-3 nowrap">@e.DerniereConnexion</td>
+                        <td class="c-ink-3 nowrap">
+                            @e.DerniereConnexion
+                            @if (e.Adresse is not null)
+                            {
+                                <span class="ell t-14 mono">@e.Adresse</span>
+                                @if (e.PosteInconnu)
+                                {
+                                    <sb-pastille statut="Erreur">@e.Poste</sb-pastille>
+                                }
+                                else
+                                {
+                                    <span class="ell t-14">@e.Poste</span>
+                                }
+                            }
+                        </td>
                         <td class="droite"><a href="@e.Href" class="ra tr" aria-label="Ouvrir la fiche de @e.Nom"><sb-icone nom="fleche" taille="16" /></a></td>
                     </tr>
                 }

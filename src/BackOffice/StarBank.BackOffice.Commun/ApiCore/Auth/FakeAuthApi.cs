@@ -27,7 +27,7 @@ public sealed class DemoOptions
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(attendu), Encoding.UTF8.GetBytes(saisi));
 }
 
-public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi
+public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi
 {
     /// <summary>Employés des maquettes (Tableau-de-bord : A. Hounkpè ; Action-sensible : M. Kpossou).</summary>
     public static readonly IReadOnlyList<EmployeApi> Employes =
@@ -75,4 +75,7 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondF
     /// <summary>Le mot de passe de démonstration (ApiCore:Demo:MotDePasse) est celui de tous les employés.</summary>
     public Task<bool> VerifierAsync(Guid employeId, string motDePasse, CancellationToken ct) =>
         Task.FromResult(DemoOptions.Egal(demo.Value.MotDePasse, motDePasse));
+
+    /// <summary>Démonstration : aucune session à fermer côté API.</summary>
+    public Task DeconnecterAsync(CancellationToken ct) => Task.CompletedTask;
 }

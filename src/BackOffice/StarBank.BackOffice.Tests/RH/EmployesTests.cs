@@ -70,6 +70,49 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
         Assert.Equal(HttpStatusCode.Redirect, (await usine.Client(role).GetAsync("/RH/Employes")).StatusCode);
     }
 
+    private static UsineBackOffice AvecPostes()
+    {
+        var u = new UsineBackOffice();
+        u.Configuration["BackOffice:Postes:Noms:0:Adresse"] = "10.10.30.21";
+        u.Configuration["BackOffice:Postes:Noms:0:Nom"] = "Conseil 1";
+        return u;
+    }
+
+    [Fact]
+    public async Task Fiche_montre_la_derniere_adresse_ip_et_le_nom_du_poste()
+    {
+        await using var u = AvecPostes();
+        // 1001 : dernière connexion depuis 10.10.30.21, poste nommé.
+        var html = await (await u.Client(RolesApi.RH).GetAsync(Fiche(1001))).Content.ReadAsStringAsync();
+        Assert.Contains("Dernier poste", html);
+        Assert.Contains("Conseil 1 · 10.10.30.21", html);
+    }
+
+    [Fact]
+    public async Task Liste_montre_l_adresse_ip_et_met_en_evidence_un_poste_inconnu()
+    {
+        await using var u = AvecPostes();
+        var c = u.Client(RolesApi.RH);
+        // 1011 (compta.03) s'est connecté depuis un poste que la configuration ne connaît pas.
+        var inconnu = await (await c.GetAsync("/RH/Employes?q=compta.03")).Content.ReadAsStringAsync();
+        Assert.Contains("192.168.1.77", inconnu);
+        Assert.Matches(@"<span[^>]*>\s*poste inconnu\s*</span>", inconnu);
+
+        var connu = await (await c.GetAsync("/RH/Employes?q=conseiller.03")).Content.ReadAsStringAsync();
+        Assert.Contains("10.10.30.21", connu);
+        Assert.Contains("Conseil 1", connu);
+        Assert.DoesNotContain("poste inconnu", connu);
+    }
+
+    [Fact]
+    public async Task Fiche_sans_connexion_n_affiche_pas_de_poste()
+    {
+        // 1007 (guichet.04) n'a jamais ouvert de session : ni adresse ni poste.
+        var html = await (await usine.Client(RolesApi.RH).GetAsync(Fiche(1007))).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Dernier poste", html);
+        Assert.Contains("jamais", html);
+    }
+
     [Fact]
     public async Task Fiche_et_employe_inconnu()
     {

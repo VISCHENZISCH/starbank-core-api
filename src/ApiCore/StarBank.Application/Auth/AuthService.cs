@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
 using StarBank.Application.Employes;
+using StarBank.Domain.Entities;
 using StarBank.Domain.Exceptions;
 
 namespace StarBank.Application.Auth;
@@ -70,10 +71,11 @@ public class AuthService(
 
     /// <summary>
     /// Seconde étape : valide le défi puis le code à 6 chiffres. Succès : jeton d'accès complet.
+    /// <paramref name="adresseIp"/> est l'adresse du poste, enregistrée sur la session ouverte et sur l'employé.
     /// <paramref name="identifie"/> reçoit le login et l'identifiant de l'employé dès qu'ils sont connus (journal d'audit).
     /// </summary>
     public async Task<AuthentificationDto> ValiderSecondFacteurAsync(
-        SecondFacteurRequest req, Action<string, Guid>? identifie, CancellationToken ct)
+        SecondFacteurRequest req, string adresseIp, Action<string, Guid>? identifie, CancellationToken ct)
     {
         var defi = await defis.ValiderAsync(req.Defi)
             ?? throw new IdentifiantsInvalidesException("Connexion expirée ou invalide : saisissez de nouveau votre mot de passe.");
@@ -107,10 +109,19 @@ public class AuthService(
         employe.SecondFacteurActif = true;
         employe.SecondFacteurDernierPas = pas;
         employe.EchecsSecondFacteur = 0;
-        employe.DerniereConnexion = horloge.GetUtcNow().UtcDateTime;
-        await EnregistrerSecondFacteurAsync(ct);
+        var maintenant = horloge.GetUtcNow().UtcDateTime;
+        employe.DerniereConnexion = maintenant;
+        employe.DerniereAdresseIp = adresseIp;
 
-        var jeton = jetons.Generer(employe);
+        // La session naît avec le jeton : son identifiant (sid) est dans le jeton, son expiration est celle du jeton.
+        var sessionId = Guid.NewGuid();
+        var jeton = jetons.Generer(employe, sessionId);
+        db.Sessions.Add(new SessionEmploye
+        {
+            Id = sessionId, EmployeId = employe.Id, AdresseIp = adresseIp,
+            OuverteLe = maintenant, DerniereActivite = maintenant, ExpireLe = jeton.Expiration
+        });
+        await EnregistrerSecondFacteurAsync(ct);
         return new AuthentificationDto
         {
             Jeton = jeton.Jeton,

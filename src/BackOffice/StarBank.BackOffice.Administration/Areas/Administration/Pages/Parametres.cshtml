@@ -8,7 +8,7 @@
 <div class="sb-entete">
     <p class="sb-caption">ADMINISTRATION</p>
     <h1 class="sb-h1">Paramètres</h1>
-    <p class="sb-texte-2">Règles de la banque, en lecture seule. L'origine indique qui les applique aujourd'hui.</p>
+    <p class="sb-texte-2">Règles de la banque, en lecture seule : celles que l'API Core applique, et celles que seul le back-office applique. L'origine indique qui les applique aujourd'hui.</p>
 </div>
 
 @if (Model.MessageErreur is not null)
@@ -37,9 +37,21 @@
                     {
                         <tr>
                             <td><span class="fw-500">@p.Libelle</span></td>
-                            <td class="nowrap">@p.Valeur</td>
+                            <td class="nowrap">
+                                @p.Valeur
+                                @if (p.Avertissement is not null)
+                                {
+                                    <sb-pastille statut="Attente">Écart avec l'API Core</sb-pastille>
+                                }
+                            </td>
                             <td><sb-pastille statut="@(p.Origine == OrigineParametre.Manquant ? StatutPastille.Attente : StatutPastille.Ok)">@Model.Origine(p.Origine)</sb-pastille></td>
-                            <td><span class="t-14 c-ink-2">@p.Description</span></td>
+                            <td>
+                                <span class="t-14 c-ink-2">@p.Description</span>
+                                @if (p.Avertissement is not null)
+                                {
+                                    <span class="t-14 fw-600" role="note">@p.Avertissement</span>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

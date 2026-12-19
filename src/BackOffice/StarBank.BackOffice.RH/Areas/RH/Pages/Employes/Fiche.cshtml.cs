@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
@@ -17,7 +18,7 @@ namespace StarBank.BackOffice.RH.Areas.RH.Pages.Employes;
 /// Le mot de passe provisoire d'une réinitialisation est tiré ici, montré une seule fois (TempData, page no-store) :
 /// s'il est perdu, on en tire un nouveau.
 /// </summary>
-public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheModel> journal) : PageModel
+public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, TimeProvider horloge, ILogger<FicheModel> journal) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "decision")] public string? Decision { get; set; }
     [BindProperty] public string? Motif { get; set; }
@@ -108,7 +109,7 @@ public class FicheModel(IEmployesApi api, TimeProvider horloge, ILogger<FicheMod
         {
             var fiche = await api.LireAsync(id, HttpContext.RequestAborted);
             if (fiche is null) return false;
-            Vue = VueFicheEmploye.Depuis(fiche, Auteur, horloge.GetUtcNow());
+            Vue = VueFicheEmploye.Depuis(fiche, Auteur, horloge.GetUtcNow(), postes.Value);
         }
         catch (ApiCoreException e)
         {

@@ -22,6 +22,7 @@ namespace StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages;
 public class TransactionsEnAttenteModel(
     ITransactionsEnAttenteApi api,
     IVerificationMotDePasseApi motsDePasse,
+    IDeconnexionApi deconnexion,
     EssaisMotDePasse essais,
     ILogger<TransactionsEnAttenteModel> journal) : PageModel
 {
@@ -90,7 +91,7 @@ public class TransactionsEnAttenteModel(
                     if (restants == 0)
                     {
                         essais.Reussite(Comptable.Id);
-                        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                        await DeconnexionEmploye.DeconnecterAsync(HttpContext, deconnexion, journal);
                         return LocalRedirect("/Connexion");
                     }
                     ModelState.AddModelError(nameof(MotDePasse), VueTransactionsEnAttente.EssaisRestants(restants));

@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
+using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.RH.ApiCore;
 using StarBank.BackOffice.RH.Employes;
 
@@ -13,7 +15,7 @@ namespace StarBank.BackOffice.RH.Areas.RH.Pages.Employes;
 /// Employés : filtres par métier, recherche (nom, matricule, identifiant) et pagination.
 /// htmx ne remplace que la zone des résultats ; sans JavaScript, le formulaire GET recharge la page.
 /// </summary>
-public class IndexModel(IEmployesApi api, TimeProvider horloge, ILogger<IndexModel> journal) : PageModel
+public class IndexModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, TimeProvider horloge, ILogger<IndexModel> journal) : PageModel
 {
     public const string VueResultats = "_ResultatsEmployes";
 
@@ -30,7 +32,7 @@ public class IndexModel(IEmployesApi api, TimeProvider horloge, ILogger<IndexMod
         try
         {
             var tous = await api.ListerAsync(HttpContext.RequestAborted);
-            Vue = VueEmployes.Depuis(tous, filtre, texte, Math.Max(1, NumeroPage ?? 1), horloge.GetUtcNow());
+            Vue = VueEmployes.Depuis(tous, filtre, texte, Math.Max(1, NumeroPage ?? 1), horloge.GetUtcNow(), postes.Value);
         }
         catch (ApiCoreException e)
         {

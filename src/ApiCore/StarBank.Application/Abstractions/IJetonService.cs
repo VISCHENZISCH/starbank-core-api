@@ -6,5 +6,6 @@ public record JetonAcces(string Jeton, DateTime Expiration);
 
 public interface IJetonService
 {
-    JetonAcces Generer(Employe employe);
+    /// <summary>Jeton d'accès portant l'identifiant de session (revendication sid).</summary>
+    JetonAcces Generer(Employe employe, Guid sessionId);
 }

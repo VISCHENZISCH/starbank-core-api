@@ -14,7 +14,8 @@ public sealed record KpiVue(string Libelle, string Valeur, string Sous, Tendance
 public sealed record FiltreVue(string Valeur, string Libelle, bool Actif);
 
 public sealed record LigneEmployeVue(string Initiales, string Nom, string Login, string Matricule, string Role,
-    string Statut, StatutPastille Pastille, bool Provisoire, string DerniereConnexion, string Href);
+    string Statut, StatutPastille Pastille, bool Provisoire, string DerniereConnexion, string Href,
+    string? Poste = null, string? Adresse = null, bool PosteInconnu = false);
 
 /// <summary>Écran « Employés » de la RH (pas de maquette : DESIGN.md et Liste-clients.dc.html), déjà mis en forme.</summary>
 public sealed class VueEmployes
@@ -81,14 +82,14 @@ public sealed class VueEmployes
             d.Filtre == FiltreEmployes.Tous && total is { } n ? $"{d.Libelle} · {Format.Entier(n)}" : d.Libelle, d.Filtre == actif)).ToList();
 
     /// <summary>L'API renvoie tout l'effectif : le filtre, la recherche et la pagination se font ici.</summary>
-    public static VueEmployes Depuis(IReadOnlyList<Employe> tous, FiltreEmployes filtre, string? texte, int page, DateTimeOffset maintenant)
+    public static VueEmployes Depuis(IReadOnlyList<Employe> tous, FiltreEmployes filtre, string? texte, int page, DateTimeOffset maintenant, ConfigurationPostes postes)
     {
         var resultat = tous.Where(e => Correspond(e, filtre))
             .Where(e => texte is null || Contient(e.Nom, texte) || Contient(e.Matricule, texte) || Contient(e.Login, texte))
             .ToList();
         var pages = Math.Max(1, (int)Math.Ceiling(resultat.Count / (double)TaillePage));
         page = Math.Clamp(page, 1, pages);
-        var lignes = resultat.Skip((page - 1) * TaillePage).Take(TaillePage).Select(e => Ligne(e, maintenant)).ToList();
+        var lignes = resultat.Skip((page - 1) * TaillePage).Take(TaillePage).Select(e => Ligne(e, maintenant, postes)).ToList();
         var premier = (page - 1) * TaillePage + 1;
         var dernier = premier + lignes.Count - 1;
         var actifs = tous.Count(e => e.Actif);
@@ -146,11 +147,13 @@ public sealed class VueEmployes
     public static (string Libelle, StatutPastille Statut) Statut(Employe e) =>
         e.Actif ? ("Actif", StatutPastille.Ok) : ("Désactivé", StatutPastille.Erreur);
 
-    public static LigneEmployeVue Ligne(Employe e, DateTimeOffset maintenant)
+    public static LigneEmployeVue Ligne(Employe e, DateTimeOffset maintenant, ConfigurationPostes postes)
     {
         var (statut, pastille) = Statut(e);
         return new LigneEmployeVue(Revendications.Initiales(e.Nom), e.Nom, e.Login, e.Matricule, RolesApi.Libelle(e.Role),
             statut, pastille, e.Actif && e.DoitChangerMotDePasse,
-            e.DerniereConnexion is { } d ? Format.JourEtHeure(d, maintenant) : "jamais", LiensRH.FicheEmploye(e.Id));
+            e.DerniereConnexion is { } d ? Format.JourEtHeure(d, maintenant) : "jamais", LiensRH.FicheEmploye(e.Id),
+            e.DerniereAdresseIp is { } ip ? postes.NomAffiche(ip) : null, e.DerniereAdresseIp,
+            e.DerniereAdresseIp is { } ip2 && postes.NomDe(ip2) is null);
     }
 }

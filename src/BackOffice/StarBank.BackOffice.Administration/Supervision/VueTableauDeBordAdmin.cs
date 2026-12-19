@@ -19,12 +19,18 @@ public static class LiensAdministration
 
 public sealed record KpiAdminVue(string Libelle, string Valeur, string Unite, string Sous, TendanceKpi Tendance);
 
-/// <param name="Poste">Nom configuré du poste, ou « poste non nommé ».</param>
-public sealed record SessionVue(string Login, string Role, string Poste, string Adresse, bool Interne, string Ouverte, string Activite);
+/// <param name="Poste">Nom configuré du poste, ou « poste inconnu » (<see cref="PosteInconnu"/> vrai : l'écran le met en évidence).</param>
+/// <param name="Courante">Session de l'administrateur qui regarde l'écran : elle ne se ferme pas d'ici.</param>
+/// <param name="Soi">Session de l'administrateur lui-même (la courante ou une autre) : ses sessions ne se révoquent pas d'ici.</param>
+/// <param name="SessionsDeLEmploye">Sessions ouvertes de cet employé dans la liste : celles que la révocation fermera.</param>
+public sealed record SessionVue(Guid Id, Guid EmployeId, string Login, string Role, string Poste, bool PosteInconnu, string Adresse, bool Interne,
+    string Ouverte, string Activite, bool Courante, bool Soi, int SessionsDeLEmploye);
 
 public sealed record LigneChiffreVue(string Libelle, string Valeur, bool Alerte = false);
 
-public sealed record EchecVue(string Login, string Adresse, string Echecs, string Dernier);
+public sealed record EchecVue(string Login, bool Inexistant, string Echecs, string Dernier);
+
+public sealed record EchecAdresseVue(string Adresse, string Poste, bool PosteInconnu, string Echecs, string Bloquees, string Logins, string Dernier);
 
 /// <summary>Tableau de bord de l'administrateur (pas de maquette : DESIGN.md et État du jour), déjà mis en forme.</summary>
 public sealed class VueTableauDeBordAdmin
@@ -36,6 +42,7 @@ public sealed class VueTableauDeBordAdmin
     public IReadOnlyList<LigneChiffreVue> Securite { get; init; } = [];
     public IReadOnlyList<LigneChiffreVue> Activite { get; init; } = [];
     public IReadOnlyList<EchecVue> Echecs { get; init; } = [];
+    public IReadOnlyList<EchecAdresseVue> EchecsAdresses { get; init; } = [];
     public string? MessageErreur { get; init; }
     public string? ReferenceIncident { get; init; }
 
@@ -60,13 +67,17 @@ public sealed class VueTableauDeBordAdmin
 
     public static string LibelleRole(string role) => RolesApi.Libelle(role);
 
-    public static SessionVue Session(SessionOuverte s, ConfigurationPostes postes, DateTimeOffset maintenant) => new(
-        s.Login, LibelleRole(s.Role), postes.NomDe(s.AdresseIp) ?? "poste non nommé", s.AdresseIp, postes.EstInterne(s.AdresseIp),
-        "depuis " + Format.EnAgence(s.OuverteLe).ToString("HH\\:mm", CultureInfo.InvariantCulture), IlYA(s.DerniereActivite, maintenant));
+    public static SessionVue Session(SessionOuverte s, ConfigurationPostes postes, DateTimeOffset maintenant, bool soi = false, int sessionsDeLEmploye = 1) => new(
+        s.Id, s.EmployeId, s.Login, LibelleRole(s.Role), postes.NomAffiche(s.AdresseIp), postes.NomDe(s.AdresseIp) is null, s.AdresseIp, postes.EstInterne(s.AdresseIp),
+        "depuis " + Format.EnAgence(s.OuverteLe).ToString("HH\\:mm", CultureInfo.InvariantCulture), IlYA(s.DerniereActivite, maintenant), s.Courante,
+        soi || s.Courante, sessionsDeLEmploye);
 
-    public static VueTableauDeBordAdmin Depuis(StatistiquesAdmin st, IReadOnlyList<SessionOuverte> sessions, IReadOnlyList<EchecConnexion> echecs,
-        ConfigurationPostes postes, DateTimeOffset maintenant)
+    /// <param name="moi">Employé connecté au back-office : ses lignes ne proposent pas la révocation (il serait déconnecté).</param>
+    public static VueTableauDeBordAdmin Depuis(StatistiquesAdmin st, IReadOnlyList<SessionOuverte> sessions, EchecsConnexion echecs,
+        ConfigurationPostes postes, DateTimeOffset maintenant, Guid? moi = null)
     {
+        var courant = sessions.FirstOrDefault(x => x.Courante)?.EmployeId;
+        var parEmploye = sessions.GroupBy(x => x.EmployeId).ToDictionary(g => g.Key, g => g.Count());
         var s = st.Securite;
         var incidents = s.ConnexionsEchouees + s.JetonsRefuses + s.AccesInterdits + s.LimitesAtteintes + s.ErreursServeur;
         var postesDistincts = sessions.Select(x => x.AdresseIp).Distinct().Count();
@@ -84,7 +95,7 @@ public sealed class VueTableauDeBordAdmin
                 new("INCIDENTS 24 H", Format.Entier(incidents), "", incidents == 0 ? "rien à signaler" : $"{Nombre(s.AccesInterdits, "accès interdit")} · {Nombre(s.LimitesAtteintes, "limite")}",
                     incidents > 0 ? TendanceKpi.Alerte : TendanceKpi.Neutre),
             ],
-            Sessions = sessions.Select(x => Session(x, postes, maintenant)).ToList(),
+            Sessions = sessions.Select(x => Session(x, postes, maintenant, x.EmployeId == courant || x.EmployeId == moi, parEmploye[x.EmployeId])).ToList(),
             Roles = st.ParRole.Select(r => new LigneChiffreVue(LibelleRole(r.Role), $"{Format.Entier(r.Actifs)} actifs sur {Format.Entier(r.Total)}")).ToList(),
             Securite =
             [
@@ -101,9 +112,16 @@ public sealed class VueTableauDeBordAdmin
                 new("Comptes bloqués", $"{Format.Entier(st.ComptesBloques)} sur {Format.Entier(st.ComptesTotal)}"),
                 .. st.ParDevise.Select(d => new LigneChiffreVue($"Encours {d.Code}", $"{Format.Millions(d.Encours)} · {Nombre(d.Comptes, "compte")}")),
                 new("Transactions en attente", Format.Entier(st.TransactionsEnAttente), st.TransactionsEnAttente > 0),
+                new("Transactions validées", Format.Entier(st.TransactionsValidees)),
+                new("Transactions rejetées", Format.Entier(st.TransactionsRejetees)),
+                new("Transactions exécutées (guichet, sous le seuil)", Format.Entier(st.TransactionsExecutees)),
                 new("Saisies aujourd'hui", Format.Entier(st.TransactionsSaisiesAujourdhui)),
             ],
-            Echecs = echecs.Take(5).Select(e => new EchecVue(Masquage.Texte(e.Login), e.AdresseIp, Nombre(e.Echecs, "échec"), Format.JourEtHeure(e.Dernier, maintenant))).ToList(),
+            Echecs = echecs.ParLogin.Take(5)
+                .Select(e => new EchecVue(Masquage.Texte(e.Login), !e.LoginExistant, Nombre(e.Echecs, "échec"), Format.JourEtHeure(e.Dernier, maintenant))).ToList(),
+            EchecsAdresses = echecs.ParAdresse.Take(5)
+                .Select(a => new EchecAdresseVue(a.AdresseIp, postes.NomAffiche(a.AdresseIp), postes.NomDe(a.AdresseIp) is null, Nombre(a.Echecs, "échec"),
+                    Format.Entier(a.Bloquees), Format.Entier(a.LoginsDistincts), Format.JourEtHeure(a.Dernier, maintenant))).ToList(),
         };
     }
 

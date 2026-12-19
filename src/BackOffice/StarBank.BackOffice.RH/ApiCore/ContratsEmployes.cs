@@ -19,6 +19,9 @@ public sealed class EmployeXml
     public bool DoitChangerMotDePasse { get; set; }
     public DateTime CreeLe { get; set; }
     public DateTime? DerniereConnexion { get; set; }
+
+    /// <summary>Adresse de la dernière connexion ; l'élément est omis quand elle est nulle.</summary>
+    public string? DerniereAdresseIp { get; set; }
     public bool SecondFacteurActif { get; set; }
     public bool SecondFacteurBloque { get; set; }
 }

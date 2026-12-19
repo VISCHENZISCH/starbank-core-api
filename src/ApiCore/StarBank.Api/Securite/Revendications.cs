@@ -15,6 +15,10 @@ public static class Revendications
     /// <summary>Ajoutée à chaque requête (depuis la base) quand l'employé doit changer son mot de passe.</summary>
     public const string MotDePasseProvisoire = "mdp_provisoire";
 
+    /// <summary>Identifiant de la session du jeton (revendication sid) ; null pour un jeton sans session.</summary>
+    public static Guid? SessionId(this ClaimsPrincipal utilisateur) =>
+        Guid.TryParse(utilisateur.FindFirstValue(JwtRegisteredClaimNames.Sid), out var sid) ? sid : null;
+
     public static Guid EmployeId(this ClaimsPrincipal utilisateur) =>
         Guid.Parse(utilisateur.FindFirstValue(JwtRegisteredClaimNames.Sub)
             ?? throw new InvalidOperationException("Jeton sans identifiant d'employé."));

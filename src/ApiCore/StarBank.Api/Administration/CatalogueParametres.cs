@@ -1,0 +1,100 @@
+using System.Globalization;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.Options;
+using StarBank.Api.Securite;
+using StarBank.Application.Administration;
+using StarBank.Application.Audit;
+using StarBank.Application.Auth;
+using StarBank.Application.Guichet;
+using StarBank.Application.Sessions;
+using StarBank.Infrastructure.Securite;
+
+namespace StarBank.Api.Administration;
+
+/// <summary>
+/// Les réglages que l'API applique réellement, lus depuis ses options et ses règles fixes.
+/// Jamais une clé ni un secret : les clés JWT, du second facteur et des pièces n'y figurent pas.
+/// </summary>
+public class CatalogueParametres(
+    IOptions<GuichetOptions> guichet,
+    IOptions<JwtOptions> jwt,
+    IOptions<SecondFacteurOptions> secondFacteur,
+    IOptions<ForwardedHeadersOptions> reseau)
+{
+    private const string CatGuichet = "Guichet";
+    private const string CatJeton = "Jeton d'accès";
+    private const string CatSecondFacteur = "Second facteur";
+    private const string CatConnexion = "Quotas de connexion";
+    private const string CatMotDePasse = "Mots de passe";
+    private const string CatReseau = "Réseau";
+    private const string CatAudit = "Audit et sessions";
+
+    public ParametresDto Lister()
+    {
+        var g = guichet.Value;
+        var j = jwt.Value;
+        var r = reseau.Value;
+        var liste = new List<ParametreDto>
+        {
+            P(CatGuichet, "Guichet:SeuilValidation", "Seuil de validation", Nombre(g.SeuilValidation),
+                "Au-delà de ce montant, une opération attend la validation d'un comptable."),
+            P(CatGuichet, "Guichet:MontantMinimum", "Montant minimum", Nombre(g.MontantMinimum),
+                "Montant le plus bas accepté pour une opération de guichet."),
+            P(CatGuichet, "Guichet:MontantMaximum", "Montant maximum", Nombre(g.MontantMaximum),
+                "Montant le plus haut accepté pour une opération de guichet."),
+            P(CatGuichet, "Guichet:FondsMaximum", "Fonds maximum", Nombre(g.FondsMaximum),
+                "Plafond des fonds d'ouverture déclarés pour une caisse."),
+
+            P(CatJeton, "Jwt:DureeMinutes", "Durée de vie du jeton", Entier(j.DureeMinutes),
+                "Minutes de validité d'un jeton d'accès, donc d'une session."),
+            P(CatJeton, "Jwt:Emetteur", "Émetteur du jeton", j.Emetteur, "Émetteur inscrit dans les jetons d'accès."),
+            P(CatJeton, "Jwt:Audience", "Audience du jeton", j.Audience, "Audience inscrite dans les jetons d'accès."),
+
+            P(CatSecondFacteur, "SecondFacteur:Emetteur", "Nom affiché dans l'application d'authentification",
+                secondFacteur.Value.Emetteur, "Nom de l'émetteur du code à 6 chiffres."),
+            P(CatSecondFacteur, "SecondFacteur:EchecsMax", "Codes erronés avant blocage", Entier(AuthService.MaxEchecsSecondFacteur),
+                "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par la RH."),
+            P(CatSecondFacteur, "SecondFacteur:DureeDefiMinutes", "Durée du défi de connexion",
+                Entier((int)DefiService.Duree.TotalMinutes), "Minutes pour saisir le code après le mot de passe."),
+            P(CatSecondFacteur, "SecondFacteur:PasSecondes", "Pas du code (secondes)", Entier(Totp.PasSecondes),
+                "Un même code ne peut servir qu'une fois."),
+            P(CatSecondFacteur, "SecondFacteur:Chiffres", "Longueur du code", Entier(Totp.Chiffres), "Nombre de chiffres du code."),
+
+            P(CatConnexion, "Connexion:Tentatives", "Tentatives par fenêtre", Entier(AuthentificationExtensions.QuotaTentatives),
+                "Connexions, codes, vérifications et changements de mot de passe par adresse IP et par fenêtre."),
+            P(CatConnexion, "Connexion:FenetreSecondes", "Fenêtre du quota (secondes)",
+                Entier(AuthentificationExtensions.QuotaFenetreSecondes), "Durée de la fenêtre du quota ; au-delà, l'API répond 429."),
+
+            P(CatMotDePasse, "MotDePasse:LongueurMin", "Longueur minimale", Entier(PolitiqueMotDePasse.LongueurMin),
+                "Caractères exigés à la création, à la réinitialisation et au changement."),
+            P(CatMotDePasse, "MotDePasse:LongueurMax", "Longueur maximale", Entier(PolitiqueMotDePasse.LongueurMax),
+                "Caractères acceptés au plus."),
+            P(CatMotDePasse, "MotDePasse:ChangementObligatoire", "Changement à la première connexion", Booleen(true),
+                "Un mot de passe choisi ou réinitialisé par la RH est provisoire."),
+
+            P(CatReseau, "Reseau:ProxysDeConfiance", "Proxys de confiance", Liste(r.KnownProxies.Select(a => a.ToString())),
+                "Adresses dont l'en-tête X-Forwarded-For est cru (le loopback en fait partie)."),
+            P(CatReseau, "Reseau:ReseauxDeConfiance", "Réseaux de confiance", Liste(r.KnownIPNetworks.Select(n => n.ToString())),
+                "Réseaux (CIDR) dont l'en-tête X-Forwarded-For est cru."),
+            P(CatReseau, "Reseau:SautsLus", "Sauts lus dans X-Forwarded-For", Entier(r.ForwardLimit ?? 0),
+                "Nombre de proxys traversés avant l'API."),
+
+            P(CatAudit, "Audit:TailleMaxPage", "Taille maximale d'une page du journal", Entier(AuditService.TailleMax),
+                "Entrées d'audit renvoyées au plus par appel."),
+            P(CatAudit, "Audit:ExportJoursMax", "Période maximale d'un export (jours)", Entier(AdministrationService.ExportJoursMax),
+                "Durée la plus longue d'un export du journal d'audit."),
+            P(CatAudit, "Sessions:IntervalleActiviteSecondes", "Précision de la dernière activité (secondes)",
+                Entier((int)SessionService.IntervalleActivite.TotalSeconds),
+                "La dernière activité d'une session n'est mise à jour qu'une fois par intervalle.")
+        };
+        return new ParametresDto { Elements = liste };
+    }
+
+    private static ParametreDto P(string categorie, string cle, string libelle, string valeur, string description) =>
+        new() { Categorie = categorie, Cle = cle, Libelle = libelle, Valeur = valeur, Description = description };
+
+    private static string Nombre(decimal v) => v.ToString(CultureInfo.InvariantCulture);
+    private static string Entier(int v) => v.ToString(CultureInfo.InvariantCulture);
+    private static string Booleen(bool v) => v ? "true" : "false";
+    private static string Liste(IEnumerable<string> valeurs) => string.Join(", ", valeurs);
+}

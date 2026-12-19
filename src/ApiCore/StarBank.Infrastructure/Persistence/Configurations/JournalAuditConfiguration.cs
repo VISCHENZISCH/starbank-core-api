@@ -16,6 +16,8 @@ public class JournalAuditConfiguration : IEntityTypeConfiguration<JournalAudit>
         builder.Property(j => j.AdresseIp).HasMaxLength(45); // IPv6 max
         builder.Property(j => j.Resultat).HasMaxLength(50).IsRequired();
         builder.Property(j => j.Motif).HasMaxLength(500);
+        builder.Property(j => j.Libelle).HasMaxLength(200).IsRequired();
+        builder.Property(j => j.Recherche).HasMaxLength(700).IsRequired();
 
         builder.HasIndex(j => j.Horodatage);
 

@@ -10,7 +10,7 @@ public class JetonService(IOptions<JwtOptions> options, TimeProvider horloge) : 
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public JetonAcces Generer(Employe employe)
+    public JetonAcces Generer(Employe employe, Guid sessionId)
     {
         var o = options.Value;
         var maintenant = horloge.GetUtcNow().UtcDateTime;
@@ -32,6 +32,7 @@ public class JetonService(IOptions<JwtOptions> options, TimeProvider horloge) : 
                 [Revendications.Login] = employe.Login,
                 [Revendications.Role] = employe.Role.ToString(),
                 [Revendications.Matricule] = employe.Matricule,
+                [JwtRegisteredClaimNames.Sid] = sessionId.ToString(),
                 [Revendications.VersionJeton] = employe.VersionJeton
             }
         });

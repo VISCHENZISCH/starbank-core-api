@@ -5,11 +5,13 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using StarBank.Api.Administration;
 using StarBank.Api.Audit;
 using StarBank.Api.Securite;
 using StarBank.Application.Administration;
 using StarBank.Application.Audit;
 using StarBank.Application.Employes;
+using StarBank.Application.Sessions;
 
 namespace StarBank.Api.Controllers;
 
@@ -17,7 +19,8 @@ namespace StarBank.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Policy = Politiques.Administration)]
-public class AdministrationController(AdministrationService service) : ControllerBase
+public class AdministrationController(
+    AdministrationService service, SessionService sessions, CatalogueParametres parametres, TimeProvider horloge) : ControllerBase
 {
     /// <summary>Tableau de bord : employés, clients, encours par devise, transactions, sécurité sur 24 h.</summary>
     [HttpGet("statistiques")]
@@ -42,6 +45,22 @@ public class AdministrationController(AdministrationService service) : Controlle
     /// <summary>Invalide tous les jetons déjà émis pour cet employé, sans le désactiver : il doit se reconnecter.</summary>
     [HttpPost("employes/{id:guid}/revoquer-sessions")]
     public Task<EmployeDto> RevoquerSessions(Guid id, CancellationToken ct) => service.RevoquerSessionsAsync(id, ct);
+
+    /// <summary>Sessions ouvertes (ni fermées ni expirées), les plus récemment actives d'abord ; Courante = la vôtre.</summary>
+    [HttpGet("sessions")]
+    public Task<SessionListeDto> Sessions(CancellationToken ct) => sessions.ListerOuvertesAsync(User.SessionId(), ct);
+
+    /// <summary>Ferme une session : le jeton correspondant est refusé dès la requête suivante. 422 SessionFermee ou SessionCourante.</summary>
+    [HttpPost("sessions/{id:guid}/fermer")]
+    public async Task<IActionResult> FermerSession(Guid id, CancellationToken ct)
+    {
+        await sessions.FermerAsync(id, User.SessionId(), ct);
+        return NoContent();
+    }
+
+    /// <summary>Les réglages que l'API applique (guichet, jeton, second facteur, quotas, mots de passe…), sans aucun secret.</summary>
+    [HttpGet("parametres")]
+    public ParametresDto Parametres() => parametres.Lister();
 
     /// <summary>
     /// Export XML du journal d'audit (fichier téléchargé), du plus ancien au plus récent.
@@ -69,14 +88,14 @@ public class AdministrationController(AdministrationService service) : Controlle
         empreinte.AjouterEnTete(Iso(debut), Iso(fin));
         await xml.WriteAttributeStringAsync(null, "Depuis", null, Iso(debut));
         await xml.WriteAttributeStringAsync(null, "Jusqua", null, Iso(fin));
-        await xml.WriteAttributeStringAsync(null, "GenereLe", null, Iso(DateTime.UtcNow));
+        await xml.WriteAttributeStringAsync(null, "GenereLe", null, Iso(horloge.GetUtcNow().UtcDateTime));
         await xml.WriteAttributeStringAsync(null, "GenerePar", null, User.Identity?.Name ?? "");
 
         var nombre = 0;
         await foreach (var e in entrees.WithCancellation(ct))
         {
             empreinte.AjouterEntree(e.Id.ToString(), Iso(e.Horodatage), e.EmployeId?.ToString(), e.Login,
-                e.Action, e.Ressource, e.AdresseIp, e.Resultat);
+                e.Action, e.Ressource, e.AdresseIp, e.Resultat, e.Libelle, Booleen(e.Sensible));
             await xml.WriteStartElementAsync(null, "EntreeAudit", null);
             await Element(xml, "Id", e.Id.ToString());
             await Element(xml, "Horodatage", Iso(e.Horodatage));
@@ -86,6 +105,8 @@ public class AdministrationController(AdministrationService service) : Controlle
             await Element(xml, "Ressource", e.Ressource);
             await Element(xml, "AdresseIp", e.AdresseIp);
             await Element(xml, "Resultat", e.Resultat);
+            await Element(xml, "Libelle", e.Libelle);
+            await Element(xml, "Sensible", Booleen(e.Sensible));
             await xml.WriteEndElementAsync();
             if (++nombre % 500 == 0) await xml.FlushAsync();
         }
@@ -139,7 +160,8 @@ public class AdministrationController(AdministrationService service) : Controlle
                         var e = (XElement)await XNode.ReadFromAsync(lecteur, ct);
                         string? V(string n) => e.Element(n)?.Value;
                         empreinte.AjouterEntree(V("Id") ?? "", V("Horodatage") ?? "", V("EmployeId"), V("Login"),
-                            V("Action") ?? "", V("Ressource") ?? "", V("AdresseIp") ?? "", V("Resultat") ?? "");
+                            V("Action") ?? "", V("Ressource") ?? "", V("AdresseIp") ?? "", V("Resultat") ?? "",
+                            V("Libelle"), V("Sensible"));
                         nombre++;
                         break;
                     case "Empreinte":
@@ -158,6 +180,8 @@ public class AdministrationController(AdministrationService service) : Controlle
 
         return await service.VerifierExportAsync(empreinteFichier, empreinte.Finaliser(nombre), nombre, ct);
     }
+
+    private static string Booleen(bool v) => v ? "true" : "false";
 
     private static string Iso(DateTime d) => d.ToString("o", CultureInfo.InvariantCulture);
 

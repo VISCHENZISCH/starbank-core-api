@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Xml.Serialization;
+using StarBank.Application.Auth;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -22,6 +23,9 @@ public class EmployeDto
     /// <summary>Dernière connexion complète (UTC) ; absente tant que l'employé ne s'est jamais connecté.</summary>
     public DateTime? DerniereConnexion { get; set; }
 
+    /// <summary>Adresse du poste de la dernière connexion ; absente tant que l'employé ne s'est jamais connecté.</summary>
+    public string? DerniereAdresseIp { get; set; }
+
     /// <summary>Vrai une fois le second facteur enrôlé ; faux = à enrôler à la prochaine connexion.</summary>
     public bool SecondFacteurActif { get; set; }
 
@@ -36,6 +40,7 @@ public class EmployeDto
         DoitChangerMotDePasse = e.DoitChangerMotDePasse,
         CreeLe = DateTime.SpecifyKind(e.CreeLe, DateTimeKind.Utc),
         DerniereConnexion = e.DerniereConnexion is { } c ? DateTime.SpecifyKind(c, DateTimeKind.Utc) : null,
+        DerniereAdresseIp = e.DerniereAdresseIp,
         SecondFacteurActif = e.SecondFacteurActif,
         SecondFacteurBloque = e.EchecsSecondFacteur >= EchecsSecondFacteurMax
     };
@@ -78,7 +83,7 @@ public class NouvelEmployeRequest
     [Required, StringLength(20)] public string Matricule { get; set; } = string.Empty;
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
     [Required, StringLength(50)] public string Login { get; set; } = string.Empty;
-    [Required, StringLength(128, MinimumLength = 12)] public string MotDePasse { get; set; } = string.Empty;
+    [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)] public string MotDePasse { get; set; } = string.Empty;
     public Role Role { get; set; }
 }
 
@@ -114,5 +119,5 @@ public class ReinitialiserMotDePasseRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => ChangementEtatRequest.ValiderMotif(Motif);
 
-    [Required, StringLength(128, MinimumLength = 12)] public string NouveauMotDePasse { get; set; } = string.Empty;
+    [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)] public string NouveauMotDePasse { get; set; } = string.Empty;
 }

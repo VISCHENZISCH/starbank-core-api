@@ -209,6 +209,10 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("DerniereAdresseIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
                     b.Property<DateTime?>("DerniereConnexion")
                         .HasColumnType("timestamp with time zone");
 
@@ -296,9 +300,19 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("Horodatage")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Motif")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Recherche")
+                        .IsRequired()
+                        .HasMaxLength(700)
+                        .HasColumnType("character varying(700)");
 
                     b.Property<string>("Ressource")
                         .IsRequired()
@@ -310,6 +324,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<bool>("Sensible")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EmployeId");
@@ -317,6 +334,44 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.HasIndex("Horodatage");
 
                     b.ToTable("JournauxAudit", (string)null);
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.SessionEmploye", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AdresseIp")
+                        .IsRequired()
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
+                    b.Property<DateTime>("DerniereActivite")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EmployeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ExpireLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FermeeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Fermeture")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("OuverteLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmployeId");
+
+                    b.HasIndex("FermeeLe", "ExpireLe");
+
+                    b.ToTable("Sessions", (string)null);
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.Transaction", b =>
@@ -448,6 +503,17 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .WithMany("JournauxAudit")
                         .HasForeignKey("EmployeId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Employe");
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.SessionEmploye", b =>
+                {
+                    b.HasOne("StarBank.Domain.Entities.Employe", "Employe")
+                        .WithMany()
+                        .HasForeignKey("EmployeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("Employe");
                 });

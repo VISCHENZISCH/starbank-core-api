@@ -21,6 +21,7 @@ public class EmployeConfiguration : IEntityTypeConfiguration<Employe>
         builder.HasIndex(e => e.Login).IsUnique();
         builder.HasIndex(e => e.CleCreation).IsUnique();
 
+        builder.Property(e => e.DerniereAdresseIp).HasMaxLength(45);
         builder.Property(e => e.CreeLe).HasDefaultValueSql("now()");
         builder.Property(e => e.SecondFacteurSecret).HasMaxLength(128);
 

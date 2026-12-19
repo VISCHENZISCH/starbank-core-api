@@ -8,12 +8,17 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Auth;
+using StarBank.Application.Sessions;
 
 namespace StarBank.Api.Securite;
 
 public static class AuthentificationExtensions
 {
     public const string LimiteConnexion = "connexion";
+
+    /// <summary>Quota anti force brute : tentatives par fenêtre et par adresse IP.</summary>
+    public const int QuotaTentatives = 10;
+    public const int QuotaFenetreSecondes = 60;
 
     public static IServiceCollection AddAuthentificationEmployes(this IServiceCollection services, IConfiguration configuration)
     {
@@ -58,8 +63,8 @@ public static class AuthentificationExtensions
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnue",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 10,
-                    Window = TimeSpan.FromMinutes(1),
+                    PermitLimit = QuotaTentatives,
+                    Window = TimeSpan.FromSeconds(QuotaFenetreSecondes),
                     QueueLimit = 0
                 }));
         });
@@ -98,6 +103,15 @@ public static class AuthentificationExtensions
         if (version != employe.VersionJeton)
         {
             ctx.Fail("Session révoquée.");
+            return;
+        }
+
+        // Session ouverte : un jeton sans sid, d'une session inconnue, fermée ou expirée est refusé.
+        var sid = ctx.Principal?.SessionId();
+        var sessions = ctx.HttpContext.RequestServices.GetRequiredService<SessionService>();
+        if (sid is null || !await sessions.ValiderEtTracerAsync(sid.Value, id, ctx.HttpContext.RequestAborted))
+        {
+            ctx.Fail("Session fermée, expirée ou inconnue.");
             return;
         }
 

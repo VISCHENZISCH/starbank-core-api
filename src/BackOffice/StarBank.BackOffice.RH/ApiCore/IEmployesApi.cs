@@ -49,6 +49,7 @@ public sealed record AuteurRH(Guid Id, string Login, bool Administrateur);
 /// <param name="Role">Rôle tel que l'API Core l'émet (RolesApi : Guichetier, Conseiller, Comptable, RH, Administrateur).</param>
 /// <param name="DerniereConnexion">Dernière connexion complète ; null si l'employé ne s'est jamais connecté.</param>
 /// <param name="SecondFacteur">État du second facteur (code à 6 chiffres) du compte.</param>
+/// <param name="DerniereAdresseIp">Adresse du poste de la dernière connexion, vue par l'API Core ; facultative (absente avant la première connexion).</param>
 public sealed record Employe(
     Guid Id,
     string Matricule,
@@ -58,7 +59,8 @@ public sealed record Employe(
     bool Actif,
     bool DoitChangerMotDePasse,
     DateTimeOffset? DerniereConnexion,
-    EtatSecondFacteur SecondFacteur = EtatSecondFacteur.AEnroler);
+    EtatSecondFacteur SecondFacteur = EtatSecondFacteur.AEnroler,
+    string? DerniereAdresseIp = null);
 
 /// <summary>AEnroler : pas encore d'application d'authentification liée (ou réinitialisé). Bloque : trop de codes faux, il faut réinitialiser.</summary>
 public enum EtatSecondFacteur { AEnroler, Actif, Bloque }

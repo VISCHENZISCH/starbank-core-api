@@ -81,9 +81,9 @@ public sealed class VueJournalAudit
     public static LigneAuditVue Ligne(EntreeAudit e)
     {
         var refus = ClassementAudit.EstRefus(e);
-        var sensible = ClassementAudit.EstSensible(e);
+        var sensible = e.Sensible;
         return new LigneAuditVue(
-            Format.DateHeure(e.Horodatage), e.Login ?? "inconnu", ClassementAudit.Libelle(e), e.Action, e.Ressource, e.AdresseIp, e.Resultat,
+            Format.DateHeure(e.Horodatage), e.Login ?? "inconnu", e.Libelle, e.Action, e.Ressource, e.AdresseIp, e.Resultat,
             refus ? StatutPastille.Erreur : sensible ? StatutPastille.Attente : StatutPastille.Ok, sensible);
     }
 
@@ -131,7 +131,7 @@ public sealed class VueJournalAudit
     public static byte[] Csv(IEnumerable<EntreeAudit> entrees) => ExportCsv.Fichier(EnTetesCsv, entrees.Select(e => new[]
     {
         Format.EnAgence(e.Horodatage).ToString("dd'/'MM'/'yyyy HH\\:mm\\:ss", CultureInfo.InvariantCulture),
-        e.Login ?? "inconnu", ClassementAudit.Libelle(e), e.Action, e.Ressource, e.AdresseIp, e.Resultat,
-        ClassementAudit.EstSensible(e) ? "oui" : "non",
+        e.Login ?? "inconnu", e.Libelle, e.Action, e.Ressource, e.AdresseIp, e.Resultat,
+        e.Sensible ? "oui" : "non",
     }));
 }

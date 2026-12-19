@@ -4,13 +4,15 @@ using StarBank.Application.Audit;
 using StarBank.Application.Common;
 using StarBank.Application.Comptes;
 using StarBank.Application.Employes;
+using StarBank.Application.Sessions;
 using StarBank.Application.Transactions;
+using StarBank.Domain.Common;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
 
 namespace StarBank.Application.Administration;
 
-public class AdministrationService(IStarBankDbContext db, TimeProvider horloge)
+public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, SessionService sessions)
 {
     public const int TailleMax = 200;
     public const int ExportJoursMax = 366;
@@ -25,7 +27,8 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge)
     {
         var maintenant = horloge.GetUtcNow().UtcDateTime;
         var depuis = maintenant.AddHours(-24);
-        var minuit = maintenant.Date;
+        // « Aujourd'hui » est le jour de l'agence (UTC+1 fixe) : l'instant UTC de son minuit, pas celui de minuit UTC.
+        var minuit = (maintenant + Agence.DecalageUtc).Date - Agence.DecalageUtc;
 
         var roles = await db.Employes.GroupBy(e => e.Role)
             .Select(g => new StatRoleDto { Nom = g.Key, Total = g.Count(), Actifs = g.Count(e => e.Actif) })
@@ -75,6 +78,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge)
                 Executees = statuts.GetValueOrDefault(StatutTransaction.Executee),
                 SaisiesAujourdhui = await db.Transactions.CountAsync(t => t.DateOperation >= minuit, ct)
             },
+            SessionsOuvertes = await sessions.CompterOuvertesAsync(ct),
             Securite24h = new StatsSecuriteDto
             {
                 Depuis = depuis,
@@ -197,6 +201,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge)
         var employe = await db.Employes.FirstOrDefaultAsync(e => e.Id == employeId, ct)
             ?? throw new NotFoundException("Employé", employeId);
         employe.VersionJeton++;
+        await SessionService.FermerDeEmployeAsync(db, employeId, FermetureSession.Revocation, horloge.GetUtcNow().UtcDateTime, ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(employe);
     }
@@ -221,7 +226,8 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge)
             {
                 Id = j.Id, Horodatage = j.Horodatage, EmployeId = j.EmployeId,
                 Login = j.Employe != null ? j.Employe.Login : null,
-                Action = j.Action, Ressource = j.Ressource, AdresseIp = j.AdresseIp, Resultat = j.Resultat
+                Action = j.Action, Ressource = j.Ressource, AdresseIp = j.AdresseIp, Resultat = j.Resultat,
+                Libelle = j.Libelle, Sensible = j.Sensible
             })
             .AsAsyncEnumerable();
     }

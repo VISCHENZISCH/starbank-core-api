@@ -96,7 +96,8 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
     private static Employe Convertir(EmployeXml e) => new(
         e.Id, e.Matricule, e.Nom, e.Login, e.Role, e.Actif, e.DoitChangerMotDePasse,
         e.DerniereConnexion is { } c ? Instant(c) : null,
-        e.SecondFacteurBloque ? EtatSecondFacteur.Bloque : e.SecondFacteurActif ? EtatSecondFacteur.Actif : EtatSecondFacteur.AEnroler);
+        e.SecondFacteurBloque ? EtatSecondFacteur.Bloque : e.SecondFacteurActif ? EtatSecondFacteur.Actif : EtatSecondFacteur.AEnroler,
+        string.IsNullOrWhiteSpace(e.DerniereAdresseIp) ? null : e.DerniereAdresseIp.Trim());
 
     /// <summary>Libellé lisible d'une entrée du journal d'audit.</summary>
     private static EvenementEmploye Evenement(EntreeJournalXml e)

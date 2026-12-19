@@ -16,6 +16,9 @@ public class StatistiquesDto
     public StatsComptesDto Comptes { get; set; } = new();
     public StatsTransactionsDto Transactions { get; set; } = new();
     public StatsSecuriteDto Securite24h { get; set; } = new();
+
+    /// <summary>Sessions d'employés ouvertes (ni fermées ni expirées).</summary>
+    public int SessionsOuvertes { get; set; }
 }
 
 public class StatsEmployesDto
@@ -64,7 +67,7 @@ public class StatsTransactionsDto
     public int Rejetees { get; set; }
     /// <summary>Opérations du guichet exécutées sous le seuil, sans validation (mouvement de fonds immédiat).</summary>
     public int Executees { get; set; }
-    /// <summary>Transactions saisies depuis minuit UTC.</summary>
+    /// <summary>Transactions saisies depuis minuit, jour de l'agence (UTC+1).</summary>
     public int SaisiesAujourdhui { get; set; }
 }
 
@@ -183,4 +186,29 @@ public class VerificationExportDto
     public int NombreEntrees { get; set; }
     public DateTime? ExporteLe { get; set; }
     public string? ExportePar { get; set; }
+}
+
+// ---------- 7. Paramètres appliqués ----------
+
+[XmlRoot("Parametres")]
+public class ParametresDto
+{
+    [XmlElement("Parametre")]
+    public List<ParametreDto> Elements { get; set; } = new();
+}
+
+[XmlType("Parametre")]
+public class ParametreDto
+{
+    public string Categorie { get; set; } = string.Empty;
+
+    /// <summary>Chemin du réglage (« Guichet:SeuilValidation »).</summary>
+    public string Cle { get; set; } = string.Empty;
+
+    public string Libelle { get; set; } = string.Empty;
+
+    /// <summary>Valeur en texte invariant (point décimal, true / false) : l'écran la met en forme.</summary>
+    public string Valeur { get; set; } = string.Empty;
+
+    public string Description { get; set; } = string.Empty;
 }

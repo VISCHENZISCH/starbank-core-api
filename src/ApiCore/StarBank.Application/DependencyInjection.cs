@@ -7,6 +7,7 @@ using StarBank.Application.Clients;
 using StarBank.Application.Comptes;
 using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
+using StarBank.Application.Sessions;
 using StarBank.Application.Transactions;
 
 namespace StarBank.Application;
@@ -24,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<CompteService>();
         services.AddScoped<TransactionService>();
         services.AddScoped<GuichetService>();
+        services.AddScoped<SessionService>();
         return services;
     }
 }

@@ -105,6 +105,8 @@ app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
+// Jeton refusé par l'API Core (session fermée par un administrateur, révoquée, expirée) : déconnexion et retour à la connexion.
+app.UseMiddleware<JetonRefuseMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets().AllowAnonymous();

@@ -9,6 +9,15 @@ public class JournalAudit
     public string AdresseIp { get; set; } = string.Empty;
     public string Resultat { get; set; } = string.Empty;
 
+    /// <summary>Libellé lisible de l'action, classé par l'API (200 caractères au plus). Vaut l'action pour une route inconnue.</summary>
+    public string Libelle { get; set; } = string.Empty;
+
+    /// <summary>Décision irréversible, acte de sécurité ou d'habilitation, export, refus (403, 429) ou échec de connexion.</summary>
+    public bool Sensible { get; set; }
+
+    /// <summary>Login, action, libellé, ressource et adresse IP en minuscules sans accents : filtre « q » du journal, en SQL.</summary>
+    public string Recherche { get; set; } = string.Empty;
+
     /// <summary>Motif saisi par l'employé pour une action sensible (désactivation, rejet…), 500 caractères au plus.</summary>
     public string? Motif { get; set; }
 

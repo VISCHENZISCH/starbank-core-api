@@ -46,26 +46,64 @@
                     <tr>
                         <th scope="col">Employé</th>
                         <th scope="col">Rôle</th>
+                        <th scope="col">Adresse IP</th>
                         <th scope="col">Poste</th>
                         <th scope="col">Ouverture</th>
                         <th scope="col">Dernière activité</th>
+                        <th scope="col"><span class="sr-only">Action</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var s in vue.Sessions)
                     {
                         <tr>
-                            <td><span class="fw-500">@s.Login</span></td>
+                            <td>
+                                <span class="fw-500">@s.Login</span>
+                                @if (s.Courante)
+                                {
+                                    <sb-pastille statut="Ok">Votre session</sb-pastille>
+                                }
+                            </td>
                             <td>@s.Role</td>
                             <td>
-                                @s.Poste <span class="mono t-14 c-ink-3">@s.Adresse</span>
+                                <span class="mono t-14">@s.Adresse</span>
                                 @if (!s.Interne)
                                 {
                                     <sb-pastille statut="Erreur">Hors réseau interne</sb-pastille>
                                 }
                             </td>
+                            <td>
+                                @if (s.PosteInconnu)
+                                {
+                                    <sb-pastille statut="Attente">@s.Poste</sb-pastille>
+                                }
+                                else
+                                {
+                                    @s.Poste
+                                }
+                            </td>
                             <td>@s.Ouverte</td>
                             <td>@s.Activite</td>
+                            <td class="droite">
+                                <div class="sb-rangee">
+                                @if (s.Soi)
+                                {
+                                    <sb-bouton variante="DangerContour" compact disabled="disabled" title="Ce sont vos sessions : déconnectez-vous." aria-label="Révoquer toutes les sessions de @s.Login (indisponible : ce sont vos sessions)">Révoquer toutes ses sessions</sb-bouton>
+                                }
+                                else
+                                {
+                                    <sb-bouton variante="DangerContour" compact href="@($"{LiensAdministration.TableauDeBord}?revoquer={s.EmployeId}")" aria-label="Révoquer toutes les sessions de @s.Login">Révoquer toutes ses sessions</sb-bouton>
+                                }
+                                @if (s.Courante)
+                                {
+                                    <sb-bouton variante="DangerContour" compact disabled="disabled" title="C'est votre session : déconnectez-vous pour la fermer." aria-label="Fermer la session de @s.Login (indisponible : c'est votre session)">Fermer la session</sb-bouton>
+                                }
+                                else
+                                {
+                                    <sb-bouton variante="DangerContour" compact href="@($"{LiensAdministration.TableauDeBord}?fermer={s.Id}")" aria-label="Fermer la session de @s.Login">Fermer la session</sb-bouton>
+                                }
+                                </div>
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -106,7 +144,7 @@
 
 <section aria-labelledby="t-echecs" class="sb-carte">
     <h2 id="t-echecs" class="sb-titre-carte">Échecs de connexion récents</h2>
-    @if (vue.Echecs.Count == 0)
+    @if (vue.Echecs.Count == 0 && vue.EchecsAdresses.Count == 0)
     {
         <p class="vide-texte">Aucun échec de connexion sur les dernières 24 heures.</p>
     }
@@ -114,10 +152,10 @@
     {
         <div class="t-defil">
             <table class="t t--synthese">
+                <caption class="sr-only">Échecs de connexion par identifiant</caption>
                 <thead>
                     <tr>
                         <th scope="col">Identifiant</th>
-                        <th scope="col">Adresse IP</th>
                         <th scope="col">Échecs</th>
                         <th scope="col">Dernier</th>
                     </tr>
@@ -126,10 +164,52 @@
                     @foreach (var e in vue.Echecs)
                     {
                         <tr>
-                            <td><span class="fw-500">@e.Login</span></td>
-                            <td><span class="mono">@e.Adresse</span></td>
+                            <td>
+                                <span class="fw-500">@e.Login</span>
+                                @if (e.Inexistant)
+                                {
+                                    <sb-pastille statut="Attente">Identifiant inconnu</sb-pastille>
+                                }
+                            </td>
                             <td>@e.Echecs</td>
                             <td>@e.Dernier</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="t-defil">
+            <table class="t t--synthese">
+                <caption class="sr-only">Échecs de connexion par adresse IP</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Adresse IP</th>
+                        <th scope="col">Poste</th>
+                        <th scope="col">Échecs</th>
+                        <th scope="col">Bloquées</th>
+                        <th scope="col">Identifiants</th>
+                        <th scope="col">Dernier</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in vue.EchecsAdresses)
+                    {
+                        <tr>
+                            <td><span class="mono">@a.Adresse</span></td>
+                            <td>
+                                @if (a.PosteInconnu)
+                                {
+                                    <sb-pastille statut="Attente">@a.Poste</sb-pastille>
+                                }
+                                else
+                                {
+                                    @a.Poste
+                                }
+                            </td>
+                            <td>@a.Echecs</td>
+                            <td>@a.Bloquees</td>
+                            <td>@a.Logins</td>
+                            <td>@a.Dernier</td>
                         </tr>
                     }
                 </tbody>
@@ -138,3 +218,56 @@
     }
     <p class="t-14 c-ink-3"><a href="@LiensAdministration.Journal" class="tr">Voir le journal d'audit</a></p>
 </section>
+
+@if (Model.SessionAFermer is { } aFermer)
+{
+    <sb-fenetre id="fenetre-session" titre="Fermer la session" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="Danger" fermer-href="@LiensAdministration.TableauDeBord">
+        <div class="sb-bloc">
+            <p class="compte-nom">@aFermer.Login</p>
+            <p class="sb-caption">@aFermer.Role · <span class="mono">@aFermer.Adresse</span> · @aFermer.Poste</p>
+            <p class="sb-meta">La session est coupée immédiatement : l'employé devra se reconnecter (mot de passe et second facteur).</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" class="sb-pile-16" novalidate>
+            <input type="hidden" name="fermer" value="@aFermer.Id">
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@LiensAdministration.TableauDeBord">Annuler</sb-bouton>
+                    <sb-bouton variante="Danger" type="submit">Fermer la session</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+else if (Model.EmployeARevoquer is { } aRevoquer)
+{
+    <sb-fenetre id="fenetre-revocation" titre="Révoquer toutes les sessions" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="Danger" fermer-href="@LiensAdministration.TableauDeBord">
+        <div class="sb-bloc">
+            <p class="compte-nom">@aRevoquer.Login</p>
+            <p class="sb-caption">@aRevoquer.Role</p>
+            <p class="sb-meta">@VueTableauDeBordAdmin.Nombre(aRevoquer.SessionsDeLEmploye, "session") ouverte@(aRevoquer.SessionsDeLEmploye > 1 ? "s" : "") @(aRevoquer.SessionsDeLEmploye > 1 ? "seront fermées" : "sera fermée") immédiatement, sur tous ses postes : l'employé devra se reconnecter (mot de passe et second facteur).</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-page-handler="Revoquer" class="sb-pile-16" novalidate>
+            <input type="hidden" name="revoquer" value="@aRevoquer.EmployeId">
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@LiensAdministration.TableauDeBord">Annuler</sb-bouton>
+                    <sb-bouton variante="Danger" type="submit">Révoquer les sessions</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+else if (Model.ErreurAction is not null)
+{
+    <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+}

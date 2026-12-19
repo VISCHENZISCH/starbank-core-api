@@ -42,6 +42,7 @@ public class ConnexionModel(
     public const string MessageIndisponible = "Le service de connexion ne répond pas. Réessayez dans un instant.";
     public const string MessageProvisoire = "Votre mot de passe est provisoire : il doit être changé avant d'accéder au back-office. Contactez l'administrateur sécurité.";
     public const string MessageHorsReseau = "Connexion impossible depuis ce poste : accès réservé au réseau interne de l'agence.";
+    public const string MessageSessionFermee = "Votre session a été fermée (par un administrateur, par une révocation ou à son expiration). Reconnectez-vous pour continuer.";
 
     [BindProperty, Required, StringLength(50)]
     public string Identifiant { get; set; } = string.Empty;
@@ -52,6 +53,10 @@ public class ConnexionModel(
     /// <summary>Code de l'application d'authentification (espaces tolérés : « 470 213 »).</summary>
     [BindProperty]
     public string? Code { get; set; }
+
+    /// <summary>« session-fermee » : l'API Core a refusé le jeton en cours de session (voir JetonRefuseMiddleware).</summary>
+    [BindProperty(SupportsGet = true, Name = "motif")]
+    public string? Motif { get; set; }
 
     [BindProperty(SupportsGet = true, Name = "retour")]
     public string? Retour { get; set; }
@@ -88,6 +93,7 @@ public class ConnexionModel(
         var attente = AttenteCourante();
         if (attente is not null) PasserAuCode(attente);
         else if (Request.Cookies.TryGetValue(CookieIdentifiant, out var memorise)) Identifiant = memorise;
+        if (attente is null && Motif == JetonRefuseMiddleware.Motif) Erreur = MessageSessionFermee;
         return Page();
     }
 

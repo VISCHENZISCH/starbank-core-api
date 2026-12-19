@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using StarBank.Domain.Entities;
 
 namespace StarBank.Application.Abstractions;
@@ -11,6 +12,9 @@ public interface IStarBankDbContext
     DbSet<Transaction> Transactions { get; }
     DbSet<Caisse> Caisses { get; }
     DbSet<JournalAudit> JournauxAudit { get; }
+    DbSet<SessionEmploye> Sessions { get; }
+
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
