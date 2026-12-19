@@ -93,6 +93,23 @@ public class FormatTableauTests
     }
 
     [Fact]
+    public void Les_liens_pointent_vers_les_vrais_ecrans_du_conseil()
+    {
+        var client = Guid.Parse("3b0d6c1e-0000-4000-8000-000000000231");
+        Assert.Equal("/Conseil/Clients/Nouveau", VueTableauDeBord.UrlNouveauClient);
+        Assert.Equal("/Conseil/AccesEnLigne",
+            FormatTableau.Tache(new TacheConseiller(TypeTache.DemandesAccesEnLigne, "3 demandes", "", null)).Href);
+        Assert.Equal($"/Conseil/Clients/{client}",
+            FormatTableau.Tache(new TacheConseiller(TypeTache.DepotAConfirmer, "Dépôt", "", client)).Href);
+        Assert.Equal("/Conseil/Comptes",
+            FormatTableau.Tache(new TacheConseiller(TypeTache.DepotAConfirmer, "Dépôt", "", null)).Href);
+        Assert.Equal($"/Conseil/Clients/{client}",
+            FormatTableau.Tache(new TacheConseiller(TypeTache.PieceExpiree, "Pièce", "", client)).Href);
+        Assert.All(new[] { TypeTache.DemandesAccesEnLigne, TypeTache.DepotAConfirmer, TypeTache.PieceExpiree, TypeTache.RendezVous },
+            t => Assert.DoesNotContain("AVenir", FormatTableau.Tache(new TacheConseiller(t, "", "", null)).Href));
+    }
+
+    [Fact]
     public void Barres_mensuelles_de_20_a_70_pour_cent_la_derniere_selectionnee()
     {
         var serie = new[] { 352.4m, 366.1m, 361.0m, 378.5m, 389.2m, 396.2m, 412.8m }

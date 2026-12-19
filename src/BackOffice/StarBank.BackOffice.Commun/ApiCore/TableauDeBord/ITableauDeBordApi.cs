@@ -2,8 +2,9 @@ namespace StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 
 /// <summary>
 /// Tableau de bord du conseiller : chiffres clés, encours, tâches du jour, activité récente.
-/// ENDPOINT MANQUANT dans l'API Core (GET /api/conseillers/{id}/tableau-de-bord?periode=&amp;echelle=) :
-/// seule l'implémentation factice existe.
+/// Route de l'API Core : GET /api/conseillers/{id}/tableau-de-bord?periode=&amp;echelle= (implémentation HTTP : <see cref="HttpTableauDeBordApi"/> ;
+/// l'administrateur passe l'identifiant nul pour tous les portefeuilles). L'API ne produit pas les tâches PieceExpiree ni RendezVous
+/// (elle ne connaît ni date d'expiration de pièce ni rendez-vous) : seule l'implémentation factice les montre.
 /// </summary>
 public interface ITableauDeBordApi
 {

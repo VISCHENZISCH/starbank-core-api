@@ -13,6 +13,15 @@ public sealed class HorlogeDeTest : TimeProvider
     private readonly Lock _verrou = new();
     private DateTimeOffset _maintenant = MilieuDuPas(DateTimeOffset.UtcNow);
 
+    /// <summary>
+    /// Place l'horloge à une date choisie (au milieu de son pas TOTP), pour les tests qui dépendent du calendrier (fin de mois,
+    /// 1er janvier, changement de trimestre). À appeler avant toute connexion : un jeton émis plus tard qu'elle serait « pas encore valable ».
+    /// </summary>
+    public void Fixer(DateTimeOffset instant)
+    {
+        lock (_verrou) _maintenant = MilieuDuPas(instant);
+    }
+
     public void Avancer(TimeSpan duree)
     {
         lock (_verrou) _maintenant += duree;

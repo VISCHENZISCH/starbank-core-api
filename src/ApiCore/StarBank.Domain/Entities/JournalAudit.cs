@@ -21,6 +21,9 @@ public class JournalAudit
     /// <summary>Motif saisi par l'employé pour une action sensible (désactivation, rejet…), 500 caractères au plus.</summary>
     public string? Motif { get; set; }
 
+    /// <summary>Client concerné par l'action (le sien ou celui d'un de ses comptes) : source du journal de sa fiche.</summary>
+    public Guid? ClientId { get; set; }
+
     // Employé auteur. Null uniquement quand il est inconnu (ex. tentative de connexion sur un login inexistant).
     public Guid? EmployeId { get; set; }
     public Employe? Employe { get; set; }

@@ -37,7 +37,7 @@ public sealed class ModuleConseil : IModuleBackOffice
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AjouterClientFacticeSeulement<IClientsApi, FakeClientsApi>(configuration, "Clients");
+        services.AjouterClientApi<IClientsApi, HttpClientsApi, FakeClientsApi>(configuration, "Clients");
     }
 
     /// <summary>Pastille « Accès en ligne » : demandes en attente dans le portefeuille du conseiller.</summary>

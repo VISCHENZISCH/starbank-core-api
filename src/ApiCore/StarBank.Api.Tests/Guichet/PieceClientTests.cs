@@ -25,7 +25,7 @@ public class PieceClientTests
         await using var _ = usine;
 
         var reponse = await conseiller.PostAsync("api/clients", UsineApi.Xml(
-            "<NouveauClient><Nom>Atlantique</Nom><Prenom>SARL</Prenom><Type>Professionnel</Type>"
+            "<NouveauClient><Nom>Atlantique</Nom><Prenom>SARL</Prenom><Type>Professionnel</Type><Rccm>RB/COT/21 B 1234</Rccm>"
             + "<TypePiece>CarteConsulaire</TypePiece><NumeroPiece>cc-9988 7766</NumeroPiece>"
             + "<TypeComptePrincipal>Professionnel</TypeComptePrincipal><Devise>XOF</Devise></NouveauClient>"));
 
@@ -45,19 +45,18 @@ public class PieceClientTests
     }
 
     [Fact]
-    public async Task Un_client_cree_sans_piece_est_un_particulier_sans_piece()
+    public async Task Un_client_cree_sans_type_est_un_particulier()
     {
         var (usine, conseiller) = await PreparerAsync();
         await using var _ = usine;
 
         var reponse = await conseiller.PostAsync("api/clients", UsineApi.Xml(
-            "<NouveauClient><Nom>Dossou</Nom><Prenom>Élodie</Prenom><Devise>XOF</Devise></NouveauClient>"));
+            "<NouveauClient><Nom>Dossou</Nom><Prenom>Élodie</Prenom><TypePiece>Passeport</TypePiece><NumeroPiece>AB123456</NumeroPiece><Devise>XOF</Devise></NouveauClient>"));
 
         Assert.Equal(HttpStatusCode.Created, reponse.StatusCode);
         var xml = await UsineApi.LireXmlAsync(reponse);
         Assert.Equal("Particulier", UsineApi.Valeur(xml, "Type"));
-        Assert.Null(xml.Element("TypePiece"));
-        Assert.Null(xml.Element("PieceFin"));
+        Assert.Equal("3456", UsineApi.Valeur(xml, "PieceFin"));
         var client = await usine.BaseAsync(db => db.Clients.AsNoTracking().SingleAsync());
         Assert.Equal("elodie dossou", client.NomRecherche);
     }
@@ -83,9 +82,18 @@ public class PieceClientTests
     {
         await using var c = await ContexteGuichet.CreerAsync(500_000m);
         var autre = await c.Usine.AjouterCompteAsync("Koffi", "Zinsou", 500_000m);
-        await c.Usine.AjouterEmployeAsync("conseil.01", Role.Conseiller);
+        var employe = await c.Usine.AjouterEmployeAsync("conseil.01", Role.Conseiller);
         var conseiller = c.Usine.ClientXml(await ConnexionTests.JetonAsync(c.Usine, "conseil.01"));
         await c.OuvrirEtVerifierAsync();
+        // Un conseiller ne renseigne la pièce que d'un client de son portefeuille (404 sinon).
+        var horsPortefeuille = await conseiller.PutAsync($"api/clients/{autre.ClientId}/piece",
+            UsineApi.Xml("<PieceClient><Type>CarteIdentite</Type><Numero>ci 4821</Numero></PieceClient>"));
+        Assert.Equal(HttpStatusCode.NotFound, horsPortefeuille.StatusCode);
+        await c.Usine.BaseAsync(async db =>
+        {
+            (await db.Clients.SingleAsync(x => x.Id == autre.ClientId)).ConseillerId = employe.Id;
+            return await db.SaveChangesAsync();
+        });
 
         var reponse = await conseiller.PutAsync($"api/clients/{autre.ClientId}/piece",
             UsineApi.Xml("<PieceClient><Type>CarteIdentite</Type><Numero>ci 4821</Numero></PieceClient>"));

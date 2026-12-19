@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StarBank.Api.Audit;
 using StarBank.Api.Securite;
+using StarBank.Application.Conseil;
 using StarBank.Application.Transactions;
 using StarBank.Domain.Enums;
 
@@ -15,8 +16,11 @@ public class TransactionsController(TransactionService service) : ControllerBase
     public const int TailleMax = 500;
     public const int PeriodeMaxJours = 31;
 
+    /// <summary>Un conseiller est limité aux transactions de son portefeuille (404 sinon) ; les autres rôles voient tout.</summary>
+    private Portee PorteeConsultation => Portee.DeConsultation(User.EmployeId(), User.IsInRole(nameof(Role.Conseiller)));
+
     [HttpGet("{id:guid}")]
-    public Task<TransactionDto> Obtenir(Guid id, CancellationToken ct) => service.ObtenirAsync(id, ct);
+    public Task<TransactionDto> Obtenir(Guid id, CancellationToken ct) => service.ObtenirAsync(id, PorteeConsultation, ct);
 
     /// <summary>Les transactions à valider, les plus anciennes d'abord, avec compte, client et auteur de la saisie.</summary>
     [HttpGet("en-attente")]
@@ -78,7 +82,7 @@ public class TransactionsController(TransactionService service) : ControllerBase
     [Consumes("application/xml")]
     public async Task<ActionResult<TransactionDto>> Creer(NouvelleTransactionRequest req, CancellationToken ct)
     {
-        var transaction = await service.CreerAsync(req, User.EmployeId(), ct);
+        var transaction = await service.CreerAsync(req, User.EmployeId(), PorteeConsultation, ct);
         return CreatedAtAction(nameof(Obtenir), new { id = transaction.Id }, transaction);
     }
 

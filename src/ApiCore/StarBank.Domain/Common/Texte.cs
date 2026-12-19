@@ -17,6 +17,17 @@ public static class Texte
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 
+    /// <summary>Chiffres seuls d'un numéro de téléphone : « +229 01 97 45 45 12 » devient « 2290197454512 ».</summary>
+    public static string Chiffres(string? texte) =>
+        string.IsNullOrEmpty(texte) ? string.Empty : new string(texte.Where(char.IsAsciiDigit).ToArray());
+
+    /// <summary>Téléphone masqué pour un journal ou une réponse : seuls les 4 derniers chiffres restent visibles (« **** 45 12 »).</summary>
+    public static string MasquerTelephone(string? telephone)
+    {
+        var chiffres = Chiffres(telephone);
+        return chiffres.Length <= 4 ? new string('*', 4) : $"**** {chiffres[^4..^2]} {chiffres[^2..]}";
+    }
+
     /// <summary>Longueur d'un numéro de pièce, après normalisation.</summary>
     public const int PieceMin = 5;
     public const int PieceMax = 30;

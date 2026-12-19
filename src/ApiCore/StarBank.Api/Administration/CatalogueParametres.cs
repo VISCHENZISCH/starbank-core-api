@@ -5,6 +5,7 @@ using StarBank.Api.Securite;
 using StarBank.Application.Administration;
 using StarBank.Application.Audit;
 using StarBank.Application.Auth;
+using StarBank.Application.Comptes;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
 using StarBank.Infrastructure.Securite;
@@ -26,6 +27,7 @@ public class CatalogueParametres(
     public const string PrefixeCode = "Code:";
 
     private const string CatGuichet = "Guichet";
+    private const string CatComptes = "Comptes";
     private const string CatJeton = "Jeton d'accès";
     private const string CatSecondFacteur = "Second facteur";
     private const string CatConnexion = "Quotas de connexion";
@@ -48,6 +50,11 @@ public class CatalogueParametres(
                 "Montant le plus haut accepté pour une opération de guichet."),
             P(CatGuichet, "Guichet:FondsMaximum", "Fonds maximum", Nombre(g.FondsMaximum),
                 "Plafond des fonds d'ouverture déclarés pour une caisse."),
+
+            P(CatComptes, "Code:Comptes:DepotInitialMinimum", "Dépôt initial minimum", Nombre(OuvrirCompteRequest.DepotMinimum),
+                "À l'ouverture d'un compte par le conseiller."),
+            P(CatComptes, "Code:Comptes:DepotInitialMaximum", "Dépôt initial maximum", Nombre(OuvrirCompteRequest.DepotMaximum),
+                "Au-delà, l'ouverture est refusée."),
 
             P(CatJeton, "Jwt:DureeMinutes", "Durée de vie du jeton", Entier(j.DureeMinutes),
                 "Minutes de validité d'un jeton d'accès, donc d'une session."),

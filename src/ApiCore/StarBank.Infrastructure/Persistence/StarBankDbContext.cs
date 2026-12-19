@@ -14,6 +14,8 @@ public class StarBankDbContext(DbContextOptions<StarBankDbContext> options) : Db
     public DbSet<Caisse> Caisses => Set<Caisse>();
     public DbSet<JournalAudit> JournauxAudit => Set<JournalAudit>();
     public DbSet<SessionEmploye> Sessions => Set<SessionEmploye>();
+    public DbSet<AccesEnLigne> AccesEnLigne => Set<AccesEnLigne>();
+    public DbSet<DemandeAccesEnLigne> DemandesAcces => Set<DemandeAccesEnLigne>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -27,11 +29,14 @@ public class StarBankDbContext(DbContextOptions<StarBankDbContext> options) : Db
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    /// <summary>NomRecherche (prénom + nom, minuscules sans accents) suit chaque client ajouté ou modifié.</summary>
+    /// <summary>NomRecherche (prénom + nom, minuscules sans accents) et TelephoneChiffres suivent chaque client ajouté ou modifié.</summary>
     private void TenirRechercheAJour()
     {
         foreach (var entree in ChangeTracker.Entries<Client>().Where(e => e.State is EntityState.Added or EntityState.Modified))
+        {
             entree.Entity.NomRecherche = Texte.PourRecherche($"{entree.Entity.Prenom} {entree.Entity.Nom}");
+            entree.Entity.TelephoneChiffres = Texte.Chiffres(entree.Entity.Telephone);
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

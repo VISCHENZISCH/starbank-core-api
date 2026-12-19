@@ -38,7 +38,6 @@ public class UsineBackOffice : WebApplicationFactory<Program>
         {
             ["ApiCore:BaseUrl"] = "https://api-core.test/",
             ["ApiCore:Factices:Clients"] = "true",
-            ["ApiCore:Factices:Comptes"] = "true",
             ["ApiCore:Factices:TableauDeBord"] = "true",
             ["ApiCore:Factices:TransactionsEnAttente"] = "true",
             ["ApiCore:Factices:Auth"] = "true",

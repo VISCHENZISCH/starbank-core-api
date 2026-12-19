@@ -124,6 +124,10 @@ else if (vue is not null)
                             <span class="fld fld--lecture">FCFA&nbsp;<span class="mono c-ink-3">XOF</span></span>
                         </div>
                     </div>
+                    @if (vue.DepotInitialAttendu is { } attendu)
+                    {
+                        <p class="sb-aide">Dépôt initial attendu : <span class="fw-600 c-ink">@attendu</span>. Le montant est proposé ci-dessus ; il reste modifiable.</p>
+                    }
                     <p class="alerte-attente">Au-delà de @Format.Francs(ReglesGuichet.SeuilValidation), l'opération attend la validation d'un comptable : le solde ne change qu'après sa décision.</p>
                 </section>
 

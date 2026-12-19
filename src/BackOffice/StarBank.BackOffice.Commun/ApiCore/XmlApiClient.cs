@@ -113,7 +113,7 @@ public abstract class XmlApiClient(HttpClient http)
             var extensions = racine.Elements()
                 .Where(e => !connus.Contains(e.Name.LocalName))
                 .GroupBy(e => e.Name.LocalName)
-                .ToDictionary(g => g.Key, g => g.First().Value);
+                .ToDictionary(g => g.Key, g => TexteDe(g.First()));
             return new ProblemeApi(Valeur("title"), Valeur("detail"), extensions);
         }
         catch (Exception e) when (e is XmlException or InvalidOperationException or HttpRequestException)
@@ -121,6 +121,10 @@ public abstract class XmlApiClient(HttpClient http)
             return null;
         }
     }
+
+    /// <summary>Texte d'une extension ; ses sous-éléments (liste de messages de validation) sont séparés par un espace.</summary>
+    private static string TexteDe(System.Xml.Linq.XElement e) =>
+        e.HasElements ? string.Join(" ", e.Descendants().Where(d => !d.HasElements && d.Value.Length > 0).Select(d => d.Value)) : e.Value;
 
     private static ByteArrayContent Serialiser<T>(T corps)
     {

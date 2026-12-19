@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
@@ -79,7 +80,11 @@ public class OperationModel(IGuichetApi api, ILogger<OperationModel> journal) : 
 
         Succes = VueOperation.LireSucces(TempData[CleSucces] as string, sens, compte.Numero);
         if (Succes is not null) Etape = EtapeOperation.Confirmation;
-        Vue = VueOperation.Depuis(compte, sens, new SaisieOperation(null, null, null, null));
+        // Dépôt initial attendu : le montant est proposé (modifiable) ; il n'est jamais imposé.
+        var propose = sens == SensGuichet.Depot && compte.DepotInitialAttendu is { } attendu
+            ? attendu.ToString("0", CultureInfo.InvariantCulture) : null;
+        if (propose is not null) Montant = propose;
+        Vue = VueOperation.Depuis(compte, sens, new SaisieOperation(propose, null, null, null));
         return Page();
     }
 

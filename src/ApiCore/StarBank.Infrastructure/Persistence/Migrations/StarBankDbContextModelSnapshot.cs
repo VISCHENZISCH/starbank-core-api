@@ -22,6 +22,50 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("StarBank.Domain.Entities.AccesEnLigne", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ActiveLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeEmpreinte")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("CodeEnvoyeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DerniereConnexion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DoubleAuthentification")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Etat")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId")
+                        .IsUnique();
+
+                    b.ToTable("AccesEnLigne", (string)null);
+                });
+
             modelBuilder.Entity("StarBank.Domain.Entities.Caisse", b =>
                 {
                     b.Property<Guid>("Id")
@@ -78,16 +122,30 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Actif")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Adresse")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("CleCreation")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("ConseillerId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateOnly?>("DateNaissance")
+                        .HasColumnType("date");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime?>("IdentiteVerifieeLe")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Nom")
                         .IsRequired()
@@ -117,7 +175,16 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Rccm")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("Telephone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TelephoneChiffres")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -133,10 +200,18 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CleCreation")
+                        .IsUnique()
+                        .HasFilter("\"CleCreation\" IS NOT NULL");
+
                     b.HasIndex("ConseillerId");
 
                     b.HasIndex("NumeroClient")
                         .IsUnique();
+
+                    b.HasIndex("PieceEmpreinte");
+
+                    b.HasIndex("TelephoneChiffres");
 
                     b.ToTable("Clients", (string)null);
                 });
@@ -150,17 +225,33 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Bloque")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("CleCreation")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("DateOuverture")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal?>("DepotInitialAttendu")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Devise")
                         .IsRequired()
                         .HasMaxLength(3)
                         .HasColumnType("character(3)")
                         .IsFixedLength();
+
+                    b.Property<string>("Intitule")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Justificatif")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
 
                     b.Property<string>("NumeroCompte")
                         .IsRequired()
@@ -184,12 +275,67 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CleCreation")
+                        .IsUnique()
+                        .HasFilter("\"CleCreation\" IS NOT NULL");
+
                     b.HasIndex("ClientId");
 
                     b.HasIndex("NumeroCompte")
                         .IsUnique();
 
                     b.ToTable("Comptes", (string)null);
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.DemandeAccesEnLigne", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Canal")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IdentiteVerifiee")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Motif")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime>("RecueLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Statut")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime?>("TraiteeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TraiteeParId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("Statut");
+
+                    b.HasIndex(new[] { "ClientId" }, "IX_DemandesAcces_ClientId_EnAttente")
+                        .IsUnique()
+                        .HasFilter("\"Statut\" = 'EnAttente'");
+
+                    b.HasIndex("TraiteeParId");
+
+                    b.ToTable("DemandesAcces", (string)null);
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.Employe", b =>
@@ -294,6 +440,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasMaxLength(45)
                         .HasColumnType("character varying(45)");
 
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("EmployeId")
                         .HasColumnType("uuid");
 
@@ -328,6 +477,8 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
 
                     b.HasIndex("EmployeId");
 
@@ -465,6 +616,17 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.ToTable("Transactions", (string)null);
                 });
 
+            modelBuilder.Entity("StarBank.Domain.Entities.AccesEnLigne", b =>
+                {
+                    b.HasOne("StarBank.Domain.Entities.Client", "Client")
+                        .WithOne("Acces")
+                        .HasForeignKey("StarBank.Domain.Entities.AccesEnLigne", "ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
             modelBuilder.Entity("StarBank.Domain.Entities.Caisse", b =>
                 {
                     b.HasOne("StarBank.Domain.Entities.Employe", "Guichetier")
@@ -495,6 +657,24 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.DemandeAccesEnLigne", b =>
+                {
+                    b.HasOne("StarBank.Domain.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StarBank.Domain.Entities.Employe", "TraiteePar")
+                        .WithMany()
+                        .HasForeignKey("TraiteeParId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Client");
+
+                    b.Navigation("TraiteePar");
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.JournalAudit", b =>
@@ -560,6 +740,8 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StarBank.Domain.Entities.Client", b =>
                 {
+                    b.Navigation("Acces");
+
                     b.Navigation("Comptes");
                 });
 

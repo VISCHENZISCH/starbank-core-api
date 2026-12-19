@@ -74,6 +74,7 @@ public enum TypePiece { CarteIdentite, Passeport, Cip, CarteSejour, CarteConsula
 public sealed record PieceEnregistree(TypePiece Type, string Fin);
 
 /// <param name="Titulaire">Nom complet ou raison sociale.</param>
+/// <param name="DepotInitialAttendu">Dépôt initial en espèces attendu à l'ouverture du compte ; un dépôt exécuté l'efface. Null quand rien n'est attendu.</param>
 /// <param name="Piece">Null si aucune pièce n'est enregistrée : tout retrait sera alors refusé (pièce non conforme ou non enregistrée).</param>
 public sealed record CompteGuichet(
     string Numero,
@@ -81,7 +82,8 @@ public sealed record CompteGuichet(
     TypeCompteGuichet Type,
     decimal Solde,
     StatutCompteGuichet Statut,
-    PieceEnregistree? Piece);
+    PieceEnregistree? Piece,
+    decimal? DepotInitialAttendu = null);
 
 /// <summary>Pièce présentée au guichet pour un retrait.</summary>
 public sealed record PiecePresentee(TypePiece Type, string Numero);

@@ -113,6 +113,8 @@ public sealed class VueOuvertureCompte
         var erreurs = new Dictionary<string, string>();
         var type = LireType(s.Type);
         if (type is null) erreurs[nameof(SaisieOuverture.Type)] = "Choisissez un type de compte.";
+        else if (type == TypeCompte.Professionnel && fiche.Client.Type != TypeClient.Professionnel)
+            erreurs[nameof(SaisieOuverture.Type)] = "Un compte professionnel est réservé à un client professionnel.";
 
         var intitule = string.IsNullOrWhiteSpace(s.Intitule) ? (type is { } t0 ? IntituleParDefaut(t0) : "") : s.Intitule.Trim();
         if (intitule.Length > IntituleMax) erreurs[nameof(SaisieOuverture.Intitule)] = $"L'intitulé ne doit pas dépasser {IntituleMax} caractères.";

@@ -62,6 +62,22 @@ public static class ClassementAudit
         ["GET api/guichet/comptes/{numero}"] = ("Consultation d'un compte au guichet", false),
         ["POST api/guichet/operations"] = ("Opération de guichet", false),
 
+        // Conseil : portefeuille, fiches, comptes et accès en ligne
+        ["GET api/conseillers/{id:guid}/clients"] = ("Consultation du portefeuille clients", false),
+        ["GET api/conseillers/{id:guid}/clients/{clientId:guid}"] = ("Consultation de la fiche d'un client", false),
+        ["GET api/conseillers/{id:guid}/comptes"] = ("Consultation des comptes du portefeuille", false),
+        ["GET api/conseillers/{id:guid}/comptes/{numero}"] = ("Consultation d'un compte du portefeuille", false),
+        ["GET api/conseillers/{id:guid}/acces-en-ligne"] = ("Consultation des accès en ligne du portefeuille", false),
+        ["GET api/conseillers/{id:guid}/demandes-acces/nombre"] = ("Nombre de demandes d'accès en ligne en attente", false),
+        ["GET api/conseillers/{id:guid}/tableau-de-bord"] = ("Consultation du tableau de bord du conseiller", false),
+        ["PUT api/clients/{id:guid}/coordonnees"] = ("Modification des coordonnées d'un client", true),
+        ["POST api/clients/{id:guid}/acces-en-ligne/gel"] = ("Gel de l'accès en ligne d'un client", true),
+        ["POST api/clients/{id:guid}/acces-en-ligne/reactivation"] = ("Réactivation de l'accès en ligne d'un client", true),
+        ["POST api/clients/{id:guid}/acces-en-ligne/nouveau-code"] = ("Envoi d'un nouveau code d'accès en ligne", true),
+        ["POST api/clients/{id:guid}/demandes-acces"] = ("Demande d'accès en ligne saisie en agence", false),
+        ["POST api/demandes-acces/{id:guid}/activation"] = ("Activation d'un accès en ligne", true),
+        ["POST api/demandes-acces/{id:guid}/refus"] = ("Refus d'une demande d'accès en ligne", true),
+
         // Administration et audit
         ["GET api/admin/statistiques"] = ("Statistiques d'administration", false),
         ["GET api/admin/transactions"] = ("Recherche des transactions (administration)", false),

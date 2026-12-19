@@ -108,6 +108,36 @@ public class GuichetTests
     }
 
     [Fact]
+    public async Task Un_depot_initial_attendu_est_annonce_et_le_montant_propose_au_depot_seulement()
+    {
+        await using var usine = new UsineBackOffice();
+        var client = usine.Client(RolesApi.Guichetier);
+
+        var depot = await (await client.GetAsync(Url("CPT-0150"))).Content.ReadAsStringAsync();
+        Assert.Contains("Dépôt initial attendu", depot);
+        Assert.Contains("150", depot);
+        Assert.Matches("name=\"Montant\"[^>]*value=\"150000\"|value=\"150000\"[^>]*name=\"Montant\"", depot);
+
+        var retrait = await (await client.GetAsync(Url("CPT-0150", "retrait"))).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Dépôt initial attendu", retrait);
+
+        var autre = await (await client.GetAsync(Url("CPT-0091"))).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Dépôt initial attendu", autre);
+    }
+
+    [Fact]
+    public async Task Le_depot_ordinaire_efface_le_depot_initial_attendu()
+    {
+        var api = new FakeGuichetApi(Microsoft.Extensions.Options.Options.Create(new StarBank.BackOffice.Commun.ApiCore.Auth.DemoOptions()), TimeProvider.System);
+        var g = new Guichetier(AuthentificationTest.EmployeId, "guichet.01");
+        Assert.Equal(150_000m, (await api.LireCompteAsync(g, "CPT-0150", CancellationToken.None))!.DepotInitialAttendu);
+
+        await api.EnregistrerAsync(g, new DemandeOperation(Guid.NewGuid(), "CPT-0150", SensGuichet.Depot, 150_000m, null, null), CancellationToken.None);
+
+        Assert.Null((await api.LireCompteAsync(g, "CPT-0150", CancellationToken.None))!.DepotInitialAttendu);
+    }
+
+    [Fact]
     public async Task Au_dela_du_seuil_l_operation_part_en_attente()
     {
         await using var usine = new UsineBackOffice();

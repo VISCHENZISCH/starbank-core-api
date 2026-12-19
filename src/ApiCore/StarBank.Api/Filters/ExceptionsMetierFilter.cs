@@ -20,6 +20,7 @@ public class ExceptionsMetierFilter : IExceptionFilter
             AccesRefuseException => (StatusCodes.Status403Forbidden, "Accès refusé"),
             NotFoundException => (StatusCodes.Status404NotFound, "Ressource introuvable"),
             DoublonException => (StatusCodes.Status409Conflict, "Doublon"),
+            ConflitMetierException => (StatusCodes.Status409Conflict, "Action sans effet ou conflit"),
             DomainException => (StatusCodes.Status422UnprocessableEntity, "Règle métier non respectée"),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflit de mise à jour"),
             _ => null
@@ -39,6 +40,11 @@ public class ExceptionsMetierFilter : IExceptionFilter
         };
         if (context.Exception is DoublonException doublon)
             probleme.Extensions["champ"] = doublon.Champ; // Matricule ou Login : le client sait quel champ signaler
+        if (context.Exception is ConflitMetierException conflit)
+        {
+            probleme.Extensions["code"] = conflit.Code; // 409 distinguable : AccesDejaGele, DemandeDejaTraitee, Doublon…
+            foreach (var (cle, valeur) in conflit.Extensions) probleme.Extensions[cle] = valeur;
+        }
         if (context.Exception is DomainException { Code: { } code })
             probleme.Extensions["code"] = code; // refus métier distinguable sans lire le message
 

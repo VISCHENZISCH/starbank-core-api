@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using StarBank.Domain.Entities;
 
@@ -13,8 +14,11 @@ public interface IStarBankDbContext
     DbSet<Caisse> Caisses { get; }
     DbSet<JournalAudit> JournauxAudit { get; }
     DbSet<SessionEmploye> Sessions { get; }
+    DbSet<AccesEnLigne> AccesEnLigne { get; }
+    DbSet<DemandeAccesEnLigne> DemandesAcces { get; }
 
     DatabaseFacade Database { get; }
+    ChangeTracker ChangeTracker { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

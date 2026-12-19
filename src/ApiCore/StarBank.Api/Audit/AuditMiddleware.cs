@@ -21,6 +21,9 @@ public class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, 
     /// <summary>Motif d'une action sensible, posé par le contrôleur (HttpContext.Items) : enregistré à part, jamais dans la ressource.</summary>
     public const string CleMotif = "audit.motif";
 
+    /// <summary>Client concerné par l'action, posé par le contrôleur : source du journal de la fiche du client.</summary>
+    public const string CleClientId = "audit.clientId";
+
     public async Task InvokeAsync(HttpContext ctx)
     {
         if (!ctx.Request.Path.StartsWithSegments("/api"))
@@ -77,6 +80,7 @@ public class AuditMiddleware(RequestDelegate next, IServiceScopeFactory scopes, 
                 Recherche = Tronquer(Texte.PourRecherche(
                     string.Join(' ', new[] { loginAuteur, action, libelle, ressourceRetenue, adresseIp }
                         .Where(v => !string.IsNullOrEmpty(v)))), 700),
+                ClientId = ctx.Items[CleClientId] as Guid?,
                 Motif = ctx.Items[CleMotif] is string motif ? Tronquer(motif, 500) : null
             });
             await db.SaveChangesAsync(CancellationToken.None);

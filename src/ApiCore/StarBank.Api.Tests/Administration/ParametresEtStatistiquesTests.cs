@@ -40,6 +40,9 @@ public class ParametresEtStatistiquesTests
         Assert.Equal("1000", parCle["Guichet:MontantMinimum"].Element("Valeur")!.Value);
         Assert.Equal("50000000", parCle["Guichet:MontantMaximum"].Element("Valeur")!.Value);
         Assert.Equal("100000000", parCle["Guichet:FondsMaximum"].Element("Valeur")!.Value);
+        Assert.Equal("10000", parCle["Code:Comptes:DepotInitialMinimum"].Element("Valeur")!.Value);
+        Assert.Equal("100000000", parCle["Code:Comptes:DepotInitialMaximum"].Element("Valeur")!.Value);
+        Assert.Equal("Comptes", parCle["Code:Comptes:DepotInitialMinimum"].Element("Categorie")!.Value);
         Assert.Equal("5", parCle["Code:SecondFacteur:EchecsMax"].Element("Valeur")!.Value);
         Assert.Equal("10", parCle["Code:Connexion:Tentatives"].Element("Valeur")!.Value);
         Assert.Equal("12", parCle["Code:MotDePasse:LongueurMin"].Element("Valeur")!.Value);

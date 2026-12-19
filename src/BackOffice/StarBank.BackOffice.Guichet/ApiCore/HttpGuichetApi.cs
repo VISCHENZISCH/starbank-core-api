@@ -127,5 +127,6 @@ public sealed class HttpGuichetApi(HttpClient http, TimeProvider horloge) : XmlA
         new(c.NumeroCompte, c.Titulaire,
             Enum.TryParse<TypeCompteGuichet>(c.Type, out var t) ? t : TypeCompteGuichet.Courant, c.Solde,
             c.Bloque ? StatutCompteGuichet.Bloque : StatutCompteGuichet.Actif,
-            Enum.TryParse<TypePiece>(c.TypePiece, out var tp) && !string.IsNullOrEmpty(c.PieceFin) ? new PieceEnregistree(tp, c.PieceFin) : null);
+            Enum.TryParse<TypePiece>(c.TypePiece, out var tp) && !string.IsNullOrEmpty(c.PieceFin) ? new PieceEnregistree(tp, c.PieceFin) : null,
+            Montant(c.DepotInitialAttendu));
 }

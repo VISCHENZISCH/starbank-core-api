@@ -22,6 +22,15 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.Property(c => c.PieceEmpreinte).HasMaxLength(64);
         builder.Property(c => c.PieceFin).HasMaxLength(4);
         builder.Property(c => c.NomRecherche).HasMaxLength(201).IsRequired();
+        builder.Property(c => c.Adresse).HasMaxLength(200).IsRequired();
+        builder.Property(c => c.Rccm).HasMaxLength(40);
+        builder.Property(c => c.TelephoneChiffres).HasMaxLength(20).IsRequired();
+
+        builder.HasIndex(c => c.TelephoneChiffres);
+        builder.HasIndex(c => c.PieceEmpreinte);
+        builder.HasIndex(c => c.ConseillerId);
+        // Un envoi rejoué avec la même clé ne crée pas un second client.
+        builder.HasIndex(c => c.CleCreation).IsUnique().HasFilter("\"CleCreation\" IS NOT NULL");
 
         builder.HasIndex(c => c.NumeroClient).IsUnique();
 

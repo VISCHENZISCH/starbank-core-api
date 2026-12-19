@@ -214,7 +214,8 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         Solde = c.Solde,
         Bloque = c.Bloque,
         TypePiece = c.Client!.PieceFin is null ? null : c.Client.TypePiece,
-        PieceFin = c.Client.PieceFin
+        PieceFin = c.Client.PieceFin,
+        DepotInitialAttendu = c.DepotInitialAttendu
     };
 
     /// <summary>« Prénom Nom », ou le nom seul (raison sociale) pour un client professionnel.</summary>
@@ -278,7 +279,11 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         if (req.Montant <= Regles.SeuilValidation)
         {
             transaction.Executer(maintenant);
-            if (sens == TypeTransaction.Depot) compte.Crediter(req.Montant);
+            if (sens == TypeTransaction.Depot)
+            {
+                compte.Crediter(req.Montant);
+                compte.DepotInitialAttendu = null; // le dépôt au guichet honore l'attente d'ouverture
+            }
             else compte.Debiter(req.Montant);
         }
         db.Transactions.Add(transaction);

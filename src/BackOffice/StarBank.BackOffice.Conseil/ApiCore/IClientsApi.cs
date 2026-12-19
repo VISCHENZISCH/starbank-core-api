@@ -1,11 +1,11 @@
 namespace StarBank.BackOffice.Conseil.ApiCore;
 
 /// <summary>
-/// Portefeuille du conseiller.
-/// ENDPOINT MANQUANT dans l'API Core : GET /api/clients existe mais renvoie tous les clients de la banque,
-/// sans filtre ni pagination, sans type de client, encours, accès en ligne ni dernière opération.
-/// Route attendue : GET /api/conseillers/{id}/clients?filtre=&amp;q=&amp;page=&amp;taille= (et son résumé).
-/// Seule l'implémentation factice existe.
+/// Portefeuille du conseiller, via l'API Core : <see cref="HttpClientsApi"/> (réel) ou <see cref="FakeClientsApi"/> (démonstration).
+/// Un conseiller passe son propre identifiant ; l'administrateur passe l'identifiant nul (00000000-0000-0000-0000-000000000000)
+/// pour voir tous les portefeuilles. Tout client ou compte hors portefeuille est introuvable (404).
+/// Route de la liste : GET /api/conseillers/{id}/clients?filtre=&amp;q=&amp;page=&amp;taille= (filtre : Tous, Particuliers, Professionnels,
+/// AccesActif, AccesGele, SansAcces), avec le résumé du portefeuille.
 /// </summary>
 public interface IClientsApi
 {
@@ -17,7 +17,7 @@ public interface IClientsApi
 
     /// <summary>
     /// Fiche d'un client du portefeuille. La consultation est inscrite au journal de la fiche.
-    /// ENDPOINT MANQUANT : GET /api/conseillers/{id}/clients/{clientId}.
+    /// Route : GET /api/conseillers/{id}/clients/{clientId}.
     /// </summary>
     /// <returns>null si le client n'existe pas ou n'est pas dans le portefeuille du conseiller.</returns>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
@@ -25,16 +25,18 @@ public interface IClientsApi
 
     /// <summary>
     /// Gèle ou réactive l'accès en ligne ; le motif et l'auteur sont inscrits au journal d'audit.
-    /// ENDPOINT MANQUANT : POST /api/clients/{clientId}/acces-en-ligne/gel (et /reactivation).
+    /// Routes : POST /api/clients/{clientId}/acces-en-ligne/gel (et /reactivation), corps DecisionAcces (Motif de 20 à 500 caractères).
     /// </summary>
-    /// <returns>Résultat ; <see cref="ResultatAcces.Introuvable"/> hors du portefeuille.</returns>
+    /// <returns>Résultat ; <see cref="ResultatAcces.Introuvable"/> hors du portefeuille ; <see cref="ResultatAcces.SansEffet"/> si l'accès
+    /// n'existe pas ou est déjà dans l'état demandé (409 AccesInexistant, AccesDejaGele, AccesDejaActif).</returns>
     Task<ResultatAcces> ChangerAccesEnLigneAsync(Acteur conseiller, Guid clientId, DecisionAcces decision, string motif, CancellationToken ct);
 
     /// <summary>
     /// Ouvre un compte pour un client du portefeuille ; le dépôt initial reste à confirmer au guichet.
-    /// L'API Core expose POST /api/comptes (ClientId, Type Courant|Epargne, Devise) mais il lui manque :
-    /// le type Professionnel, l'intitulé, le dépôt initial et son origine, la référence du justificatif,
-    /// le motif d'audit et la clé d'idempotence. ENDPOINT À COMPLÉTER avant de brancher le client HTTP.
+    /// Route : POST /api/comptes, corps OuvertureCompte (ClientId, Type, Devise, Intitule, DepotInitial, Origine Especes|Virement,
+    /// CompteSource, Justificatif, Motif) et en-tête Idempotency-Key. En espèces, le compte reste à 0 avec un dépôt initial attendu
+    /// au guichet ; par virement, la transaction est saisie tout de suite. 422 (type incohérent, compte source invalide, solde
+    /// insuffisant, clé déjà utilisée…) et 400 (champ invalide) donnent <see cref="IssueOuverture.Refuse"/> avec la raison de l'API.
     /// Deux demandes portant la même <see cref="DemandeOuverture.Cle"/> n'ouvrent qu'un seul compte.
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
@@ -42,58 +44,57 @@ public interface IClientsApi
 
     /// <summary>
     /// Crée un client dans le portefeuille du conseiller et ouvre son compte principal (un client a toujours au moins un compte).
-    /// L'API Core expose POST /api/clients (Nom, Prenom, Email, Telephone, ConseillerId, TypeComptePrincipal Courant|Epargne, Devise)
-    /// mais il lui manque : le type de client et le RCCM, la date de naissance, la pièce d'identité, l'adresse,
-    /// le compte principal Professionnel, la clé d'idempotence et la détection des doublons. ENDPOINT À COMPLÉTER.
-    /// Deux demandes portant la même <see cref="DemandeClient.Cle"/> ne créent qu'un seul client.
+    /// Route : POST /api/clients, corps NouveauClient (type, identité, pièce, RCCM, coordonnées, compte principal) et en-tête
+    /// Idempotency-Key. 409 de code Doublon (même téléphone, e-mail ou pièce) donne <see cref="IssueCreationClient.Doublon"/>
+    /// avec le client existant ; 422 et 400 donnent <see cref="IssueCreationClient.Refuse"/> avec la raison de l'API.
+    /// Deux demandes portant la même <see cref="DemandeClient.Cle"/> ne créent qu'un seul client. Aucun ConseillerId n'est envoyé :
+    /// l'API range le client chez le conseiller connecté ; créé par un administrateur, il reste sans conseiller attitré.
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<ResultatCreationClient> CreerClientAsync(Acteur conseiller, DemandeClient demande, CancellationToken ct);
 
     /// <summary>
     /// Comptes des clients du portefeuille, filtrés et paginés.
-    /// ENDPOINT MANQUANT : GET /api/comptes existe mais renvoie tous les comptes de la banque, sans titulaire,
-    /// sans filtre ni pagination. Route attendue : GET /api/conseillers/{id}/comptes?type=&amp;statut=&amp;q=&amp;page=&amp;taille=.
+    /// Route : GET /api/conseillers/{id}/comptes?type=&amp;statut=&amp;q=&amp;page=&amp;taille=.
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<PortefeuilleComptes> ListerComptesAsync(Guid conseillerId, RechercheComptes recherche, CancellationToken ct);
 
     /// <summary>
     /// Détail d'un compte du portefeuille : solde, titulaire, opérations récentes.
-    /// GET /api/comptes/{numero} et /api/comptes/{numero}/operations existent, mais sans contrôle du portefeuille
-    /// ni titulaire résumé. ENDPOINT À COMPLÉTER : GET /api/conseillers/{id}/comptes/{numero}.
+    /// Route : GET /api/conseillers/{id}/comptes/{numero}.
     /// </summary>
     /// <returns>null si le compte n'existe pas ou n'appartient pas à un client du portefeuille.</returns>
     Task<DetailCompte?> LireCompteAsync(Acteur conseiller, string numero, CancellationToken ct);
 
     /// <summary>
     /// Accès en ligne du portefeuille : chiffres, demandes en attente et accès actifs ou gelés (paginés).
-    /// ENDPOINT MANQUANT : GET /api/conseillers/{id}/acces-en-ligne?etat=&amp;q=&amp;page=&amp;taille=
-    /// et GET /api/conseillers/{id}/demandes-acces (l'API Core ne connaît pas les demandes d'accès).
+    /// Route : GET /api/conseillers/{id}/acces-en-ligne?etat=Actifs|Geles&amp;q=&amp;page=&amp;taille= (les demandes en attente
+    /// et les chiffres sont dans la réponse) ; la pastille du menu : GET /api/conseillers/{id}/demandes-acces/nombre.
     /// </summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<PortefeuilleAcces> ListerAccesAsync(Guid conseillerId, RechercheAcces recherche, CancellationToken ct);
 
     /// <summary>
     /// Active l'accès demandé (code d'activation envoyé par SMS) ou refuse la demande ; motif et auteur au journal d'audit.
-    /// ENDPOINT MANQUANT : POST /api/demandes-acces/{id}/activation (et /refus), corps : motif.
+    /// Routes : POST /api/demandes-acces/{id}/activation (et /refus), corps DecisionAcces (Motif). Une activation sans téléphone
+    /// enregistré est refusée par l'API (422 TelephoneManquant) : l'erreur reste une <see cref="Commun.ApiCore.ApiCoreException"/>.
     /// </summary>
     /// <returns><see cref="ResultatAcces.Introuvable"/> hors du portefeuille ; <see cref="ResultatAcces.SansEffet"/> si déjà traitée.</returns>
     Task<ResultatAcces> TraiterDemandeAccesAsync(Acteur conseiller, Guid demandeId, DecisionDemande decision, string motif, CancellationToken ct);
 
     /// <summary>
     /// Envoie un nouveau code d'activation par SMS (l'ancien cesse de fonctionner) ; inscrit au journal de la fiche.
-    /// ENDPOINT MANQUANT : POST /api/clients/{clientId}/acces-en-ligne/nouveau-code.
+    /// Route : POST /api/clients/{clientId}/acces-en-ligne/nouveau-code (sans corps).
     /// </summary>
     /// <returns><see cref="ResultatAcces.SansEffet"/> si l'accès n'est pas actif.</returns>
     Task<ResultatAcces> EnvoyerNouveauCodeAsync(Acteur conseiller, Guid clientId, CancellationToken ct);
 
     /// <summary>
     /// Modifie les coordonnées du client ; le motif et la liste des champs changés (jamais les valeurs) vont au journal.
-    /// L'API Core n'a aucune route de modification d'un client. ENDPOINT MANQUANT : PUT /api/clients/{clientId}/coordonnees
-    /// (téléphone, e-mail, adresse, motif).
+    /// Route : PUT /api/clients/{clientId}/coordonnees, corps ModificationCoordonnees (Telephone, Email, Adresse, Motif).
     /// </summary>
-    /// <returns><see cref="ResultatAcces.SansEffet"/> si rien ne change.</returns>
+    /// <returns><see cref="ResultatAcces.SansEffet"/> si rien ne change (409 CoordonneesInchangees).</returns>
     Task<ResultatAcces> ModifierCoordonneesAsync(Acteur conseiller, Guid clientId, CoordonneesClient coordonnees, string motif, CancellationToken ct);
 }
 

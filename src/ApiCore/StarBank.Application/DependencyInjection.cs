@@ -5,6 +5,7 @@ using StarBank.Application.Audit;
 using StarBank.Application.Auth;
 using StarBank.Application.Clients;
 using StarBank.Application.Comptes;
+using StarBank.Application.Conseil;
 using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
@@ -21,6 +22,10 @@ public static class DependencyInjection
         services.AddScoped<AuditService>();
         services.AddScoped<AuthService>();
         services.AddScoped<EmployeService>();
+        services.AddScoped<ResumeurClients>();
+        services.AddScoped<MouvementsPortefeuille>();
+        services.AddScoped<ConseilService>();
+        services.AddScoped<TableauDeBordService>();
         services.AddScoped<ClientService>();
         services.AddScoped<CompteService>();
         services.AddScoped<TransactionService>();

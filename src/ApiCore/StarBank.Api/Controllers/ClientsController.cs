@@ -1,30 +1,71 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using StarBank.Api.Audit;
 using StarBank.Api.Securite;
 using StarBank.Application.Clients;
+using StarBank.Application.Conseil;
+using StarBank.Domain.Enums;
 
 namespace StarBank.Api.Controllers;
 
+/// <summary>
+/// Clients. Création : 400 (champ invalide), 403 (autre conseiller), 409 code Doublon (extensions champ, existantId,
+/// existantNumeroClient, existantPrenom, existantNom, existantType, existantNombreComptes, existantEncours, existantAcces),
+/// 422 code PieceRequise, RccmRequis, ComptePrincipalIncoherent ou CleUtilisee.
+/// </summary>
 [ApiController]
 [Route("api/clients")]
 [Authorize(Policy = Politiques.ConsultationClientele)]
 public class ClientsController(ClientService service) : ControllerBase
 {
+    private ActeurConseil Acteur => new(User.EmployeId(), User.IsInRole(nameof(Role.Administrateur)));
+
+    /// <summary>Routes partagées : un conseiller y est limité à son portefeuille (404 hors portefeuille).</summary>
+    private Portee PorteeConsultation => Portee.DeConsultation(User.EmployeId(), User.IsInRole(nameof(Role.Conseiller)));
+
+    private void Suivre(Guid clientId) => HttpContext.Items[AuditMiddleware.CleClientId] = clientId;
+
     [HttpGet]
-    public Task<ClientListeDto> Lister(CancellationToken ct) => service.ListerAsync(ct);
+    public Task<ClientListeDto> Lister(CancellationToken ct) => service.ListerAsync(PorteeConsultation, ct);
 
     /// <summary>Détail du client avec ses comptes.</summary>
     [HttpGet("{id:guid}")]
-    public Task<ClientDto> Obtenir(Guid id, CancellationToken ct) => service.ObtenirAsync(id, ct);
+    public async Task<ClientDto> Obtenir(Guid id, CancellationToken ct)
+    {
+        var client = await service.ObtenirAsync(PorteeConsultation, id, ct);
+        Suivre(id);
+        return client;
+    }
 
-    /// <summary>Crée le client et ouvre son compte principal.</summary>
+    /// <summary>
+    /// Crée le client et ouvre son compte principal : 201. Avec l'en-tête Idempotency-Key déjà vu : 200 et le client créé la première fois.
+    /// Un conseiller crée dans son propre portefeuille.
+    /// </summary>
     [HttpPost]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
-    public async Task<ActionResult<ClientDto>> Creer(NouveauClientRequest req, CancellationToken ct)
+    public async Task<ActionResult<ClientDto>> Creer(
+        NouveauClientRequest req, [FromHeader(Name = "Idempotency-Key")] Guid? cle, CancellationToken ct)
     {
-        var client = await service.CreerAsync(req, ct);
-        return CreatedAtAction(nameof(Obtenir), new { id = client.Id }, client);
+        var (client, cree) = await service.CreerAsync(req, Acteur, cle, ct);
+        Suivre(client.Id);
+        return cree ? CreatedAtAction(nameof(Obtenir), new { id = client.Id }, client) : Ok(client);
+    }
+
+    /// <summary>
+    /// Modifie téléphone, e-mail et adresse d'un client du portefeuille (motif de 20 à 500 caractères) : 200 avec les champs changés.
+    /// 409 CoordonneesInchangees si rien ne change. L'audit liste les champs changés, jamais les valeurs.
+    /// </summary>
+    [HttpPut("{id:guid}/coordonnees")]
+    [Authorize(Policy = Politiques.GestionClientele)]
+    [Consumes("application/xml")]
+    public async Task<CoordonneesModifieesDto> ModifierCoordonnees(Guid id, ModifierCoordonneesRequest req, CancellationToken ct)
+    {
+        HttpContext.Items[AuditMiddleware.CleMotif] = req.Motif.Trim();
+        var resultat = await service.ModifierCoordonneesAsync(Acteur.PorteeAction(), id, req, ct);
+        HttpContext.Items[AuditMiddleware.CleComplement] = $"champs={string.Join(", ", resultat.ChampsChanges)}";
+        Suivre(id);
+        return resultat;
     }
 
     /// <summary>Renseigne la pièce d'identité d'un client existant : 204. Le numéro n'est jamais conservé ni journalisé.</summary>
@@ -33,13 +74,18 @@ public class ClientsController(ClientService service) : ControllerBase
     [Consumes("application/xml")]
     public async Task<IActionResult> DefinirPiece(Guid id, PieceClientRequest req, CancellationToken ct)
     {
-        await service.DefinirPieceAsync(id, req, ct);
+        await service.DefinirPieceAsync(PorteeConsultation, id, req, ct);
+        Suivre(id);
         return NoContent();
     }
 
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
-    public Task<ClientDto> Modifier(Guid id, ModifierClientRequest req, CancellationToken ct) =>
-        service.ModifierAsync(id, req, ct);
+    public async Task<ClientDto> Modifier(Guid id, ModifierClientRequest req, CancellationToken ct)
+    {
+        var client = await service.ModifierAsync(PorteeConsultation, id, req, ct);
+        Suivre(id);
+        return client;
+    }
 }

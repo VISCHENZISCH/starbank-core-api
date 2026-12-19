@@ -38,6 +38,10 @@ public sealed class VueOperation
     public required string Ligne { get; init; }
     public required string Solde { get; init; }
     public required string PieceEnregistree { get; init; }
+
+    /// <summary>Dépôt initial attendu, déjà mis en forme (« 150 000 F ») ; null quand rien n'est attendu.</summary>
+    public string? DepotInitialAttendu { get; init; }
+    public decimal? MontantAttendu { get; init; }
     public required bool Bloque { get; init; }
     public required IReadOnlyList<ChoixPieceVue> Pieces { get; init; }
     public required string RecapMontant { get; init; }
@@ -176,6 +180,8 @@ public sealed class VueOperation
             Solde = Format.Francs(c.Solde),
             PieceEnregistree = c.Piece is { } pe ? PieceMasquee(pe.Type, pe.Fin) : "aucune pièce enregistrée",
             Bloque = c.Statut == StatutCompteGuichet.Bloque,
+            MontantAttendu = !retrait ? c.DepotInitialAttendu : null,
+            DepotInitialAttendu = !retrait && c.DepotInitialAttendu is { } att ? Format.Francs(att) : null,
             Pieces = DefinitionsPieces.Select(d => new ChoixPieceVue(d.Code, d.Libelle, d.Type == pieceChoisie)).ToList(),
             RecapMontant = montant is { } m ? Format.Francs(m) : "—",
             RecapSoldeApres = montant switch

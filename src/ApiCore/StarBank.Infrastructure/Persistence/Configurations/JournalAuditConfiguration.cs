@@ -20,6 +20,7 @@ public class JournalAuditConfiguration : IEntityTypeConfiguration<JournalAudit>
         builder.Property(j => j.Recherche).HasMaxLength(700).IsRequired();
 
         builder.HasIndex(j => j.Horodatage);
+        builder.HasIndex(j => j.ClientId);
 
         builder.HasOne(j => j.Employe)
             .WithMany(e => e.JournauxAudit)

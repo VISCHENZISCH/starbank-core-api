@@ -52,6 +52,15 @@ public class OuvertureCompteValidationTests
     public void Type_lu_strictement(string? code, TypeCompte? attendu) => Assert.Equal(attendu, VueOuvertureCompte.LireType(code));
 
     [Fact]
+    public async Task Un_compte_professionnel_est_refuse_a_un_client_particulier_avant_l_api()
+    {
+        var v = VueOuvertureCompte.Valider(Saisie(type: "pro", justificatif: "RB/COT/23 B 12345"), await FicheAsync(), Guid.NewGuid());
+
+        Assert.Null(v.Demande);
+        Assert.Equal("Un compte professionnel est réservé à un client professionnel.", v.Erreurs[nameof(SaisieOuverture.Type)]);
+    }
+
+    [Fact]
     public async Task Demande_valide()
     {
         var cle = Guid.NewGuid();

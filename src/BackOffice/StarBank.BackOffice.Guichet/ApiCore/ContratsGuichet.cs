@@ -71,6 +71,9 @@ public sealed class CompteGuichetXml
     /// <summary>Absents tous les deux quand le titulaire n'a pas de pièce enregistrée.</summary>
     public string? TypePiece { get; set; }
     public string? PieceFin { get; set; }
+
+    /// <summary>Dépôt initial en espèces attendu au guichet ; absent quand rien n'est attendu.</summary>
+    public string? DepotInitialAttendu { get; set; }
 }
 
 [XmlRoot("ComptesGuichet")]

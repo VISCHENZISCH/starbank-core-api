@@ -21,7 +21,7 @@ public sealed class FakeGuichetApi : IGuichetApi
     public const string GuichetierDemo = "guichet.01";
     public const decimal FondsOuvertureDemo = 5_000_000m;
 
-    private sealed record ModeleCompte(string Numero, string Titulaire, TypeCompteGuichet Type, decimal Solde, StatutCompteGuichet Statut, TypePiece? Piece, string? Fin);
+    private sealed record ModeleCompte(string Numero, string Titulaire, TypeCompteGuichet Type, decimal Solde, StatutCompteGuichet Statut, TypePiece? Piece, string? Fin, decimal? DepotAttendu = null);
 
     private static readonly ModeleCompte[] Comptes =
     [
@@ -37,6 +37,7 @@ public sealed class FakeGuichetApi : IGuichetApi
         new("CPT-0126", "Koffi Dossou", TypeCompteGuichet.Courant, 640_000m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "5570"),
         new("CPT-0127", "Ghislain Zinsou", TypeCompteGuichet.Courant, 4_300_000m, StatutCompteGuichet.Actif, TypePiece.Passeport, "6129"),
         new("CPT-0118", "Mireille Tossou", TypeCompteGuichet.Courant, 210_000m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "9903"),
+        new("CPT-0150", "Amavi Kpossou", TypeCompteGuichet.Courant, 0m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "3307", 150_000m),
     ];
 
     private sealed record ModeleOperation(int N, string Compte, SensGuichet Sens, decimal Montant, StatutOperationGuichet Statut, int Heure, int Minute, string? Motif, string? MotifRejet = null);
@@ -62,6 +63,7 @@ public sealed class FakeGuichetApi : IGuichetApi
     private readonly TimeProvider _horloge;
     private readonly object _verrou = new();
     private readonly Dictionary<string, decimal> _soldes;
+    private readonly Dictionary<string, decimal> _attentes;
     private readonly ConcurrentDictionary<string, List<OperationGuichet>> _saisies = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<Guid, (string Login, ResultatOperation Resultat)> _deja = new();
     private readonly Dictionary<(string Login, DateOnly Jour), EtatCaisse> _caisses = new();
@@ -81,6 +83,7 @@ public sealed class FakeGuichetApi : IGuichetApi
         _demo = demo;
         _horloge = horloge;
         _soldes = Comptes.ToDictionary(c => c.Numero, c => c.Solde, StringComparer.OrdinalIgnoreCase);
+        _attentes = Comptes.Where(c => c.DepotAttendu is not null).ToDictionary(c => c.Numero, c => c.DepotAttendu!.Value, StringComparer.OrdinalIgnoreCase);
     }
 
     private string? Etat => _demo.Value.EtatClients?.Trim().ToLowerInvariant();
@@ -94,7 +97,8 @@ public sealed class FakeGuichetApi : IGuichetApi
     private CompteGuichet Compte(ModeleCompte m)
     {
         lock (_verrou) return new CompteGuichet(m.Numero, m.Titulaire, m.Type, _soldes[m.Numero], m.Statut,
-            m.Piece is { } p && m.Fin is { } fin ? new PieceEnregistree(p, fin) : null);
+            m.Piece is { } p && m.Fin is { } fin ? new PieceEnregistree(p, fin) : null,
+            _attentes.TryGetValue(m.Numero, out var attendu) ? attendu : null);
     }
 
     private static ModeleCompte? Trouver(string? numero) =>
@@ -247,6 +251,7 @@ public sealed class FakeGuichetApi : IGuichetApi
                     var enAttente = d.Montant > ReglesGuichet.SeuilValidation;
                     var reference = "GUI-" + (++_prochain).ToString(CultureInfo.InvariantCulture);
                     if (!enAttente) _soldes[modele.Numero] = solde + (d.Sens == SensGuichet.Depot ? d.Montant : -d.Montant);
+                    if (!enAttente && d.Sens == SensGuichet.Depot) _attentes.Remove(modele.Numero); // le dépôt exécuté efface l'attente
                     saisies.Add(new OperationGuichet(reference, modele.Numero, modele.Titulaire, d.Sens, d.Montant,
                         enAttente ? StatutOperationGuichet.EnAttente : StatutOperationGuichet.Executee, _horloge.GetUtcNow(), d.Motif));
                     resultat = new ResultatOperation(enAttente ? IssueOperation.EnAttente : IssueOperation.Executee, reference, _soldes[modele.Numero]);

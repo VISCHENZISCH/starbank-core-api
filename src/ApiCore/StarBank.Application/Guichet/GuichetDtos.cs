@@ -79,7 +79,11 @@ public class CompteGuichetDto
     public TypePiece? TypePiece { get; set; }
     public string? PieceFin { get; set; }
 
+    /// <summary>Dépôt initial en espèces attendu à l'ouverture du compte ; un dépôt exécuté l'efface. Absent quand rien n'est attendu.</summary>
+    public decimal? DepotInitialAttendu { get; set; }
+
     public bool ShouldSerializeTypePiece() => TypePiece.HasValue;
+    public bool ShouldSerializeDepotInitialAttendu() => DepotInitialAttendu.HasValue;
 }
 
 [XmlRoot("ComptesGuichet")]

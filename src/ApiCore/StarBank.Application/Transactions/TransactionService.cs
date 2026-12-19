@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
+using StarBank.Application.Conseil;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
@@ -18,15 +19,34 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     public const string CodeDejaTraitee = "DejaTraitee";
     public const string CodeQuatreYeux = "QuatreYeux";
 
-    public async Task<TransactionDto> ObtenirAsync(Guid id, CancellationToken ct) =>
-        TransactionDto.From(await db.Transactions.AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct)
-            ?? throw new NotFoundException("Transaction", id));
-
-    public async Task<TransactionDto> CreerAsync(NouvelleTransactionRequest req, Guid employeId, CancellationToken ct)
+    /// <summary>
+    /// Lecture d'une transaction. Un conseiller (portée limitée) ne lit que celles dont le compte source ou destination
+    /// appartient à un de ses clients : 404 sinon.
+    /// </summary>
+    public async Task<TransactionDto> ObtenirAsync(Guid id, Portee portee, CancellationToken ct)
     {
+        var tous = portee.ToutLeMonde;
+        var conseiller = portee.ConseillerId;
+        return TransactionDto.From(await db.Transactions.AsNoTracking()
+            .Where(t => tous
+                || t.CompteSource!.Client!.ConseillerId == conseiller
+                || (t.CompteDestination != null && t.CompteDestination.Client!.ConseillerId == conseiller))
+            .FirstOrDefaultAsync(t => t.Id == id, ct)
+            ?? throw new NotFoundException("Transaction", id));
+    }
 
-        var source = await db.Comptes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == req.CompteSourceId, ct)
-            ?? throw new NotFoundException("Compte", req.CompteSourceId);
+    /// <summary>
+    /// Saisie d'une opération. Un conseiller (portée limitée) ne saisit que depuis un compte source de son portefeuille
+    /// (la destination d'un virement peut être hors portefeuille : un bénéficiaire) : 404 sinon, sans révéler si le compte existe.
+    /// Débiter le compte d'un autre portefeuille, même vers un client à soi, lui est donc refusé.
+    /// </summary>
+    public async Task<TransactionDto> CreerAsync(NouvelleTransactionRequest req, Guid employeId, Portee portee, CancellationToken ct)
+    {
+        var source = await db.Comptes.AsNoTracking().Include(c => c.Client).FirstOrDefaultAsync(c => c.Id == req.CompteSourceId, ct);
+
+        // Compte source hors portefeuille : même réponse qu'un compte inconnu.
+        if (source is null || !(portee.ToutLeMonde || source.Client?.ConseillerId == portee.ConseillerId))
+            throw new NotFoundException("Compte", req.CompteSourceId);
 
         if (req.Type == TypeTransaction.Virement)
         {
@@ -78,6 +98,7 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
         {
             case TypeTransaction.Depot:
                 source.Crediter(transaction.Montant);
+                source.DepotInitialAttendu = null; // un dépôt validé honore l'attente d'ouverture
                 break;
             case TypeTransaction.Retrait:
                 source.Debiter(transaction.Montant);

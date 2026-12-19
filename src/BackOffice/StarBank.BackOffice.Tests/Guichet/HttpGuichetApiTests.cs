@@ -182,6 +182,19 @@ public class HttpGuichetApiTests
     }
 
     [Fact]
+    public async Task Le_depot_initial_attendu_est_lu_quand_il_est_present_et_nul_quand_il_est_absent()
+    {
+        var (api, _) = Creer(_ => (HttpStatusCode.OK,
+            "<ComptesGuichet><Compte><NumeroCompte>CPT-0150</NumeroCompte><Titulaire>Amavi Kpossou</Titulaire><Type>Courant</Type><Solde>0</Solde><Bloque>false</Bloque>"
+            + "<DepotInitialAttendu>150000.50</DepotInitialAttendu></Compte>" + CompteAvecPiece + "</ComptesGuichet>"));
+
+        var liste = await api.RechercherComptesAsync(Moi, null, CancellationToken.None);
+
+        Assert.Equal(150_000.50m, liste[0].DepotInitialAttendu);
+        Assert.Null(liste[1].DepotInitialAttendu);
+    }
+
+    [Fact]
     public async Task Rechercher_sans_texte_ne_met_pas_de_parametre_et_une_liste_vide_est_acceptee()
     {
         var (api, serveur) = Creer(_ => (HttpStatusCode.OK, "<ComptesGuichet />"));

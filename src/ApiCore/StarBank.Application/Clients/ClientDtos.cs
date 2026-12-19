@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using System.Xml.Serialization;
 using StarBank.Application.Comptes;
 using StarBank.Domain.Entities;
@@ -49,25 +50,47 @@ public class ClientListeDto
 [XmlRoot("NouveauClient")]
 public class NouveauClientRequest : IValidatableObject
 {
+    /// <summary>Nom de famille, ou raison sociale d'un client professionnel.</summary>
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
-    [Required, StringLength(100)] public string Prenom { get; set; } = string.Empty;
+
+    /// <summary>Obligatoire pour un particulier, facultatif (vide) pour un professionnel.</summary>
+    [StringLength(100)] public string? Prenom { get; set; }
     [EmailAddress, StringLength(255)] public string? Email { get; set; }
     [Phone, StringLength(20)] public string? Telephone { get; set; }
+    [StringLength(200)] public string? Adresse { get; set; }
+
+    /// <summary>yyyy-MM-dd, dans le passé ; facultative.</summary>
+    [StringLength(10)] public string? DateNaissance { get; set; }
+
+    /// <summary>Registre du commerce : obligatoire pour un client professionnel.</summary>
+    [StringLength(40)] public string? Rccm { get; set; }
     public Guid? ConseillerId { get; set; }
 
     /// <summary>Particulier par défaut.</summary>
     public TypeClient Type { get; set; } = TypeClient.Particulier;
 
-    /// <summary>Pièce d'identité facultative : TypePiece et NumeroPiece vont ensemble ; le numéro n'est jamais conservé (empreinte seulement).</summary>
+    /// <summary>Pièce d'identité (obligatoire pour un particulier) : TypePiece et NumeroPiece vont ensemble ; le numéro n'est jamais conservé (empreinte seulement).</summary>
     public TypePiece? TypePiece { get; set; }
     [StringLength(40)] public string? NumeroPiece { get; set; }
 
-    /// <summary>Un client possède au moins un compte (1..*) : il est ouvert à la création.</summary>
+    /// <summary>Un client possède au moins un compte (1..*) : il est ouvert à la création. Professionnel si et seulement si le client est professionnel.</summary>
     public TypeCompte TypeComptePrincipal { get; set; } = TypeCompte.Courant;
     [Required, RegularExpression("^[A-Z]{3}$")] public string Devise { get; set; } = "XOF";
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ValidationPiece.Verifier(TypePiece, NumeroPiece, nameof(NumeroPiece));
+    public DateOnly? DateNaissanceLue() =>
+        DateOnly.TryParseExact(DateNaissance?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        foreach (var e in ValidationPiece.Verifier(TypePiece, NumeroPiece, nameof(NumeroPiece))) yield return e;
+        if (Type == TypeClient.Particulier && string.IsNullOrWhiteSpace(Prenom))
+            yield return new ValidationResult("Le prénom est obligatoire pour un particulier.", [nameof(Prenom)]);
+        if (!string.IsNullOrWhiteSpace(DateNaissance))
+        {
+            if (DateNaissanceLue() is not { } d || d.Year < 1900 || d > DateOnly.FromDateTime(DateTime.UtcNow))
+                yield return new ValidationResult("La date de naissance doit être une date passée au format yyyy-MM-dd.", [nameof(DateNaissance)]);
+        }
+    }
 }
 
 [XmlRoot("ModificationClient")]
