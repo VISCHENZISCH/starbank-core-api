@@ -61,7 +61,6 @@ public sealed class HttpTransactionsEnAttenteApi(HttpClient http, TimeProvider h
         var taille = Math.Clamp(recherche.Taille, 1, TailleMax);
         var page = await LireDecisionsAsync(depuis, jusqua, recherche.Filtre, recherche.Texte, Math.Max(1, recherche.Page), taille, ct);
 
-        // Page demandée au-delà de la dernière : on rend la dernière (comme la version factice).
         var pages = Math.Max(1, (int)Math.Ceiling(page.Total / (double)taille));
         if (page.Elements.Count == 0 && page.Total > 0 && page.Page > pages)
             page = await LireDecisionsAsync(depuis, jusqua, recherche.Filtre, recherche.Texte, pages, taille, ct);

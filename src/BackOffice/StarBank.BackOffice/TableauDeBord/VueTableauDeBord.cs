@@ -5,6 +5,7 @@ using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 using static StarBank.BackOffice.Commun.Formatage.Format;
 using StarBank.BackOffice.Commun.Securite;
+using StarBank.BackOffice.Conseil;
 
 namespace StarBank.BackOffice.TableauDeBord;
 
@@ -63,9 +64,9 @@ public sealed class VueTableauDeBord
     /// <summary>Adresse de la page pour la période et l'échelle affichées (Réessayer, historique).</summary>
     public string Url => $"/?periode={CodePeriode}&echelle={CodeEchelle}";
 
-    public const string UrlOuvrirCompte = "/Conseil/Clients/OuvrirCompte";
-    public const string UrlMesClients = "/Conseil/Clients";
-    public const string UrlNouveauClient = "/AVenir?ecran=Nouveau client";
+    public const string UrlOuvrirCompte = LiensConseil.OuvrirCompte;
+    public const string UrlMesClients = LiensConseil.MesClients;
+    public const string UrlNouveauClient = LiensConseil.NouveauClient;
 
     private static readonly string[] LibellesKpi = ["ENCOURS", "NOUVEAUX CLIENTS", "COMPTES OUVERTS", "ACCÈS EN LIGNE ACTIFS"];
 
@@ -220,9 +221,9 @@ public static class FormatTableau
         },
         t.Type switch
         {
-            TypeTache.DemandesAccesEnLigne => "/AVenir?ecran=Accès en ligne",
-            TypeTache.DepotAConfirmer => "/AVenir?ecran=Comptes",
-            _ => t.ClientId is { } id ? StarBank.BackOffice.Conseil.LiensConseil.FicheClient(id) : StarBank.BackOffice.Conseil.LiensConseil.MesClients
+            TypeTache.DemandesAccesEnLigne => LiensConseil.AccesEnLigne,
+            TypeTache.DepotAConfirmer => t.ClientId is { } client ? LiensConseil.FicheClient(client) : LiensConseil.Comptes,
+            _ => t.ClientId is { } id ? LiensConseil.FicheClient(id) : LiensConseil.MesClients
         });
 
     public static ActiviteVue Activite(ActiviteRecente a)

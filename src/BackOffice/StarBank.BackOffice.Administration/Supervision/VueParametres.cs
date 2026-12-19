@@ -26,8 +26,8 @@ public static class VueParametres
     public static IReadOnlyList<ParametreBanque> DuBackOffice(ConfigurationPostes postes, IEnumerable<ReglageBackOffice>? declares = null) =>
     [
         .. (declares ?? []).Select(r => new ParametreBanque(r.Categorie, r.Cle, r.Libelle, r.Valeur, OrigineParametre.BackOffice, r.Description, r.Source)),
-        new("Comptes", "Comptes:DepotInitialMinimum", "Dépôt initial minimum", "10000", OrigineParametre.Manquant, "À l'ouverture d'un compte par le conseiller.", SourceParametre.Code),
-        new("Comptes", "Comptes:DepotInitialMaximum", "Dépôt initial maximum", "100000000", OrigineParametre.Manquant, "Au-delà, l'ouverture passe par la direction d'agence.", SourceParametre.Code),
+        new("Comptes", "Code:Comptes:DepotInitialMinimum", "Dépôt initial minimum", "10000", OrigineParametre.Manquant, "À l'ouverture d'un compte par le conseiller.", SourceParametre.Code),
+        new("Comptes", "Code:Comptes:DepotInitialMaximum", "Dépôt initial maximum", "100000000", OrigineParametre.Manquant, "Au-delà, l'ouverture passe par la direction d'agence.", SourceParametre.Code),
         new("Décisions", "BackOffice:MotifMinimum", "Motif d'une décision", "20", OrigineParametre.BackOffice,
             "Nombre minimal de caractères du motif, vérifié par le back-office ; l'API Core limite le motif à 500 caractères.", SourceParametre.Code),
         new("Journal", "BackOffice:ExportMaximum", "Entrées d'un export CSV du journal", IAdministrationApi.ExportMaximum.ToString(CultureInfo.InvariantCulture),

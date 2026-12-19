@@ -34,7 +34,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<JetonApiHandler>();
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
 builder.Services.AjouterAuthApi(builder.Configuration);
-builder.Services.AjouterClientFacticeSeulement<ITableauDeBordApi, FakeTableauDeBordApi>(builder.Configuration, "TableauDeBord");
+builder.Services.AjouterClientApi<ITableauDeBordApi, HttpTableauDeBordApi, FakeTableauDeBordApi>(builder.Configuration, "TableauDeBord");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ConnexionsEnAttente>();

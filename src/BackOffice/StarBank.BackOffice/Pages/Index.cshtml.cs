@@ -54,7 +54,7 @@ public class IndexModel(
 
         try
         {
-            var donnees = await api.LireAsync(User.EmployeId(), periode, echelle, HttpContext.RequestAborted);
+            var donnees = await api.LireAsync(IdPortefeuille(), periode, echelle, HttpContext.RequestAborted);
             cache.Set(cle, donnees.AuDate, TimeSpan.FromHours(8));
             Vue = VueTableauDeBord.Donnees(donnees, periode, echelle, proprietaire);
         }
@@ -73,5 +73,8 @@ public class IndexModel(
         Squelette = VueTableauDeBord.Chargement(periode, echelle, proprietaire);
         return Page();
     }
+
+    /// <summary>Le conseiller lit son portefeuille ; l'administrateur passe l'identifiant nul pour tous les portefeuilles.</summary>
+    private Guid IdPortefeuille() => User.IsInRole(RolesApi.Administrateur) ? Guid.Empty : User.EmployeId();
 
 }
