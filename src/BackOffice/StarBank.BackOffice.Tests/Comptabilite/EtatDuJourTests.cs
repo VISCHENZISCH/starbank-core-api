@@ -121,6 +121,62 @@ public class EtatDuJourVueTests
         Assert.Equal("TRX-88207", jour.Decisions[^1].Reference);
     }
 
+    private static EspecesGuichet Especes() => new(1, 100_000m, 1, 30_000m,
+    [
+        new("GUI-2", "CPT-0091", "Élodie Dossou", "Retrait", 30_000m, "guichet.01", Maintenant.AddHours(-1)),
+        new("GUI-1", "CPT-0091", "Élodie Dossou", "Dépôt", 100_000m, "guichet.01", Maintenant.AddHours(-3)),
+    ]);
+
+    [Fact]
+    public void Les_especes_du_guichet_ont_leur_section_avec_totaux_et_liste()
+    {
+        var vue = VueEtatDuJour.Depuis(new EtatDuJour(Jour, [Decision("Virement sortant", 1_200_000m, DecisionTransaction.Valider)], [], Especes()), Maintenant);
+
+        var e = vue.Especes!;
+        Assert.Equal(("1 dépôt", "100\u00A0000 F", "1 retrait", "30\u00A0000 F"), (e.Depots, e.MontantDepots, e.Retraits, e.MontantRetraits));
+        Assert.Equal(["GUI-2", "GUI-1"], e.Operations.Select(o => o.Reference));
+        Assert.Equal(("14:42", "Retrait", false, "guichet.01"), (e.Operations[0].Heure, e.Operations[0].Operation, e.Operations[0].Credit, e.Operations[0].Par));
+        Assert.True(e.Operations[1].Credit);
+        // Les espèces exécutées ne sont pas des décisions : elles ne changent ni les chiffres clés ni les synthèses.
+        Assert.Equal("1", vue.Kpis[0].Valeur);
+        Assert.Single(vue.ParOperation);
+    }
+
+    [Fact]
+    public void Sans_decision_mais_avec_des_especes_la_journee_reste_exportable()
+    {
+        var avecEspeces = VueEtatDuJour.Depuis(new EtatDuJour(Jour, [], [], Especes()), Maintenant);
+        var sansRien = VueEtatDuJour.Depuis(new EtatDuJour(Jour, [], [], new EspecesGuichet(0, 0, 0, 0, [])), Maintenant);
+
+        Assert.True(avecEspeces.Vide);
+        Assert.True(avecEspeces.PeutExporter);
+        Assert.False(sansRien.PeutExporter);
+        Assert.Null(VueEtatDuJour.Depuis(new EtatDuJour(Jour, [], []), Maintenant).Especes);
+    }
+
+    [Fact]
+    public void Export_csv_inclut_les_especes_executees_sans_decideur_ni_motif()
+    {
+        var octets = VueEtatDuJour.Csv(new EtatDuJour(Jour,
+            [Decision("Virement sortant", 1_200_000m, DecisionTransaction.Valider)], null, Especes()));
+
+        var lignes = Encoding.UTF8.GetString(octets[3..]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
+        Assert.Equal(4, lignes.Length); // en-têtes, une décision, deux espèces (la plus ancienne d'abord)
+        Assert.StartsWith("GUI-1;CPT-0091;Élodie Dossou;Dépôt;100000;guichet.01;18/12/2026 12:42;Exécutée sans validation;;;", lignes[2]);
+        Assert.StartsWith("GUI-2;CPT-0091;Élodie Dossou;Retrait;30000;guichet.01;18/12/2026 14:42;Exécutée sans validation;;;", lignes[3]);
+    }
+
+    [Fact]
+    public async Task Fake_donne_des_especes_executees_dont_les_totaux_sont_coherents()
+    {
+        var etat = await Api().LireEtatDuJourAsync(Comptable, VueEtatDuJour.Aujourdhui(DateTimeOffset.UtcNow).AddDays(-1), CancellationToken.None);
+
+        var e = etat.Especes!;
+        Assert.NotEmpty(e.Operations);
+        Assert.Equal(e.Operations.Count(o => o.Operation == "Dépôt"), e.Depots);
+        Assert.Equal(e.Operations.Where(o => o.Operation == "Retrait").Sum(o => o.Montant), e.MontantRetraits);
+    }
+
     [Fact]
     public async Task Panne_simulee() =>
         await Assert.ThrowsAsync<ApiCoreException>(() => Api("erreur").LireEtatDuJourAsync(Comptable, Jour, CancellationToken.None));

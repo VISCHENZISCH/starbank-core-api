@@ -1,25 +1,29 @@
 namespace StarBank.BackOffice.Guichet.ApiCore;
 
 /// <summary>
-/// Opérations au guichet : caisse du jour, recherche d'un compte, dépôt et retrait d'espèces.
-/// L'API Core expose POST /api/transactions (Type Depot|Retrait, Montant, Libelle, CompteSourceId), mais toute
-/// transaction y naît « EnAttente » et attend une validation. ENDPOINTS MANQUANTS ou À COMPLÉTER :
+/// Opérations au guichet, via les routes api/guichet de l'API Core (XML, jeton du guichetier : chacun ne voit que sa caisse) :
 /// <list type="bullet">
-/// <item>la règle du seuil : exécution immédiate jusqu'à 1 000 000 F, attente de validation au-delà (quatre yeux) ;</item>
-/// <item>la clé d'idempotence (un double envoi ne doit pas créer deux opérations) ;</item>
-/// <item>le contrôle de la pièce présentée pour un retrait (type et numéro comparés à la pièce enregistrée du titulaire) ;</item>
-/// <item>la recherche d'un compte par numéro ou nom du titulaire (GET /api/comptes?q=), avec titulaire, solde et statut ;</item>
-/// <item>la caisse du jour d'un guichetier (GET /api/guichet/caisse?jour=) : fonds d'ouverture, opérations saisies, statut ;</item>
-/// <item>le lien avec la liste « Transactions en attente » de la comptabilité : l'opération au-delà du seuil doit y apparaître
-/// (GET /api/transactions?statut=EnAttente, voir le module Comptabilité). Les deux modules factices sont indépendants.</item>
+/// <item>GET api/guichet/caisse?jour= : caisse du jour (statut, fonds, espèces comptées, opérations saisies) ;</item>
+/// <item>POST api/guichet/caisse/ouvrir et api/guichet/caisse/cloturer : ouverture avec fonds, clôture avec espèces comptées ;</item>
+/// <item>GET api/guichet/comptes?q= et api/guichet/comptes/{numero} : recherche d'un compte (titulaire, solde, pièce enregistrée) ;</item>
+/// <item>POST api/guichet/operations : dépôt ou retrait, avec clé d'idempotence. Jusqu'à 1 000 000 F l'opération est exécutée
+/// tout de suite ; au-delà elle attend la validation de la comptabilité (quatre yeux). Aucune opération sans caisse ouverte.</item>
 /// </list>
-/// Seule l'implémentation factice existe.
+/// Un refus métier de l'API (code 422) devient une issue ou un refus lisible ; une panne reste une ApiCoreException.
 /// </summary>
 public interface IGuichetApi
 {
-    /// <summary>Opérations saisies aujourd'hui (heure de l'agence) par ce guichetier, les plus récentes d'abord.</summary>
+    /// <summary>Caisse d'aujourd'hui (heure de l'agence) de ce guichetier : statut et opérations saisies, les plus récentes d'abord.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<CaisseDuJour> LireCaisseAsync(Guichetier guichetier, CancellationToken ct);
+
+    /// <summary>Ouvre la caisse du jour avec ce fonds (de 0 à <see cref="ReglesGuichet.FondsMaximum"/>). Refus si elle a déjà été ouverte aujourd'hui.</summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur inattendue.</exception>
+    Task<ResultatCaisse> OuvrirCaisseAsync(Guichetier guichetier, decimal fonds, CancellationToken ct);
+
+    /// <summary>Clôture la caisse du jour avec les espèces comptées. Refus si elle n'est pas ouverte ou déjà clôturée.</summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur inattendue.</exception>
+    Task<ResultatCaisse> CloturerCaisseAsync(Guichetier guichetier, decimal especesComptees, CancellationToken ct);
 
     /// <summary>Comptes dont le numéro ou le titulaire contient le texte (sans tenir compte de la casse ni des accents) ; tous si texte nul.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
@@ -45,10 +49,13 @@ public static class ReglesGuichet
     public const decimal MontantMinimum = 1_000m;
     /// <summary>Au-delà, l'opération passe par un virement, pas par la caisse.</summary>
     public const decimal MontantMaximum = 50_000_000m;
+    /// <summary>Fonds d'ouverture de la caisse : de 0 à ce montant.</summary>
+    public const decimal FondsMaximum = 100_000_000m;
     public const int MotifMin = 20;
     public const int MotifMax = 500;
+    /// <summary>Numéro de pièce normalisé comme l'API (sans espaces ni tirets) : mêmes bornes que l'API Core (5 à 30).</summary>
     public const int NumeroPieceMin = 5;
-    public const int NumeroPieceMax = 20;
+    public const int NumeroPieceMax = 30;
 }
 
 /// <summary>Employé du guichet : identifiant pour les droits, identifiant de connexion pour le journal.</summary>
@@ -60,19 +67,21 @@ public enum TypeCompteGuichet { Courant, Epargne, Professionnel }
 
 public enum StatutCompteGuichet { Actif, Bloque }
 
-public enum TypePiece { CarteIdentite, Passeport, CarteConsulaire }
+/// <summary>Liste commune à l'API, au Conseil et au Guichet.</summary>
+public enum TypePiece { CarteIdentite, Passeport, Cip, CarteSejour, CarteConsulaire }
 
 /// <summary>Pièce enregistrée du titulaire : seulement son type et ses 4 derniers caractères (donnée personnelle).</summary>
 public sealed record PieceEnregistree(TypePiece Type, string Fin);
 
 /// <param name="Titulaire">Nom complet ou raison sociale.</param>
+/// <param name="Piece">Null si aucune pièce n'est enregistrée : tout retrait sera alors refusé (pièce non conforme ou non enregistrée).</param>
 public sealed record CompteGuichet(
     string Numero,
     string Titulaire,
     TypeCompteGuichet Type,
     decimal Solde,
     StatutCompteGuichet Statut,
-    PieceEnregistree Piece);
+    PieceEnregistree? Piece);
 
 /// <summary>Pièce présentée au guichet pour un retrait.</summary>
 public sealed record PiecePresentee(TypePiece Type, string Numero);
@@ -88,11 +97,13 @@ public enum IssueOperation
     /// <summary>Au-delà du seuil : enregistrée, en attente de validation par la comptabilité.</summary>
     EnAttente,
     Introuvable,
+    /// <summary>Aucune caisse ouverte (ou déjà clôturée) aujourd'hui : ouvrir la caisse d'abord.</summary>
+    CaisseFermee,
     /// <summary>Refusée par l'API (compte bloqué, solde insuffisant, pièce non conforme…).</summary>
     Refusee,
 }
 
-/// <param name="Refus">Raison lisible par l'employé, quand l'API refuse.</param>
+/// <param name="Refus">Raison lisible par l'employé, pour toute issue refusée (Refusee, CaisseFermee).</param>
 public sealed record ResultatOperation(IssueOperation Issue, string? Reference = null, decimal? NouveauSolde = null, string? Refus = null);
 
 public enum StatutOperationGuichet { Executee, EnAttente, Validee, Rejetee }
@@ -108,7 +119,26 @@ public sealed record OperationGuichet(
     StatutOperationGuichet Statut,
     DateTimeOffset SaisieLe,
     string? Motif,
-    string? MotifRejet = null);
+    string? MotifRejet = null,
+    DateTimeOffset? DecideLe = null);
 
-/// <param name="FondsOuverture">Espèces remises au guichetier à l'ouverture de la caisse.</param>
-public sealed record CaisseDuJour(DateOnly Jour, decimal FondsOuverture, IReadOnlyList<OperationGuichet> Operations);
+public enum StatutCaisse { NonOuverte, Ouverte, Cloturee }
+
+/// <param name="FondsOuverture">Espèces remises au guichetier à l'ouverture (0 tant que la caisse n'est pas ouverte).</param>
+/// <param name="EspecesComptees">Renseignées à la clôture.</param>
+/// <param name="EspecesAttenduesCloture">Espèces attendues, figées par l'API à la clôture : l'écart ne bouge plus ensuite.</param>
+public sealed record CaisseDuJour(
+    DateOnly Jour,
+    StatutCaisse Statut,
+    decimal FondsOuverture,
+    IReadOnlyList<OperationGuichet> Operations,
+    DateTimeOffset? OuverteLe = null,
+    DateTimeOffset? ClotureeLe = null,
+    decimal? EspecesComptees = null,
+    decimal? EspecesAttenduesCloture = null);
+
+/// <summary>Réponse à l'ouverture ou à la clôture : la caisse mise à jour, ou le refus de l'API en français.</summary>
+public sealed record ResultatCaisse(CaisseDuJour? Caisse, string? Refus = null)
+{
+    public bool Refusee => Caisse is null;
+}

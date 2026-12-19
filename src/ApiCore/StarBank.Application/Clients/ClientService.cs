@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
+using StarBank.Domain.Common;
 using StarBank.Application.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
@@ -7,7 +8,7 @@ using StarBank.Domain.Exceptions;
 
 namespace StarBank.Application.Clients;
     
-public class ClientService(IStarBankDbContext db)
+public class ClientService(IStarBankDbContext db, IEmpreintePiece empreintes)
 {
     public async Task<ClientListeDto> ListerAsync(CancellationToken ct) => new()
     {
@@ -34,8 +35,14 @@ public class ClientService(IStarBankDbContext db)
             Prenom = req.Prenom,
             Email = req.Email ?? string.Empty,
             Telephone = req.Telephone ?? string.Empty,
-            ConseillerId = req.ConseillerId
+            ConseillerId = req.ConseillerId,
+            Type = req.Type
         };
+        if (req.TypePiece is { } type)
+        {
+            var numero = Texte.NumeroPiece(req.NumeroPiece);
+            client.DefinirPiece(type, numero, empreintes.Calculer(numero));
+        }
         client.Comptes.Add(new Compte
         {
             NumeroCompte = Generateur.NumeroCompte(),
@@ -63,6 +70,16 @@ public class ClientService(IStarBankDbContext db)
 
         await db.SaveChangesAsync(ct);
         return ClientDto.From(client, avecComptes: true);
+    }
+
+    /// <summary>Renseigne ou remplace la pièce d'un client existant (empreinte et 4 derniers caractères seulement).</summary>
+    public async Task DefinirPieceAsync(Guid id, PieceClientRequest req, CancellationToken ct)
+    {
+        var client = await db.Clients.FirstOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new NotFoundException("Client", id);
+        var numero = Texte.NumeroPiece(req.Numero);
+        client.DefinirPiece(req.Type!.Value, numero, empreintes.Calculer(numero)); // Type validé (400 s'il manque)
+        await db.SaveChangesAsync(ct);
     }
 
     private async Task VerifierConseillerAsync(Guid? conseillerId, CancellationToken ct)

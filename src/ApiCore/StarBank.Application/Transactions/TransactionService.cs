@@ -13,7 +13,7 @@ namespace StarBank.Application.Transactions;
 /// Cycle de vie : création (EnAttente, aucun mouvement de fonds) → validation (mouvements appliqués)
 /// ou rejet (motif obligatoire).
 /// </summary>
-public class TransactionService(IStarBankDbContext db)
+public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
 {
     public const string CodeDejaTraitee = "DejaTraitee";
     public const string CodeQuatreYeux = "QuatreYeux";
@@ -52,7 +52,8 @@ public class TransactionService(IStarBankDbContext db)
             Libelle = req.Libelle,
             CompteSourceId = source.Id,
             CompteDestinationId = req.CompteDestinationId,
-            EmployeId = employeId
+            EmployeId = employeId,
+            DateOperation = horloge.GetUtcNow().UtcDateTime
         };
         db.Transactions.Add(transaction);
         await db.SaveChangesAsync(ct);
@@ -70,7 +71,7 @@ public class TransactionService(IStarBankDbContext db)
         // Refus avant tout mouvement, avec un code que le back-office distingue ; les règles de
         // Transaction.Valider() restent le filet de sécurité du domaine.
         VerifierDecision(transaction, validateurId);
-        transaction.Valider(validateurId, DateTime.UtcNow, motif);
+        transaction.Valider(validateurId, horloge.GetUtcNow().UtcDateTime, motif);
 
         var source = transaction.CompteSource!;
         switch (transaction.Type)
@@ -98,7 +99,7 @@ public class TransactionService(IStarBankDbContext db)
         var transaction = await db.Transactions.FirstOrDefaultAsync(t => t.Id == id, ct)
             ?? throw new NotFoundException("Transaction", id);
         VerifierDecision(transaction, validateurId);
-        transaction.Rejeter(validateurId, DateTime.UtcNow, req.Motif);
+        transaction.Rejeter(validateurId, horloge.GetUtcNow().UtcDateTime, req.Motif);
         await db.SaveChangesAsync(ct);
         return TransactionDto.From(transaction);
     }
@@ -188,6 +189,39 @@ public class TransactionService(IStarBankDbContext db)
             Page = page,
             Taille = taille,
             Resume = resume
+        };
+    }
+
+    /// <summary>Opérations du guichet exécutées sans validation sur [depuis, jusqua[, les plus récentes d'abord.</summary>
+    public async Task<OperationsExecuteesDto> ListerExecuteesAsync(DateTime depuis, DateTime jusqua, CancellationToken ct)
+    {
+        var elements = await db.Transactions.AsNoTracking()
+            .Where(t => t.Statut == StatutTransaction.Executee && t.DateOperation >= depuis && t.DateOperation < jusqua)
+            .Select(t => new OperationExecuteeDto
+            {
+                Reference = t.Reference,
+                NumeroCompte = t.CompteSource!.NumeroCompte,
+                Client = t.CompteSource!.Client!.Type == TypeClient.Professionnel
+                    ? t.CompteSource!.Client!.Nom
+                    : t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
+                Type = t.Type,
+                Montant = t.Montant,
+                SaisiePar = t.Employe!.Login,
+                SaisieLe = t.DateOperation
+            })
+            .ToListAsync(ct);
+        elements = elements.OrderByDescending(e => e.SaisieLe).ThenByDescending(e => e.Reference, StringComparer.Ordinal).ToList();
+
+        return new OperationsExecuteesDto
+        {
+            Resume = new ResumeExecuteesDto
+            {
+                Depots = elements.Count(e => e.Type == TypeTransaction.Depot),
+                MontantDepots = elements.Where(e => e.Type == TypeTransaction.Depot).Sum(e => e.Montant),
+                Retraits = elements.Count(e => e.Type == TypeTransaction.Retrait),
+                MontantRetraits = elements.Where(e => e.Type == TypeTransaction.Retrait).Sum(e => e.Montant)
+            },
+            Elements = elements
         };
     }
 

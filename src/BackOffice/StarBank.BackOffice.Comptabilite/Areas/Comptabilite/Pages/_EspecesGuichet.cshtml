@@ -1,0 +1,32 @@
+@using StarBank.BackOffice.Comptabilite.Transactions
+@model StarBank.BackOffice.Comptabilite.Transactions.EspecesGuichetVue
+<section aria-labelledby="t-especes" class="sb-carte">
+    <h2 id="t-especes" class="sb-titre-carte">Espèces du guichet (exécutées sans validation)</h2>
+    <p class="sb-meta">Dépôts et retraits sous le seuil de validation : le compte a été mouvementé tout de suite, sans décision de la comptabilité.</p>
+    <dl class="infos">
+        <div><dt>Dépôts</dt><dd class="num">@Model.Depots · @Model.MontantDepots</dd></div>
+        <div><dt>Retraits</dt><dd class="num">@Model.Retraits · @Model.MontantRetraits</dd></div>
+    </dl>
+    @if (Model.Operations.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucune espèce exécutée</p>
+            <p class="vide-texte">Les dépôts et retraits du guichet sous le seuil apparaîtront ici.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="liste-nue etat-rejets" aria-label="Espèces exécutées du jour">
+            @foreach (var o in Model.Operations)
+            {
+                <li>
+                    <div class="etat-rejet-tete">
+                        <span><span class="mono-14">@o.Reference</span> · <span class="fw-500">@o.Client</span> <span class="mono t-14 c-ink-3 nowrap">@o.Compte</span></span>
+                        <span class="t-14 c-ink-3 nowrap">@o.Par · @o.Heure</span>
+                    </div>
+                    <p class="t-14 c-ink-2">@o.Operation · <span class="fw-600 c-ink">@(o.Credit ? "+" : "−")@o.Montant</span></p>
+                </li>
+            }
+        </ul>
+    }
+</section>

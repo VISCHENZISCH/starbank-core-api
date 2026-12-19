@@ -33,7 +33,7 @@
                 <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="suivant" taille="18" /></span>
             }
         </nav>
-        @if (!vue.EnErreur && !vue.Vide)
+        @if (vue.PeutExporter)
         {
             <sb-bouton variante="Principal" href="@vue.UrlCsv" icone="telecharger" download>Télécharger (CSV)</sb-bouton>
         }
@@ -63,6 +63,10 @@
             </div>
         </div>
     </section>
+    @if (vue.Especes is { } especesVides)
+    {
+        <partial name="_EspecesGuichet" model="especesVides" />
+    }
     return;
 }
 
@@ -149,3 +153,8 @@
         </ul>
     }
 </section>
+
+@if (vue.Especes is { } especes)
+{
+    <partial name="_EspecesGuichet" model="especes" />
+}

@@ -98,7 +98,17 @@ else if (vue is not null)
                 </div>
             </section>
 
-            @if (vue.Bloque)
+            @if (Model.CaisseFermee)
+            {
+                <section aria-labelledby="t-caisse-fermee" class="sb-carte">
+                    <h2 id="t-caisse-fermee" class="sb-titre-carte">Caisse fermée</h2>
+                    <p class="alerte-err" role="alert">@Model.MessageCaisseFermee</p>
+                    <div class="sb-fin">
+                        <sb-bouton variante="Principal" href="@LiensGuichet.Caisse">Aller à la caisse</sb-bouton>
+                    </div>
+                </section>
+            }
+            else if (vue.Bloque)
             {
                 <p class="alerte-err" role="alert">Le compte @vue.Numero est bloqué : aucune opération n'est possible au guichet. Orientez le client vers son conseiller.</p>
             }
@@ -137,7 +147,7 @@ else if (vue is not null)
                                 <p id="piece-err" class="champ-erreur" role="alert">@errPiece</p>
                             }
                         </fieldset>
-                        <sb-champ for="NumeroPiece" libelle="Numéro de la pièce" mono autocomplete="off" maxlength="@ReglesGuichet.NumeroPieceMax"
+                        <sb-champ for="NumeroPiece" libelle="Numéro de la pièce" mono autocomplete="off" maxlength="@(ReglesGuichet.NumeroPieceMax + 10)"
                                   placeholder="ex. B12345678" />
                     </section>
                 }
@@ -148,7 +158,7 @@ else if (vue is not null)
                               placeholder="Ex. recette de la semaine, bordereau de versement n° 1187" />
                 </section>
 
-                @if (Model.ErreurAction is not null)
+                @if (Model.ErreurAction is not null && Model.Etape != EtapeOperation.Verification)
                 {
                     <p class="alerte-err" role="alert">@Model.ErreurAction</p>
                 }
@@ -198,6 +208,10 @@ else if (vue is not null)
                 }
             </div>
             <p class="@(attente ? "alerte-attente" : "sb-aide")">@VueOperation.ResumeVerification(d)</p>
+            @if (Model.ErreurAction is not null)
+            {
+                <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+            }
             @if (d.Motif is not null)
             {
                 <p class="sb-aide">Motif : « @d.Motif »</p>

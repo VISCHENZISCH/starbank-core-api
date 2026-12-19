@@ -136,7 +136,9 @@ public sealed class VueNouveauClient
             piece = LirePiece(s.Piece);
             if (piece is null) e[nameof(SaisieClient.Piece)] = "Choisissez le type de pièce.";
             numeroPiece = Nettoyer(s.NumeroPiece)?.ToUpperInvariant();
-            if (numeroPiece is null || numeroPiece.Length < PieceMin || numeroPiece.Length > PieceMax
+            // Comme l'API Core : la longueur se compte après normalisation (sans espaces ni tirets).
+            var normalise = new string((numeroPiece ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray());
+            if (numeroPiece is null || normalise.Length < PieceMin || normalise.Length > PieceMax
                 || !numeroPiece.All(c => char.IsAsciiLetterOrDigit(c) || c is ' ' or '-' or '/'))
                 e[nameof(SaisieClient.NumeroPiece)] = $"Le numéro de la pièce fait de {PieceMin} à {PieceMax} lettres ou chiffres.";
         }

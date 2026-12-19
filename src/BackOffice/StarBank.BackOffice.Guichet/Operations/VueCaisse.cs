@@ -17,6 +17,14 @@ public sealed record LigneOperationVue(
 /// <summary>Une ligne du calcul des espèces attendues en caisse.</summary>
 public sealed record LigneEspecesVue(string Libelle, string Montant, string? Note = null);
 
+/// <summary>Opération décidée par la comptabilité après la clôture : listée à part, elle ne change pas l'écart figé.</summary>
+public sealed record LigneApresClotureVue(
+    string Reference, string HeureDecision, string Compte, string Titulaire, string Libelle, string Montant, bool Credit,
+    string Statut, StatutPastille Pastille);
+
+/// <summary>Récapitulatif d'une caisse clôturée : espèces comptées, attendues et écart.</summary>
+public sealed record RecapClotureVue(string Heure, string Comptees, string Attendues, string Ecart, string Libelle, StatutPastille Pastille);
+
 public sealed record FiltreJournalVue(string Libelle, string Url, bool Actif);
 
 public enum FiltreJournal { Toutes, Executees, EnAttente, Rejetees }
@@ -37,8 +45,21 @@ public sealed class VueCaisse
     public bool AucuneOperation { get; init; }
     public string? MessageErreur { get; init; }
     public string? ReferenceIncident { get; init; }
+    public StatutCaisse Etat { get; init; } = StatutCaisse.NonOuverte;
+
+    /// <summary>Espèces attendues en caisse, en nombre : sert au formulaire de clôture et à l'écart.</summary>
+    public decimal EspecesAttenduesMontant { get; init; }
+
+    /// <summary>Renseigné quand la caisse est clôturée.</summary>
+    public RecapClotureVue? Cloture { get; init; }
+
+    /// <summary>Opérations validées ou rejetées après la clôture (caisse clôturée seulement).</summary>
+    public IReadOnlyList<LigneApresClotureVue> ApresCloture { get; init; } = [];
 
     public bool EnErreur => MessageErreur is not null;
+    public bool PeutOuvrir => !EnErreur && Etat == StatutCaisse.NonOuverte;
+    public bool PeutCloturer => !EnErreur && Etat == StatutCaisse.Ouverte;
+    public bool Ouverte => Etat == StatutCaisse.Ouverte;
 
     /// <summary>Lignes montrées sur la page Caisse (les plus récentes).</summary>
     public const int DernieresOperations = 5;
@@ -88,6 +109,38 @@ public sealed class VueCaisse
     public static string DateLongue(DateOnly jour) =>
         $"{CultureInfo.GetCultureInfo("fr-FR").DateTimeFormat.GetDayName(jour.DayOfWeek)} {jour.Day} {Format.Mois[jour.Month - 1]} {jour.Year}";
 
+    // ---------- Ouverture et clôture ----------
+
+    /// <summary>Fonds saisi, de 0 à <see cref="ReglesGuichet.FondsMaximum"/> ; sinon le message d'erreur du champ.</summary>
+    public static (decimal? Fonds, string? Erreur) LireFonds(string? saisie)
+    {
+        var f = VueOperation.LireMontant(saisie);
+        if (f is null) return (null, "Saisissez le fonds d'ouverture en francs, sans décimales (0 si la caisse démarre à vide).");
+        if (f > ReglesGuichet.FondsMaximum) return (null, $"Le fonds d'ouverture ne peut pas dépasser {Format.Francs(ReglesGuichet.FondsMaximum)}.");
+        return (f, null);
+    }
+
+    /// <summary>Espèces comptées à la clôture, en francs sans décimales (0 permis) ; sinon le message d'erreur du champ.</summary>
+    public static (decimal? Especes, string? Erreur) LireEspecesComptees(string? saisie) =>
+        VueOperation.LireMontant(saisie) is { } e
+            ? (e, null)
+            : (null, "Saisissez le montant des espèces comptées, en francs et sans décimales (0 si la caisse est vide).");
+
+    /// <summary>Écart de caisse : comptées moins attendues. Un manquant est une anomalie, un excédent à justifier.</summary>
+    public static (string Libelle, StatutPastille Pastille) Ecart(decimal comptees, decimal attendues) =>
+        (comptees - attendues) switch
+        {
+            0 => ("Aucun écart", StatutPastille.Ok),
+            var e when e > 0 => ($"Excédent de {Format.Francs(e)}", StatutPastille.Attente),
+            var e => ($"Manquant de {Format.Francs(-e)}", StatutPastille.Erreur),
+        };
+
+    /// <summary>Message de confirmation affiché après l'ouverture ou la clôture.</summary>
+    public static string MessageOuverture(CaisseDuJour c) => $"Caisse ouverte avec un fonds de {Format.Francs(c.FondsOuverture)} · enregistré dans le journal d'audit";
+
+    public static string MessageCloture(decimal comptees, decimal attendues) =>
+        $"Caisse clôturée · {Format.Francs(comptees)} comptés · {Ecart(comptees, attendues).Libelle.ToLowerInvariant()}";
+
     public static string MessageErreurApi(ApiCoreException e) => e.EstIndisponible
         ? $"L'API Core ne répond pas ({e.CodeAffiche}). Aucune opération n'est perdue : ne refaites pas une opération déjà confirmée."
         : $"L'API Core a refusé la demande ({e.CodeAffiche}). Aucune opération n'est perdue.";
@@ -101,6 +154,29 @@ public sealed class VueCaisse
     }
 
     private static bool Encaissee(OperationGuichet o) => o.Statut is StatutOperationGuichet.Executee or StatutOperationGuichet.Validee;
+
+    /// <summary>Fonds + dépôts encaissés (exécutés ou validés) − retraits payés + dépôts en attente (espèces reçues, compte pas encore crédité).</summary>
+    public static decimal CalculerEspecesAttendues(decimal fonds, IEnumerable<OperationGuichet> operations)
+    {
+        var ops = operations.ToList();
+        return fonds
+            + ops.Where(o => o.Sens == SensGuichet.Depot && (Encaissee(o) || o.Statut == StatutOperationGuichet.EnAttente)).Sum(o => o.Montant)
+            - ops.Where(o => o.Sens == SensGuichet.Retrait && Encaissee(o)).Sum(o => o.Montant);
+    }
+
+    /// <summary>Décidées (validées ou rejetées) après la clôture, les plus récentes d'abord.</summary>
+    private static List<LigneApresClotureVue> DecideesApresCloture(CaisseDuJour c) =>
+        c.ClotureeLe is not { } cloture ? [] :
+        c.Operations
+            .Where(o => o.Statut is StatutOperationGuichet.Validee or StatutOperationGuichet.Rejetee && o.DecideLe is { } d && d > cloture)
+            .OrderByDescending(o => o.DecideLe)
+            .Select(o =>
+            {
+                var (statut, pastille) = Statut(o.Statut);
+                return new LigneApresClotureVue(o.Reference, Format.EnAgence(o.DecideLe!.Value).ToString("HH\\:mm", CultureInfo.InvariantCulture),
+                    o.Compte, o.Titulaire, LibelleOperation(o.Sens), MontantSigne(o.Sens, o.Montant), o.Sens == SensGuichet.Depot, statut, pastille);
+            })
+            .ToList();
 
     // ---------- Construction ----------
 
@@ -116,6 +192,11 @@ public sealed class VueCaisse
         var entrees = depots.Sum(o => o.Montant);
         var sorties = retraits.Sum(o => o.Montant);
         var heure = Format.EnAgence(maintenant).ToString("HH\\:mm", CultureInfo.InvariantCulture);
+        var ouverte = c.Statut != StatutCaisse.NonOuverte;
+        // Caisse clôturée : l'écart est celui figé par l'API à la clôture, quoi que la comptabilité décide ensuite.
+        var figee = c.Statut == StatutCaisse.Cloturee ? c.EspecesAttenduesCloture : null;
+        var attendues = figee ?? c.FondsOuverture + entrees - sorties + depotsAttente;
+        string Heure(DateTimeOffset? d) => d is { } x ? Format.EnAgence(x).ToString("HH\\:mm", CultureInfo.InvariantCulture) : heure;
 
         var selection = filtre switch
         {
@@ -131,7 +212,18 @@ public sealed class VueCaisse
         return new VueCaisse
         {
             SurTitre = "GUICHET · " + DateLongue(c.Jour).ToUpperInvariant(),
-            SousTitre = $"Arrêtée à {heure} · fonds d'ouverture de {Format.Francs(c.FondsOuverture)}.",
+            Etat = c.Statut,
+            EspecesAttenduesMontant = attendues,
+            ApresCloture = DecideesApresCloture(c),
+            Cloture = c.Statut == StatutCaisse.Cloturee && c.EspecesComptees is { } comptees
+                ? RecapCloture(Heure(c.ClotureeLe), comptees, attendues)
+                : null,
+            SousTitre = c.Statut switch
+            {
+                StatutCaisse.NonOuverte => "Caisse non ouverte : ouvrez-la avec votre fonds d'ouverture avant la première opération.",
+                StatutCaisse.Cloturee => $"Caisse clôturée à {Heure(c.ClotureeLe)} · aucune nouvelle opération aujourd'hui.",
+                _ => $"Arrêtée à {heure} · ouverte à {Heure(c.OuverteLe)} avec un fonds de {Format.Francs(c.FondsOuverture)}.",
+            },
             Kpis =
             [
                 new("OPÉRATIONS", Format.Entier(ops.Count), "",
@@ -144,14 +236,16 @@ public sealed class VueCaisse
                     attente.Count > 0 ? TendanceKpi.Alerte : TendanceKpi.Neutre),
             ],
             Lignes = lignes,
-            Especes =
+            Especes = !ouverte || figee is not null ? [] :
             [
                 new("Fonds d'ouverture", Format.Francs(c.FondsOuverture)),
                 new("Dépôts exécutés", "+" + Format.Francs(entrees)),
                 new("Retraits payés", "−" + Format.Francs(sorties)),
                 new("Dépôts en attente", "+" + Format.Francs(depotsAttente), "espèces reçues, compte pas encore crédité"),
             ],
-            EspecesAttendues = new("Espèces attendues en caisse", Format.Francs(c.FondsOuverture + entrees - sorties + depotsAttente),
+            EspecesAttendues = !ouverte ? null : figee is not null
+                ? new("Espèces attendues à la clôture", Format.Francs(attendues), "Figées à la clôture : les décisions de la comptabilité qui suivent ne changent pas l'écart.")
+                : new("Espèces attendues en caisse", Format.Francs(attendues),
                 retraitsAttente > 0 ? $"Retraits en attente : {Format.Francs(retraitsAttente)} à ne payer qu'après validation." : null),
             Filtres = DefinitionsFiltres.Select(d => new FiltreJournalVue(d.Libelle, AdresseJournal(d.Filtre), d.Filtre == (filtre ?? FiltreJournal.Toutes))).ToList(),
             Decompte = lignes.Count == 0 ? "0 opération"
@@ -162,6 +256,14 @@ public sealed class VueCaisse
                 : "Les dépôts et retraits que vous saisissez apparaîtront ici, avec leur statut.",
             AucuneOperation = ops.Count == 0,
         };
+    }
+
+    private static RecapClotureVue RecapCloture(string heure, decimal comptees, decimal attendues)
+    {
+        var (libelle, pastille) = Ecart(comptees, attendues);
+        var ecart = comptees - attendues;
+        return new RecapClotureVue(heure, Format.Francs(comptees), Format.Francs(attendues),
+            ecart == 0 ? Format.Francs(0) : (ecart > 0 ? "+" : "−") + Format.Francs(Math.Abs(ecart)), libelle, pastille);
     }
 
     public static VueCaisse Erreur(ApiCoreException e, string reference, DateOnly jour, FiltreJournal? filtre) => new()

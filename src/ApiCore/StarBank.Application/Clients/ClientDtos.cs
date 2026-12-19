@@ -18,6 +18,13 @@ public class ClientDto
     public DateTime DateCreation { get; set; }
     public bool Actif { get; set; }
     public Guid? ConseillerId { get; set; }
+    public TypeClient Type { get; set; }
+    public TypePiece? TypePiece { get; set; }
+
+    /// <summary>4 derniers caractères du numéro de pièce ; l'empreinte n'est jamais renvoyée.</summary>
+    public string? PieceFin { get; set; }
+
+    public bool ShouldSerializeTypePiece() => TypePiece.HasValue;
 
     /// <summary>Renseigné uniquement sur le détail d'un client.</summary>
     [XmlArray("Comptes"), XmlArrayItem("Compte")]
@@ -27,6 +34,7 @@ public class ClientDto
     {
         Id = c.Id, NumeroClient = c.NumeroClient, Nom = c.Nom, Prenom = c.Prenom, Email = c.Email,
         Telephone = c.Telephone, DateCreation = c.DateCreation, Actif = c.Actif, ConseillerId = c.ConseillerId,
+        Type = c.Type, TypePiece = c.TypePiece, PieceFin = c.PieceFin,
         Comptes = avecComptes ? c.Comptes.OrderBy(x => x.DateOuverture).Select(CompteDto.From).ToList() : null
     };
 }
@@ -39,7 +47,7 @@ public class ClientListeDto
 }
 
 [XmlRoot("NouveauClient")]
-public class NouveauClientRequest
+public class NouveauClientRequest : IValidatableObject
 {
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
     [Required, StringLength(100)] public string Prenom { get; set; } = string.Empty;
@@ -47,9 +55,19 @@ public class NouveauClientRequest
     [Phone, StringLength(20)] public string? Telephone { get; set; }
     public Guid? ConseillerId { get; set; }
 
+    /// <summary>Particulier par défaut.</summary>
+    public TypeClient Type { get; set; } = TypeClient.Particulier;
+
+    /// <summary>Pièce d'identité facultative : TypePiece et NumeroPiece vont ensemble ; le numéro n'est jamais conservé (empreinte seulement).</summary>
+    public TypePiece? TypePiece { get; set; }
+    [StringLength(40)] public string? NumeroPiece { get; set; }
+
     /// <summary>Un client possède au moins un compte (1..*) : il est ouvert à la création.</summary>
     public TypeCompte TypeComptePrincipal { get; set; } = TypeCompte.Courant;
     [Required, RegularExpression("^[A-Z]{3}$")] public string Devise { get; set; } = "XOF";
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        ValidationPiece.Verifier(TypePiece, NumeroPiece, nameof(NumeroPiece));
 }
 
 [XmlRoot("ModificationClient")]
@@ -61,4 +79,35 @@ public class ModifierClientRequest
     [Phone, StringLength(20)] public string? Telephone { get; set; }
     public Guid? ConseillerId { get; set; }
     public bool Actif { get; set; } = true;
+}
+
+/// <summary>Numéro de pièce : 5 à 30 caractères une fois normalisé (Trim, majuscules, sans espaces ni tirets).</summary>
+internal static class ValidationPiece
+{
+    public const int Min = StarBank.Domain.Common.Texte.PieceMin;
+    public const int Max = StarBank.Domain.Common.Texte.PieceMax;
+
+    /// <summary>Type et numéro vont ensemble (tous deux présents ou tous deux absents).</summary>
+    public static IEnumerable<ValidationResult> Verifier(TypePiece? type, string? numero, string champNumero)
+    {
+        var normalise = StarBank.Domain.Common.Texte.NumeroPiece(numero);
+        var numeroPresent = normalise.Length > 0;
+        if (type is not null != numeroPresent)
+            yield return new ValidationResult("Le type et le numéro de la pièce vont ensemble.", [champNumero]);
+        else if (numeroPresent && (normalise.Length < Min || normalise.Length > Max))
+            yield return new ValidationResult($"Le numéro de pièce doit compter de {Min} à {Max} caractères.", [champNumero]);
+    }
+}
+
+[XmlRoot("PieceClient")]
+public class PieceClientRequest : IValidatableObject
+{
+    /// <summary>Nullable : un type omis est refusé (400) au lieu de valoir CarteIdentite par défaut.</summary>
+    public TypePiece? Type { get; set; }
+    public string Numero { get; set; } = string.Empty;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        Type is null && string.IsNullOrWhiteSpace(Numero)
+            ? [new ValidationResult("Le type et le numéro de la pièce sont obligatoires.", [nameof(Type), nameof(Numero)])]
+            : ValidationPiece.Verifier(Type, Numero, nameof(Numero));
 }

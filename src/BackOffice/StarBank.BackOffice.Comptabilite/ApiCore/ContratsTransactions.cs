@@ -60,6 +60,36 @@ public sealed class PageDecisionsXml
     public ResumeXml Resume { get; set; } = new();
 }
 
+public sealed class OperationExecuteeXml
+{
+    public string Reference { get; set; } = string.Empty;
+    public string NumeroCompte { get; set; } = string.Empty;
+    public string Client { get; set; } = string.Empty;
+
+    /// <summary>Depot ou Retrait.</summary>
+    public string Type { get; set; } = string.Empty;
+    public decimal Montant { get; set; }
+    public string SaisiePar { get; set; } = string.Empty;
+    public DateTime SaisieLe { get; set; }
+}
+
+public sealed class ResumeExecuteesXml
+{
+    public int Depots { get; set; }
+    public decimal MontantDepots { get; set; }
+    public int Retraits { get; set; }
+    public decimal MontantRetraits { get; set; }
+}
+
+[XmlRoot("OperationsExecutees")]
+public sealed class OperationsExecuteesXml
+{
+    public ResumeExecuteesXml Resume { get; set; } = new();
+
+    [XmlArray("Elements"), XmlArrayItem("Operation")]
+    public List<OperationExecuteeXml> Elements { get; set; } = [];
+}
+
 /// <summary>Corps de la validation (facultatif côté API).</summary>
 [XmlRoot("Decision")]
 public sealed class ValidationRequete

@@ -17,6 +17,12 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.Property(c => c.Email).HasMaxLength(255);
         builder.Property(c => c.Telephone).HasMaxLength(20);
 
+        builder.Property(c => c.Type).HasConversion<string>().HasMaxLength(20);
+        builder.Property(c => c.TypePiece).HasConversion<string>().HasMaxLength(20);
+        builder.Property(c => c.PieceEmpreinte).HasMaxLength(64);
+        builder.Property(c => c.PieceFin).HasMaxLength(4);
+        builder.Property(c => c.NomRecherche).HasMaxLength(201).IsRequired();
+
         builder.HasIndex(c => c.NumeroClient).IsUnique();
 
         // Employe 0..1 -- conseiller de --> 0..* Client

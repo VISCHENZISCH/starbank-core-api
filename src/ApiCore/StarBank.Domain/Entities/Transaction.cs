@@ -16,6 +16,16 @@ public class Transaction
     /// <summary>Motif de la décision : obligatoire pour un rejet, facultatif pour une validation.</summary>
     public string? MotifDecision { get; private set; }
 
+    /// <summary>Clé d'idempotence d'une saisie au guichet : un second envoi avec la même clé renvoie cette transaction.</summary>
+    public Guid? CleIdempotence { get; set; }
+
+    /// <summary>Motif saisi avec l'opération (obligatoire au-delà du seuil de validation) ; distinct du motif de la décision.</summary>
+    public string? MotifSaisie { get; set; }
+
+    // Caisse du guichetier (0..1) : renseignée pour les opérations du guichet
+    public Guid? CaisseId { get; set; }
+    public Caisse? Caisse { get; set; }
+
     /// <summary>Comptable qui a validé ou rejeté (jamais celui qui a saisi : principe des quatre yeux).</summary>
     public Guid? DecideParId { get; private set; }
     public Employe? DecidePar { get; set; }
@@ -34,6 +44,15 @@ public class Transaction
     // Employé initiateur (1)
     public Guid EmployeId { get; set; }
     public Employe? Employe { get; set; }
+
+    /// <summary>Opération du guichet sous le seuil : EnAttente vers Executee, sans décideur (donc sans quatre yeux ni DecideLe).</summary>
+    public void Executer(DateTime le)
+    {
+        if (Statut != StatutTransaction.EnAttente)
+            throw new DomainException($"La transaction {Reference} a déjà été traitée ({Statut}).");
+        Statut = StatutTransaction.Executee;
+        DateOperation = le;
+    }
 
     public void Valider(Guid decideurId, DateTime le, string? motif = null)
     {

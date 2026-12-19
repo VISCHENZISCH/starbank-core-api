@@ -78,7 +78,8 @@ public sealed class HttpTransactionsEnAttenteApi(HttpClient http, TimeProvider h
 
     /// <summary>
     /// L'API n'a pas de route « état du jour » : on prend les décisions de la journée (heure de l'agence) page par page,
-    /// dans l'ordre chronologique, et pour aujourd'hui seulement ce qui reste à valider.
+    /// dans l'ordre chronologique, les espèces du guichet exécutées sans validation (api/transactions/executees), et pour
+    /// aujourd'hui seulement ce qui reste à valider.
     /// </summary>
     public async Task<EtatDuJour> LireEtatDuJourAsync(Validateur comptable, DateOnly jour, CancellationToken ct)
     {
@@ -93,9 +94,15 @@ public sealed class HttpTransactionsEnAttenteApi(HttpClient http, TimeProvider h
         }
         while (page.Elements.Count > 0 && decisions.Count < page.Total);
 
+        var executees = await GetAsync<OperationsExecuteesXml>(
+            "api/transactions/executees?depuis=" + Uri.EscapeDataString(debut.ToString("o", CultureInfo.InvariantCulture))
+            + "&jusqua=" + Uri.EscapeDataString(debut.AddDays(1).ToString("o", CultureInfo.InvariantCulture)), ct);
+
         var aujourdhui = DateOnly.FromDateTime(Format.EnAgence(horloge.GetUtcNow()).DateTime);
         var enAttente = jour == aujourdhui ? await ListerAsync(comptable, ct) : null;
-        return new EtatDuJour(jour, decisions.Select(Convertir).OrderBy(d => d.DecideLe).ToList(), enAttente);
+        return new EtatDuJour(jour, decisions.Select(Convertir).OrderBy(d => d.DecideLe).ToList(), enAttente,
+            new EspecesGuichet(executees.Resume.Depots, executees.Resume.MontantDepots, executees.Resume.Retraits, executees.Resume.MontantRetraits,
+                executees.Elements.Select(Convertir).ToList()));
     }
 
     /// <summary>Intervalle [depuis, jusqua[ d'une période : aujourd'hui, ou les 7 / 30 derniers jours, aujourd'hui compris.</summary>
@@ -145,6 +152,9 @@ public sealed class HttpTransactionsEnAttenteApi(HttpClient http, TimeProvider h
 
     private static TransactionEnAttente Convertir(TransactionEnAttenteXml t) =>
         new(t.Id, t.Reference, t.NumeroCompte, t.Client, Operation(t.Type), t.Montant, t.SaisiePar, Instant(t.SaisieLe));
+
+    private static OperationExecutee Convertir(OperationExecuteeXml o) =>
+        new(o.Reference, o.NumeroCompte, o.Client, Operation(o.Type), o.Montant, o.SaisiePar, Instant(o.SaisieLe));
 
     private static DecisionPassee Convertir(DecisionXml d) =>
         new(d.Id, d.Reference, d.NumeroCompte, d.Client, Operation(d.Type), d.Montant, d.SaisiePar, Instant(d.SaisieLe),

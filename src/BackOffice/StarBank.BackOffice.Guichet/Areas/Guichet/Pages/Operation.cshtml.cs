@@ -13,6 +13,7 @@ namespace StarBank.BackOffice.Guichet.Areas.Guichet.Pages;
 /// Dépôt ou retrait d'espèces (?sens=depot|retrait), en quatre étapes rendues par le serveur :
 /// 1. choix du compte (sans ?compte=) ; 2. montant, pièce présentée (retrait) et motif ;
 /// 3. vérification (fenêtre, POST « Verifier ») ; 4. confirmation (POST « Confirmer », puis redirection et fenêtre de succès).
+/// Aucune opération sans caisse ouverte (ni après sa clôture) : la page renvoie alors vers la Caisse.
 /// Au-delà de 1 000 000 F, l'opération part en attente de validation par la comptabilité.
 /// La clé d'idempotence, tirée à la vérification, empêche un double envoi de créer deux opérations.
 /// Ni le motif ni le numéro de pièce ne sont écrits dans le journal applicatif.
@@ -49,6 +50,14 @@ public class OperationModel(IGuichetApi api, ILogger<OperationModel> journal) : 
     public SuccesOperationVue? Succes { get; private set; }
     public bool ConfirmationManquante { get; private set; }
     public string? ErreurAction { get; private set; }
+
+    /// <summary>La caisse du jour n'est pas ouverte (ou est clôturée) : le formulaire est remplacé par un message avec un lien vers la Caisse.</summary>
+    public bool CaisseFermee { get; private set; }
+
+    public string MessageCaisseFermee { get; private set; } = MessageNonOuverte;
+
+    private const string MessageNonOuverte = "La caisse n'est pas ouverte : ouvrez-la avant de saisir un dépôt ou un retrait.";
+    private const string MessageCloturee = "La caisse d'aujourd'hui est clôturée : plus aucune opération n'est possible aujourd'hui.";
     public string? MessageErreur { get; private set; }
     public string? ReferenceIncident { get; private set; }
 
@@ -65,6 +74,8 @@ public class OperationModel(IGuichetApi api, ILogger<OperationModel> journal) : 
         var (introuvable, compte) = await LireAsync(NumeroCompte);
         if (introuvable) return NotFound();
         if (compte is null) return Page();
+        var caisseOk = await ControlerCaisseAsync();
+        if (!caisseOk) return Page();
 
         Succes = VueOperation.LireSucces(TempData[CleSucces] as string, sens, compte.Numero);
         if (Succes is not null) Etape = EtapeOperation.Confirmation;
@@ -80,6 +91,7 @@ public class OperationModel(IGuichetApi api, ILogger<OperationModel> journal) : 
 
         var validation = VueOperation.Valider(Saisie, Sens, compte!, Guid.NewGuid());
         Vue = VueOperation.Depuis(compte!, Sens, Saisie);
+        if (!await ControlerCaisseAsync() || CaisseFermee) return Page();
         if (Rapporter(validation) || Vue.Bloque) return Page();
 
         Demande = validation.Demande;
@@ -124,6 +136,10 @@ public class OperationModel(IGuichetApi api, ILogger<OperationModel> journal) : 
             {
                 case IssueOperation.Introuvable:
                     return NotFound();
+                case IssueOperation.CaisseFermee:
+                    CaisseFermee = true;
+                    MessageCaisseFermee = r.Refus ?? MessageNonOuverte;
+                    return Page();
                 case IssueOperation.Refusee:
                     ErreurAction = r.Refus ?? "L'API Core a refusé l'opération.";
                     return Page();
@@ -138,8 +154,32 @@ public class OperationModel(IGuichetApi api, ILogger<OperationModel> journal) : 
         {
             var reference = Format.ReferenceIncident();
             journal.LogError(e, "Opération au guichet impossible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
-            ErreurAction = $"{VueCaisse.MessageErreurApi(e)} Référence : {reference}.";
+            ErreurAction = e.EstRefusMetier && e.Probleme?.Detail is { Length: > 0 } detail
+                ? detail
+                : $"{VueCaisse.MessageErreurApi(e)} Référence : {reference}.";
+            // La fenêtre reste ouverte avec la MÊME clé : si l'API a enregistré l'opération sans que la réponse arrive
+            // (délai, coupure), un nouvel essai est reconnu comme rejeu au lieu de créer une seconde opération.
+            Demande = demande;
+            Etape = EtapeOperation.Verification;
             return Page();
+        }
+    }
+
+    /// <summary>Lit le statut de la caisse du jour ; false si l'API est indisponible (le bandeau d'erreur est préparé).</summary>
+    private async Task<bool> ControlerCaisseAsync()
+    {
+        try
+        {
+            var caisse = await api.LireCaisseAsync(Guichetier, HttpContext.RequestAborted);
+            if (caisse.Statut == StatutCaisse.Ouverte) return true;
+            CaisseFermee = true;
+            MessageCaisseFermee = caisse.Statut == StatutCaisse.Cloturee ? MessageCloturee : MessageNonOuverte;
+            return true;
+        }
+        catch (ApiCoreException e)
+        {
+            Incident(e);
+            return false;
         }
     }
 

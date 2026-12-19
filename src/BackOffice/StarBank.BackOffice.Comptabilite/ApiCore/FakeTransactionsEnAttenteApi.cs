@@ -131,7 +131,30 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
             .ToList();
         var aujourdhui = DateOnly.FromDateTime(Format.EnAgence(maintenant).DateTime);
         var enAttente = jour == aujourdhui ? await ListerAsync(comptable, ct) : null;
-        return new EtatDuJour(jour, decisions, enAttente);
+        return new EtatDuJour(jour, decisions, enAttente, EspecesDemo(jour, maintenant));
+    }
+
+    private static readonly (string Reference, string Compte, string Client, bool Depot, decimal Montant, string Par, int Heure, int Minute)[] EspecesExecutees =
+    [
+        ("GUI-24101", "CPT-0133", "Rachida Bello", true, 150_000m, "guichet.01", 8, 5),
+        ("GUI-24102", "CPT-0097", "Théodore Ahouandjinou", false, 200_000m, "guichet.01", 8, 22),
+        ("GUI-24104", "CPT-0118", "Mireille Tossou", false, 95_000m, "guichet.01", 9, 12),
+        ("GUI-24105", "CPT-0141", "Fifamè Kiki", true, 50_000m, "guichet.01", 9, 40),
+        ("GUI-24107", "CPT-0102", "Sèna Agossou", true, 25_000m, "guichet.03", 10, 52),
+    ];
+
+    /// <summary>Mêmes espèces chaque jour de démonstration ; aujourd'hui, seulement celles déjà saisies à l'heure courante.</summary>
+    private static EspecesGuichet EspecesDemo(DateOnly jour, DateTimeOffset maintenant)
+    {
+        var liste = EspecesExecutees
+            .Select(e => new OperationExecutee(e.Reference, e.Compte, e.Client, e.Depot ? "Dépôt" : "Retrait", e.Montant, e.Par,
+                new DateTimeOffset(jour.Year, jour.Month, jour.Day, e.Heure, e.Minute, 0, Format.HeureAgence)))
+            .Where(o => o.SaisieLe <= maintenant)
+            .OrderByDescending(o => o.SaisieLe)
+            .ToList();
+        return new EspecesGuichet(
+            liste.Count(o => o.Operation == "Dépôt"), liste.Where(o => o.Operation == "Dépôt").Sum(o => o.Montant),
+            liste.Count(o => o.Operation == "Retrait"), liste.Where(o => o.Operation == "Retrait").Sum(o => o.Montant), liste);
     }
 
     /// <summary>Début de la période, à minuit heure de l'agence : aujourd'hui, ou les 7 / 30 derniers jours, aujourd'hui compris.</summary>

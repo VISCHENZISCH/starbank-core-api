@@ -46,6 +46,7 @@ public class UsineApi : WebApplicationFactory<Program>
             ["ConnectionStrings:StarBank"] = "Host=inutilise",
             ["Jwt:Cle"] = Convert.ToBase64String(Encoding.UTF8.GetBytes("cle-de-test-starbank-api-32-octets-minimum!")),
             ["SecondFacteur:Cle"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
+            ["Pieces:Cle"] = Convert.ToBase64String(Enumerable.Range(101, 32).Select(i => (byte)i).ToArray()),
             ["Logging:LogLevel:Default"] = "Warning",
         };
         foreach (var (cle, valeur) in Configuration) reglages[cle] = valeur;

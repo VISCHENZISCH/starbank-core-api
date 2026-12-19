@@ -137,3 +137,35 @@ public class PageDecisionsDto
     public int Taille { get; set; }
     public ResumeDecisionsDto Resume { get; set; } = new();
 }
+
+/// <summary>Une opération d'espèces exécutée au guichet sous le seuil, sans validation.</summary>
+[XmlType("OperationExecutee")]
+public class OperationExecuteeDto
+{
+    public string Reference { get; set; } = string.Empty;
+    public string NumeroCompte { get; set; } = string.Empty;
+    public string Client { get; set; } = string.Empty;
+    public TypeTransaction Type { get; set; }
+    public decimal Montant { get; set; }
+    /// <summary>Identifiant de connexion du guichetier.</summary>
+    public string SaisiePar { get; set; } = string.Empty;
+    public DateTime SaisieLe { get; set; }
+}
+
+/// <summary>Totaux de la période, sur toutes les opérations exécutées.</summary>
+public class ResumeExecuteesDto
+{
+    public int Depots { get; set; }
+    public decimal MontantDepots { get; set; }
+    public int Retraits { get; set; }
+    public decimal MontantRetraits { get; set; }
+}
+
+[XmlRoot("OperationsExecutees")]
+public class OperationsExecuteesDto
+{
+    public ResumeExecuteesDto Resume { get; set; } = new();
+
+    [XmlArray("Elements"), XmlArrayItem("Operation")]
+    public List<OperationExecuteeDto> Elements { get; set; } = new();
+}

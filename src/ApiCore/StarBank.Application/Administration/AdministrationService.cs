@@ -72,6 +72,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge)
                 EnAttente = statuts.GetValueOrDefault(StatutTransaction.EnAttente),
                 Validees = statuts.GetValueOrDefault(StatutTransaction.Validee),
                 Rejetees = statuts.GetValueOrDefault(StatutTransaction.Rejetee),
+                Executees = statuts.GetValueOrDefault(StatutTransaction.Executee),
                 SaisiesAujourdhui = await db.Transactions.CountAsync(t => t.DateOperation >= minuit, ct)
             },
             Securite24h = new StatsSecuriteDto

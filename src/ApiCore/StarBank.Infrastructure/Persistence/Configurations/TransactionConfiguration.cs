@@ -18,7 +18,11 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.Property(t => t.Statut).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
         builder.Property(t => t.MotifDecision).HasMaxLength(500);
 
+        builder.Property(t => t.MotifSaisie).HasMaxLength(500);
+
         builder.HasIndex(t => t.Reference).IsUnique();
+        // Un envoi rejoué avec la même clé ne crée pas une seconde opération.
+        builder.HasIndex(t => t.CleIdempotence).IsUnique().HasFilter("\"CleIdempotence\" IS NOT NULL");
         builder.HasIndex(t => t.DateOperation);
         builder.HasIndex(t => t.DecideLe);
         builder.HasIndex(t => t.Statut);
@@ -38,6 +42,11 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.HasOne(t => t.Employe)
             .WithMany(e => e.TransactionsInitiees)
             .HasForeignKey(t => t.EmployeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(t => t.Caisse)
+            .WithMany()
+            .HasForeignKey(t => t.CaisseId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(t => t.DecidePar)

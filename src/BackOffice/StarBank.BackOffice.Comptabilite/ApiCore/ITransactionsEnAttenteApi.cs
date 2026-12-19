@@ -4,7 +4,8 @@ namespace StarBank.BackOffice.Comptabilite.ApiCore;
 /// Validation des opérations par la comptabilité (principe des quatre yeux), historique et état du jour.
 /// L'API Core expose GET api/transactions/en-attente, GET api/transactions/decisions (période, statut, recherche, pagination),
 /// GET api/transactions/{id}/decision et POST api/transactions/{id}/valider|rejeter (motif) : voir <c>HttpTransactionsEnAttenteApi</c>.
-/// Il n'y a pas de route « état du jour » : le client la compose avec les décisions du jour. La version factice sert à la démonstration.
+/// Il n'y a pas de route « état du jour » : le client la compose avec les décisions du jour et GET api/transactions/executees
+/// (espèces du guichet exécutées sans validation). La version factice sert à la démonstration.
 /// </summary>
 public interface ITransactionsEnAttenteApi
 {
@@ -39,7 +40,26 @@ public interface ITransactionsEnAttenteApi
 }
 
 /// <param name="EnAttente">Transactions encore en attente : seulement pour aujourd'hui (null pour un jour passé).</param>
-public sealed record EtatDuJour(DateOnly Jour, IReadOnlyList<DecisionPassee> Decisions, IReadOnlyList<TransactionEnAttente>? EnAttente);
+/// <param name="Especes">Espèces du guichet exécutées sans validation ce jour-là (null si la lecture n'est pas disponible).</param>
+public sealed record EtatDuJour(
+    DateOnly Jour,
+    IReadOnlyList<DecisionPassee> Decisions,
+    IReadOnlyList<TransactionEnAttente>? EnAttente,
+    EspecesGuichet? Especes = null);
+
+/// <summary>Dépôts et retraits d'espèces exécutés au guichet sous le seuil de validation, avec les totaux de la période.</summary>
+public sealed record EspecesGuichet(int Depots, decimal MontantDepots, int Retraits, decimal MontantRetraits, IReadOnlyList<OperationExecutee> Operations);
+
+/// <param name="Client">Nom complet ou raison sociale.</param>
+/// <param name="Operation">« Dépôt » ou « Retrait ».</param>
+public sealed record OperationExecutee(
+    string Reference,
+    string Compte,
+    string Client,
+    string Operation,
+    decimal Montant,
+    string SaisiePar,
+    DateTimeOffset SaisieLe);
 
 public enum PeriodeHistorique { Aujourdhui, SeptJours, TrenteJours }
 

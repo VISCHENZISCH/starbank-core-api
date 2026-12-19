@@ -9,16 +9,19 @@ using StarBank.BackOffice.Commun.Formatage;
 namespace StarBank.BackOffice.Guichet.ApiCore;
 
 /// <summary>
-/// Douze comptes de démonstration et, pour guichet.01, huit opérations déjà saisies aujourd'hui (toujours les mêmes).
-/// Les opérations enregistrées et les soldes sont gardés en mémoire tant que l'application tourne.
-/// ApiCore:Demo:EtatClients = « erreur » simule une panne ; « vide » : aucune opération déjà saisie.
+/// Douze comptes de démonstration. Mêmes règles que l'API : caisse à ouvrir avant toute opération, une seule ouverture par jour,
+/// clôture avec espèces comptées, pièce facultative (sans pièce enregistrée, pas de retrait), clé d'idempotence propre à un employé.
+/// guichet.01 trouve sa caisse déjà ouverte (fonds de 5 000 000 F) avec huit opérations saisies aujourd'hui (toujours les mêmes) ;
+/// les autres guichetiers, et guichet.01 en mode « vide », doivent ouvrir leur caisse.
+/// Opérations, caisses et soldes sont gardés en mémoire tant que l'application tourne.
+/// ApiCore:Demo:EtatClients = « erreur » simule une panne ; « vide » : caisse non ouverte, aucune opération déjà saisie.
 /// </summary>
 public sealed class FakeGuichetApi : IGuichetApi
 {
     public const string GuichetierDemo = "guichet.01";
     public const decimal FondsOuvertureDemo = 5_000_000m;
 
-    private sealed record ModeleCompte(string Numero, string Titulaire, TypeCompteGuichet Type, decimal Solde, StatutCompteGuichet Statut, TypePiece Piece, string Fin);
+    private sealed record ModeleCompte(string Numero, string Titulaire, TypeCompteGuichet Type, decimal Solde, StatutCompteGuichet Statut, TypePiece? Piece, string? Fin);
 
     private static readonly ModeleCompte[] Comptes =
     [
@@ -28,7 +31,7 @@ public sealed class FakeGuichetApi : IGuichetApi
         new("CPT-0102", "Sèna Agossou", TypeCompteGuichet.Courant, 86_000m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "1188"),
         new("CPT-0088", "Pharmacie du Port SARL", TypeCompteGuichet.Professionnel, 18_750_000m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "6402"),
         new("CPT-0141", "Fifamè Kiki", TypeCompteGuichet.Epargne, 540_000m, StatutCompteGuichet.Actif, TypePiece.CarteConsulaire, "0915"),
-        new("CPT-0059", "Coopérative Agricole de Bohicon", TypeCompteGuichet.Professionnel, 7_920_000m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "3357"),
+        new("CPT-0059", "Coopérative Agricole de Bohicon", TypeCompteGuichet.Professionnel, 7_920_000m, StatutCompteGuichet.Actif, null, null),
         new("CPT-0097", "Théodore Ahouandjinou", TypeCompteGuichet.Courant, 2_150_000m, StatutCompteGuichet.Actif, TypePiece.Passeport, "2046"),
         new("CPT-0115", "Nadège Sossa", TypeCompteGuichet.Courant, 45_000m, StatutCompteGuichet.Bloque, TypePiece.CarteIdentite, "8814"),
         new("CPT-0126", "Koffi Dossou", TypeCompteGuichet.Courant, 640_000m, StatutCompteGuichet.Actif, TypePiece.CarteIdentite, "5570"),
@@ -60,8 +63,18 @@ public sealed class FakeGuichetApi : IGuichetApi
     private readonly object _verrou = new();
     private readonly Dictionary<string, decimal> _soldes;
     private readonly ConcurrentDictionary<string, List<OperationGuichet>> _saisies = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<Guid, ResultatOperation> _deja = new();
+    private readonly Dictionary<Guid, (string Login, ResultatOperation Resultat)> _deja = new();
+    private readonly Dictionary<(string Login, DateOnly Jour), EtatCaisse> _caisses = new();
     private int _prochain = 24108;
+
+    private sealed class EtatCaisse
+    {
+        public decimal Fonds { get; init; }
+        public DateTimeOffset OuverteLe { get; init; }
+        public DateTimeOffset? ClotureeLe { get; set; }
+        public decimal? Comptees { get; set; }
+        public decimal? Attendues { get; set; }
+    }
 
     public FakeGuichetApi(IOptions<DemoOptions> demo, TimeProvider horloge)
     {
@@ -80,7 +93,8 @@ public sealed class FakeGuichetApi : IGuichetApi
 
     private CompteGuichet Compte(ModeleCompte m)
     {
-        lock (_verrou) return new CompteGuichet(m.Numero, m.Titulaire, m.Type, _soldes[m.Numero], m.Statut, new PieceEnregistree(m.Piece, m.Fin));
+        lock (_verrou) return new CompteGuichet(m.Numero, m.Titulaire, m.Type, _soldes[m.Numero], m.Statut,
+            m.Piece is { } p && m.Fin is { } fin ? new PieceEnregistree(p, fin) : null);
     }
 
     private static ModeleCompte? Trouver(string? numero) =>
@@ -91,19 +105,86 @@ public sealed class FakeGuichetApi : IGuichetApi
         if (!string.Equals(l, GuichetierDemo, StringComparison.OrdinalIgnoreCase) || Etat == "vide") return [];
         var jour = Format.EnAgence(_horloge.GetUtcNow());
         return Journee.Select(o => new OperationGuichet("GUI-" + o.N, o.Compte, Trouver(o.Compte)!.Titulaire, o.Sens, o.Montant, o.Statut,
-            new DateTimeOffset(jour.Year, jour.Month, jour.Day, o.Heure, o.Minute, 0, jour.Offset), o.Motif, o.MotifRejet)).ToList();
+            new DateTimeOffset(jour.Year, jour.Month, jour.Day, o.Heure, o.Minute, 0, jour.Offset), o.Motif, o.MotifRejet,
+            o.Statut is StatutOperationGuichet.Validee or StatutOperationGuichet.Rejetee
+                ? new DateTimeOffset(jour.Year, jour.Month, jour.Day, o.Heure, o.Minute, 0, jour.Offset).AddMinutes(20)
+                : null)).ToList();
     });
+
+    private DateOnly Aujourdhui() => DateOnly.FromDateTime(Format.EnAgence(_horloge.GetUtcNow()).DateTime);
+
+    /// <summary>Caisse du jour de ce guichetier ; celle de guichet.01 existe déjà (démonstration), sauf en mode « vide ». Appelé sous <see cref="_verrou"/>.</summary>
+    private EtatCaisse? CaisseDe(string login, DateOnly jour)
+    {
+        if (_caisses.TryGetValue((login, jour), out var etat)) return etat;
+        if (!string.Equals(login, GuichetierDemo, StringComparison.OrdinalIgnoreCase) || Etat == "vide") return null;
+        var ouverte = new DateTimeOffset(jour.Year, jour.Month, jour.Day, 7, 45, 0, Format.HeureAgence);
+        return _caisses[(login, jour)] = new EtatCaisse { Fonds = FondsOuvertureDemo, OuverteLe = ouverte };
+    }
+
+    /// <summary>Appelé sous <see cref="_verrou"/> ; les opérations ne sont lues que par la caisse du jour.</summary>
+    private CaisseDuJour Construire(string login, DateOnly jour, IReadOnlyList<OperationGuichet> operations)
+    {
+        var etat = CaisseDe(login, jour);
+        if (etat is null) return new CaisseDuJour(jour, StatutCaisse.NonOuverte, 0m, operations);
+        return new CaisseDuJour(jour, etat.ClotureeLe is null ? StatutCaisse.Ouverte : StatutCaisse.Cloturee, etat.Fonds, operations,
+            etat.OuverteLe, etat.ClotureeLe, etat.Comptees, etat.Attendues);
+    }
+
+    private CaisseDuJour Lire(string login)
+    {
+        var jour = Aujourdhui();
+        var saisies = Saisies(login);
+        lock (_verrou)
+        {
+            var liste = saisies.Where(o => DateOnly.FromDateTime(Format.EnAgence(o.SaisieLe).DateTime) == jour)
+                .OrderByDescending(o => o.SaisieLe).ThenByDescending(o => o.Reference, StringComparer.Ordinal).ToList();
+            return Construire(login, jour, liste);
+        }
+    }
 
     public Task<CaisseDuJour> LireCaisseAsync(Guichetier guichetier, CancellationToken ct)
     {
         SimulerPanne();
-        var jour = DateOnly.FromDateTime(Format.EnAgence(_horloge.GetUtcNow()).DateTime);
-        var saisies = Saisies(guichetier.Login);
-        List<OperationGuichet> liste;
+        return Task.FromResult(Lire(guichetier.Login));
+    }
+
+    public Task<ResultatCaisse> OuvrirCaisseAsync(Guichetier guichetier, decimal fonds, CancellationToken ct)
+    {
+        SimulerPanne();
+        var jour = Aujourdhui();
         lock (_verrou)
-            liste = saisies.Where(o => DateOnly.FromDateTime(Format.EnAgence(o.SaisieLe).DateTime) == jour)
-                .OrderByDescending(o => o.SaisieLe).ThenByDescending(o => o.Reference, StringComparer.Ordinal).ToList();
-        return Task.FromResult(new CaisseDuJour(jour, FondsOuvertureDemo, liste));
+        {
+            if (fonds < 0 || fonds > ReglesGuichet.FondsMaximum)
+                return Task.FromResult(new ResultatCaisse(null, $"Le fonds d'ouverture doit être compris entre 0 F et {Format.Francs(ReglesGuichet.FondsMaximum)}."));
+            if (CaisseDe(guichetier.Login, jour) is not null)
+                return Task.FromResult(new ResultatCaisse(null, "Une caisse a déjà été ouverte aujourd'hui : elle ne peut pas être rouverte le même jour."));
+            _caisses[(guichetier.Login, jour)] = new EtatCaisse { Fonds = fonds, OuverteLe = _horloge.GetUtcNow() };
+        }
+        return Task.FromResult(new ResultatCaisse(Lire(guichetier.Login)));
+    }
+
+    public Task<ResultatCaisse> CloturerCaisseAsync(Guichetier guichetier, decimal especesComptees, CancellationToken ct)
+    {
+        SimulerPanne();
+        var jour = Aujourdhui();
+        lock (_verrou)
+        {
+            var etat = CaisseDe(guichetier.Login, jour);
+            if (etat is null)
+                return Task.FromResult(new ResultatCaisse(null, "Aucune caisse n'est ouverte aujourd'hui : il n'y a rien à clôturer."));
+            if (etat.ClotureeLe is not null)
+                return Task.FromResult(new ResultatCaisse(null, "La caisse d'aujourd'hui est déjà clôturée."));
+            if (especesComptees < 0)
+                return Task.FromResult(new ResultatCaisse(null, "Les espèces comptées ne peuvent pas être négatives."));
+            // Comme l'API : l'écart est figé à la clôture, même formule que la vue de la caisse.
+            var jourOps = Saisies(guichetier.Login)
+                .Where(o => DateOnly.FromDateTime(Format.EnAgence(o.SaisieLe).DateTime) == jour).ToList();
+            etat.Attendues = Operations.VueCaisse.CalculerEspecesAttendues(etat.Fonds, jourOps);
+            etat.ClotureeLe = _horloge.GetUtcNow();
+            etat.Comptees = especesComptees;
+        }
+        return Task.FromResult(new ResultatCaisse(Lire(guichetier.Login)));
     }
 
     public Task<IReadOnlyList<CompteGuichet>> RechercherComptesAsync(Guichetier guichetier, string? texte, CancellationToken ct)
@@ -126,38 +207,53 @@ public sealed class FakeGuichetApi : IGuichetApi
     public Task<ResultatOperation> EnregistrerAsync(Guichetier guichetier, DemandeOperation d, CancellationToken ct)
     {
         SimulerPanne();
-        var modele = Trouver(d.Compte);
-        if (modele is null) return Task.FromResult(new ResultatOperation(IssueOperation.Introuvable));
         var saisies = Saisies(guichetier.Login);
+        var jour = Aujourdhui();
 
         lock (_verrou)
         {
-            if (_deja.TryGetValue(d.Cle, out var deja)) return Task.FromResult(deja);
-
             ResultatOperation Refus(string raison) => new(IssueOperation.Refusee, Refus: raison);
-            var solde = _soldes[modele.Numero];
+
+            // 1. Clé déjà vue : même résultat, sauf si elle appartient à un autre employé.
+            if (_deja.TryGetValue(d.Cle, out var deja))
+                return Task.FromResult(string.Equals(deja.Login, guichetier.Login, StringComparison.OrdinalIgnoreCase)
+                    ? deja.Resultat
+                    : Refus("Cette clé d'opération a déjà servi pour un autre employé."));
+
+            // 2. Caisse ouverte et non clôturée.
+            if (CaisseDe(guichetier.Login, jour) is not { ClotureeLe: null })
+                return Task.FromResult(new ResultatOperation(IssueOperation.CaisseFermee,
+                    Refus: "Aucune caisse ouverte : ouvrez la caisse avant toute opération."));
+
             ResultatOperation resultat;
-            if (modele.Statut == StatutCompteGuichet.Bloque)
-                resultat = Refus($"Le compte {modele.Numero} est bloqué : aucune opération au guichet.");
-            else if (d.Montant < ReglesGuichet.MontantMinimum || d.Montant > ReglesGuichet.MontantMaximum)
+            if (d.Montant < ReglesGuichet.MontantMinimum || d.Montant > ReglesGuichet.MontantMaximum)
                 resultat = Refus("Montant hors des limites du guichet.");
             else if (d.Montant > ReglesGuichet.SeuilValidation && (d.Motif?.Length ?? 0) < ReglesGuichet.MotifMin)
                 resultat = Refus("Au-delà du seuil de validation, un motif est obligatoire.");
-            else if (d.Sens == SensGuichet.Retrait && (d.Piece is null || d.Piece.Type != modele.Piece
-                     || !d.Piece.Numero.Trim().EndsWith(modele.Fin, StringComparison.OrdinalIgnoreCase)))
-                resultat = Refus("La pièce présentée ne correspond pas à celle du titulaire : retrait refusé.");
-            else if (d.Sens == SensGuichet.Retrait && d.Montant > Disponible(modele.Numero, solde))
-                resultat = Refus($"Solde disponible insuffisant sur {modele.Numero} ({Format.Francs(Disponible(modele.Numero, solde))}, retraits en attente déduits).");
+            else if (Trouver(d.Compte) is not { } modele)
+                return Task.FromResult(new ResultatOperation(IssueOperation.Introuvable));
             else
             {
-                var enAttente = d.Montant > ReglesGuichet.SeuilValidation;
-                var reference = "GUI-" + (++_prochain).ToString(CultureInfo.InvariantCulture);
-                if (!enAttente) _soldes[modele.Numero] = solde + (d.Sens == SensGuichet.Depot ? d.Montant : -d.Montant);
-                saisies.Add(new OperationGuichet(reference, modele.Numero, modele.Titulaire, d.Sens, d.Montant,
-                    enAttente ? StatutOperationGuichet.EnAttente : StatutOperationGuichet.Executee, _horloge.GetUtcNow(), d.Motif));
-                resultat = new ResultatOperation(enAttente ? IssueOperation.EnAttente : IssueOperation.Executee, reference, _soldes[modele.Numero]);
+                var solde = _soldes[modele.Numero];
+                if (modele.Statut == StatutCompteGuichet.Bloque)
+                    resultat = Refus($"Le compte {modele.Numero} est bloqué : aucune opération au guichet.");
+                else if (d.Sens == SensGuichet.Retrait && (d.Piece is null || modele.Piece is null || d.Piece.Type != modele.Piece
+                         || !d.Piece.Numero.Trim().EndsWith(modele.Fin!, StringComparison.OrdinalIgnoreCase)))
+                    resultat = Refus("Pièce non conforme ou non enregistrée : retrait refusé.");
+                else if (d.Sens == SensGuichet.Retrait && d.Montant > Disponible(modele.Numero, solde))
+                    resultat = Refus($"Solde disponible insuffisant sur {modele.Numero} ({Format.Francs(Disponible(modele.Numero, solde))}, retraits en attente déduits).");
+                else
+                {
+                    var enAttente = d.Montant > ReglesGuichet.SeuilValidation;
+                    var reference = "GUI-" + (++_prochain).ToString(CultureInfo.InvariantCulture);
+                    if (!enAttente) _soldes[modele.Numero] = solde + (d.Sens == SensGuichet.Depot ? d.Montant : -d.Montant);
+                    saisies.Add(new OperationGuichet(reference, modele.Numero, modele.Titulaire, d.Sens, d.Montant,
+                        enAttente ? StatutOperationGuichet.EnAttente : StatutOperationGuichet.Executee, _horloge.GetUtcNow(), d.Motif));
+                    resultat = new ResultatOperation(enAttente ? IssueOperation.EnAttente : IssueOperation.Executee, reference, _soldes[modele.Numero]);
+                }
             }
-            _deja[d.Cle] = resultat;
+            // Comme l'API : seule une opération enregistrée est rejouable ; un refus peut être resaisi avec la même clé.
+            if (resultat.Issue is IssueOperation.Executee or IssueOperation.EnAttente) _deja[d.Cle] = (guichetier.Login, resultat);
             return Task.FromResult(resultat);
         }
     }

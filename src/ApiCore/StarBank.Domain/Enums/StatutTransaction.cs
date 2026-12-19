@@ -4,5 +4,8 @@ public enum StatutTransaction
 {
     EnAttente,
     Validee,
-    Rejetee
+    Rejetee,
+
+    /// <summary>Opération du guichet exécutée sous le seuil de validation : mouvement immédiat, aucun décideur.</summary>
+    Executee
 }

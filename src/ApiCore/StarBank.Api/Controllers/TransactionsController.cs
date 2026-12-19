@@ -49,6 +49,24 @@ public class TransactionsController(TransactionService service) : ControllerBase
         return await service.ListerDecisionsAsync(depuis!.Value.UtcDateTime, jusqua!.Value.UtcDateTime, statut, q, page, taille, ct);
     }
 
+    /// <summary>
+    /// Opérations d'espèces du guichet exécutées sans validation (statut Executee) sur [depuis, jusqua[, les plus récentes d'abord,
+    /// avec les totaux de dépôts et de retraits. Période de 31 jours au plus (400 sinon).
+    /// </summary>
+    [HttpGet("executees")]
+    [Authorize(Policy = Politiques.ValidationOperations)]
+    public async Task<ActionResult<OperationsExecuteesDto>> ListerExecutees(
+        [FromQuery] DateTimeOffset? depuis, [FromQuery] DateTimeOffset? jusqua, CancellationToken ct)
+    {
+        if (depuis is null) ModelState.AddModelError(nameof(depuis), "La date de début est obligatoire.");
+        if (jusqua is null) ModelState.AddModelError(nameof(jusqua), "La date de fin est obligatoire.");
+        if (depuis is { } d && jusqua is { } j && (j <= d || j - d > TimeSpan.FromDays(PeriodeMaxJours)))
+            ModelState.AddModelError(nameof(jusqua), $"La période doit être positive et ne pas dépasser {PeriodeMaxJours} jours.");
+        if (!ModelState.IsValid) return ValidationProblem();
+
+        return await service.ListerExecuteesAsync(depuis!.Value.UtcDateTime, jusqua!.Value.UtcDateTime, ct);
+    }
+
     /// <summary>La décision d'une transaction ; 404 si elle n'existe pas ou n'est pas encore décidée.</summary>
     [HttpGet("{id:guid}/decision")]
     [Authorize(Policy = Politiques.ValidationOperations)]

@@ -34,8 +34,88 @@
     return;
 }
 
+@if (Model.ErreurAction is not null)
+{
+    <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+}
+
 <div class="sb-grid2 sb-grid2--haut">
     <div class="sb-col">
+        @if (vue.PeutOuvrir)
+        {
+            <section aria-labelledby="t-ouvrir" class="sb-carte">
+                <div class="sb-pile">
+                    <h2 id="t-ouvrir" class="sb-titre-carte">Ouvrir la caisse</h2>
+                    <p class="sb-meta">La caisse n'est pas ouverte : aucun dépôt ni retrait n'est possible avant. Elle ne peut être ouverte qu'une fois par jour.</p>
+                </div>
+                <form method="post" asp-page-handler="Ouvrir" novalidate class="sb-pile-16">
+                    <sb-champ for="FondsOuverture" libelle="Fonds d'ouverture" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 5 000 000"
+                              aide="@($"Espèces remises au guichet ce matin, de 0 à {StarBank.BackOffice.Commun.Formatage.Format.Francs(ReglesGuichet.FondsMaximum)}.")" />
+                    <div class="sb-fin">
+                        <sb-bouton variante="Principal" type="submit" icone="plus">Ouvrir la caisse</sb-bouton>
+                    </div>
+                </form>
+            </section>
+        }
+
+        @if (vue.PeutCloturer)
+        {
+            <section aria-labelledby="t-cloturer" class="sb-carte">
+                <div class="sb-pile">
+                    <h2 id="t-cloturer" class="sb-titre-carte">Clôturer la caisse</h2>
+                    <p class="sb-meta">Comptez les espèces en caisse : l'écart avec les <span class="fw-600 c-ink">@vue.EspecesAttendues?.Montant</span> attendus sera enregistré. Une caisse clôturée ne se rouvre pas aujourd'hui.</p>
+                </div>
+                <form method="post" asp-page-handler="Cloturer" novalidate class="sb-pile-16">
+                    <sb-champ for="EspecesComptees" libelle="Espèces comptées" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 4 800 000"
+                              aide="Le montant total des espèces présentes dans la caisse, sans décimales." />
+                    <div class="sb-fin">
+                        <sb-bouton variante="Secondaire" type="submit">Clôturer la caisse</sb-bouton>
+                    </div>
+                </form>
+            </section>
+        }
+
+        @if (vue.Cloture is { } cloture)
+        {
+            <section aria-labelledby="t-cloture" class="sb-carte">
+                <div class="sb-carte-tete">
+                    <h2 id="t-cloture" class="sb-titre-carte">Caisse clôturée à @cloture.Heure</h2>
+                    <sb-pastille statut="@cloture.Pastille">@cloture.Libelle</sb-pastille>
+                </div>
+                <dl class="infos">
+                    <div><dt>Espèces comptées</dt><dd class="num">@cloture.Comptees</dd></div>
+                    <div><dt>Espèces attendues</dt><dd class="num">@cloture.Attendues</dd></div>
+                    <div><dt>Écart</dt><dd class="num">@cloture.Ecart</dd></div>
+                </dl>
+            </section>
+        }
+
+        @if (vue.ApresCloture.Count > 0)
+        {
+            <section aria-labelledby="t-apres-cloture" class="sb-carte">
+                <div class="sb-carte-tete">
+                    <div class="sb-pile">
+                        <h2 id="t-apres-cloture" class="sb-titre-carte">Décidées après la clôture</h2>
+                        <p class="sb-meta">Validées ou rejetées par la comptabilité depuis la clôture : l'écart ci-dessus reste celui de la clôture.</p>
+                    </div>
+                </div>
+                <ul class="liste-8 liste-nue" aria-label="Opérations décidées après la clôture">
+                    @foreach (var o in vue.ApresCloture)
+                    {
+                        <li class="op">
+                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                            <span class="op-corps">
+                                <span class="ell op-libelle">@o.Titulaire</span>
+                                <span class="ell op-meta">Décidée à @o.HeureDecision · @o.Libelle · <span class="mono">@o.Compte</span> · <span class="mono">@o.Reference</span></span>
+                            </span>
+                            <sb-pastille statut="@o.Pastille" class="op-statut">@o.Statut</sb-pastille>
+                            <span class="op-montant@(o.Credit ? " op-montant--credit" : "")">@o.Montant</span>
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
         <section aria-labelledby="t-recherche" class="sb-carte">
             <div class="sb-carte-tete">
                 <div class="sb-pile">
@@ -98,12 +178,15 @@
                     <p class="sb-display">@total.Montant</p>
                     <p class="sb-texte-2">@total.Libelle</p>
                 </div>
-                <dl class="infos">
-                    @foreach (var l in vue.Especes)
-                    {
-                        <div><dt>@l.Libelle@if (l.Note is not null){<span class="infos-note">@l.Note</span>}</dt><dd class="num">@l.Montant</dd></div>
-                    }
-                </dl>
+                @if (vue.Especes.Count > 0)
+                {
+                    <dl class="infos">
+                        @foreach (var l in vue.Especes)
+                        {
+                            <div><dt>@l.Libelle@if (l.Note is not null){<span class="infos-note">@l.Note</span>}</dt><dd class="num">@l.Montant</dd></div>
+                        }
+                    </dl>
+                }
                 @if (total.Note is not null)
                 {
                     <p class="alerte-attente">@total.Note</p>
@@ -116,6 +199,7 @@
                 <li><span class="numerotee-n">1</span><span class="numerotee-t">Jusqu'à @StarBank.BackOffice.Commun.Formatage.Format.Francs(ReglesGuichet.SeuilValidation), l'opération est exécutée tout de suite.</span></li>
                 <li><span class="numerotee-n">2</span><span class="numerotee-t">Au-delà, elle attend la validation d'un comptable (quatre yeux) : motif obligatoire.</span></li>
                 <li><span class="numerotee-n">3</span><span class="numerotee-t">Pour un retrait, la pièce présentée doit être celle du titulaire.</span></li>
+                <li><span class="numerotee-n">4</span><span class="numerotee-t">La caisse s'ouvre avec un fonds, avant la première opération, et se clôture avec les espèces comptées.</span></li>
             </ol>
         </section>
     </aside>

@@ -17,6 +17,11 @@ public sealed record SyntheseVue(string Libelle, int Validees, string MontantVal
 
 public sealed record RejetVue(string Reference, string Client, string Compte, string Operation, string Montant, string Par, string Motif);
 
+public sealed record OperationExecuteeVue(string Reference, string Heure, string Client, string Compte, string Operation, string Montant, bool Credit, string Par);
+
+/// <summary>Espèces du guichet exécutées sous le seuil, sans validation : totaux et liste de la journée.</summary>
+public sealed record EspecesGuichetVue(string Depots, string MontantDepots, string Retraits, string MontantRetraits, IReadOnlyList<OperationExecuteeVue> Operations);
+
 /// <summary>État du jour de la comptabilité (pas de maquette : DESIGN.md), déjà mis en forme. Export CSV inclus.</summary>
 public sealed class VueEtatDuJour
 {
@@ -38,11 +43,19 @@ public sealed class VueEtatDuJour
     public SyntheseVue? Total { get; init; }
     public IReadOnlyList<SyntheseVue> ParComptable { get; init; } = [];
     public IReadOnlyList<RejetVue> Rejets { get; init; } = [];
+
+    /// <summary>Null si l'API ne donne pas les espèces du guichet.</summary>
+    public EspecesGuichetVue? Especes { get; init; }
+
+    /// <summary>Vrai s'il n'y a aucune décision (les espèces du guichet, elles, peuvent exister).</summary>
     public bool Vide { get; init; }
     public string? MessageErreur { get; init; }
     public string? ReferenceIncident { get; init; }
 
     public bool EnErreur => MessageErreur is not null;
+
+    /// <summary>L'export contient les décisions et les espèces exécutées du jour.</summary>
+    public bool PeutExporter => !EnErreur && (!Vide || Especes is { Operations.Count: > 0 });
 
     private static readonly string[] LibellesKpi = ["DÉCISIONS", "MONTANT VALIDÉ", "MONTANT REJETÉ", "EN ATTENTE"];
 
@@ -128,6 +141,12 @@ public sealed class VueEtatDuJour
             Rejets = rejetees.Select(d => new RejetVue(d.Reference, d.Client, d.Compte, d.Operation, Format.Francs(d.Montant),
                 $"{d.DecidePar} · {Format.EnAgence(d.DecideLe).ToString("HH\\:mm", CultureInfo.InvariantCulture)}", d.Motif)).ToList(),
             Vide = e.Decisions.Count == 0,
+            Especes = e.Especes is { } esp
+                ? new EspecesGuichetVue(Nombre(esp.Depots, "dépôt"), Format.Francs(esp.MontantDepots), Nombre(esp.Retraits, "retrait"), Format.Francs(esp.MontantRetraits),
+                    esp.Operations.Select(o => new OperationExecuteeVue(o.Reference,
+                        Format.EnAgence(o.SaisieLe).ToString("HH\\:mm", CultureInfo.InvariantCulture), o.Client, o.Compte, o.Operation,
+                        Format.Francs(o.Montant), o.Operation == "Dépôt", o.SaisiePar)).ToList())
+                : null,
         };
     }
 
@@ -154,13 +173,23 @@ public sealed class VueEtatDuJour
     private static readonly string[] EnTetesCsv =
         ["Référence", "Compte", "Client", "Opération", "Montant (FCFA)", "Saisie par", "Saisie le", "Décision", "Décidé par", "Décidé le", "Motif"];
 
-    /// <summary>Une ligne par décision, au format de <see cref="ExportCsv"/> ; montants sans séparateur de milliers.</summary>
+    /// <summary>Décision des espèces du guichet exécutées sous le seuil, sans décideur.</summary>
+    public const string DecisionExecutee = "Exécutée sans validation";
+
+    /// <summary>
+    /// Une ligne par décision, puis une par espèce exécutée au guichet (colonne Décision « Exécutée sans validation », ni décideur
+    /// ni motif), au format de <see cref="ExportCsv"/> ; montants sans séparateur de milliers.
+    /// </summary>
     public static byte[] Csv(EtatDuJour e) => ExportCsv.Fichier(EnTetesCsv, e.Decisions.Select(d => new[]
     {
         d.Reference, d.Compte, d.Client, d.Operation, d.Montant.ToString("0", CultureInfo.InvariantCulture),
         d.SaisiePar, DateCsv(d.SaisieLe), d.Decision == DecisionTransaction.Rejeter ? "Rejetée" : "Validée",
         d.DecidePar, DateCsv(d.DecideLe), d.Motif,
-    }));
+    }).Concat((e.Especes?.Operations ?? []).OrderBy(o => o.SaisieLe).Select(o => new[]
+    {
+        o.Reference, o.Compte, o.Client, o.Operation, o.Montant.ToString("0", CultureInfo.InvariantCulture),
+        o.SaisiePar, DateCsv(o.SaisieLe), DecisionExecutee, "", "", "",
+    })));
 
     private static string DateCsv(DateTimeOffset d) => Format.EnAgence(d).ToString("dd'/'MM'/'yyyy HH\\:mm", CultureInfo.InvariantCulture);
 }

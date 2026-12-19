@@ -34,7 +34,7 @@ public sealed class ModuleGuichet : IModuleBackOffice
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AjouterClientFacticeSeulement<IGuichetApi, FakeGuichetApi>(configuration, "Guichet");
+        services.AjouterClientApi<IGuichetApi, HttpGuichetApi, FakeGuichetApi>(configuration, "Guichet");
     }
 
     /// <summary>Pastille « Journal du jour » : opérations du guichetier en attente de validation. Une panne n'empêche pas le menu.</summary>

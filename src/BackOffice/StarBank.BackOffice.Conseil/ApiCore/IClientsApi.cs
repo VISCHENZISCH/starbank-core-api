@@ -147,7 +147,7 @@ public sealed record PortefeuilleAcces(
     int Page,
     int Taille);
 
-public enum PieceIdentite { CarteIdentite, Passeport, Cip, CarteSejour }
+public enum PieceIdentite { CarteIdentite, Passeport, Cip, CarteSejour, CarteConsulaire }
 
 /// <param name="Prenom">Vide pour un professionnel.</param>
 /// <param name="Nom">Nom de famille, ou raison sociale pour un professionnel.</param>

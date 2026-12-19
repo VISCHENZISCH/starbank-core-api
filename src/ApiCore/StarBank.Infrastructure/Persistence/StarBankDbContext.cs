@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Domain.Entities;
+using StarBank.Domain.Common;
 
 namespace StarBank.Infrastructure.Persistence;
 
@@ -10,7 +11,27 @@ public class StarBankDbContext(DbContextOptions<StarBankDbContext> options) : Db
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<Compte> Comptes => Set<Compte>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
+    public DbSet<Caisse> Caisses => Set<Caisse>();
     public DbSet<JournalAudit> JournauxAudit => Set<JournalAudit>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        TenirRechercheAJour();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        TenirRechercheAJour();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>NomRecherche (prénom + nom, minuscules sans accents) suit chaque client ajouté ou modifié.</summary>
+    private void TenirRechercheAJour()
+    {
+        foreach (var entree in ChangeTracker.Entries<Client>().Where(e => e.State is EntityState.Added or EntityState.Modified))
+            entree.Entity.NomRecherche = Texte.PourRecherche($"{entree.Entity.Prenom} {entree.Entity.Nom}");
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

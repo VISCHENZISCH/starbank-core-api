@@ -62,6 +62,8 @@ public class StatsTransactionsDto
     public int EnAttente { get; set; }
     public int Validees { get; set; }
     public int Rejetees { get; set; }
+    /// <summary>Opérations du guichet exécutées sous le seuil, sans validation (mouvement de fonds immédiat).</summary>
+    public int Executees { get; set; }
     /// <summary>Transactions saisies depuis minuit UTC.</summary>
     public int SaisiesAujourdhui { get; set; }
 }

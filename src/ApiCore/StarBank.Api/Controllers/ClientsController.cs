@@ -27,6 +27,16 @@ public class ClientsController(ClientService service) : ControllerBase
         return CreatedAtAction(nameof(Obtenir), new { id = client.Id }, client);
     }
 
+    /// <summary>Renseigne la pièce d'identité d'un client existant : 204. Le numéro n'est jamais conservé ni journalisé.</summary>
+    [HttpPut("{id:guid}/piece")]
+    [Authorize(Policy = Politiques.GestionClientele)]
+    [Consumes("application/xml")]
+    public async Task<IActionResult> DefinirPiece(Guid id, PieceClientRequest req, CancellationToken ct)
+    {
+        await service.DefinirPieceAsync(id, req, ct);
+        return NoContent();
+    }
+
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]

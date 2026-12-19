@@ -56,6 +56,19 @@ public class HttpTransactionsEnAttenteApiTests
         <Statut>{statut}</Statut><DecidePar>compta.02</DecidePar><DecideLe>{decideLe}</DecideLe>{(motif is null ? "<Motif />" : $"<Motif>{motif}</Motif>")}</{element}>
         """;
 
+    private static string Executees() =>
+        """
+        <OperationsExecutees>
+          <Resume><Depots>1</Depots><MontantDepots>100000</MontantDepots><Retraits>1</Retraits><MontantRetraits>30000.50</MontantRetraits></Resume>
+          <Elements>
+            <Operation><Reference>TRX-2</Reference><NumeroCompte>CPT-0091</NumeroCompte><Client>Élodie Dossou</Client><Type>Retrait</Type>
+              <Montant>30000.50</Montant><SaisiePar>guichet.01</SaisiePar><SaisieLe>2026-12-17T08:30:00</SaisieLe></Operation>
+            <Operation><Reference>TRX-1</Reference><NumeroCompte>CPT-0091</NumeroCompte><Client>Élodie Dossou</Client><Type>Depot</Type>
+              <Montant>100000</Montant><SaisiePar>guichet.01</SaisiePar><SaisieLe>2026-12-17T07:00:00Z</SaisieLe></Operation>
+          </Elements>
+        </OperationsExecutees>
+        """;
+
     private static string Page(string decisions, int total, int page = 1, int taille = 50) =>
         $"""
         <PageDecisions>{decisions}<Total>{total}</Total><Page>{page}</Page><Taille>{taille}</Taille>
@@ -247,6 +260,7 @@ public class HttpTransactionsEnAttenteApiTests
     {
         var (api, serveur) = Creer(a => a.Chemin.Contains("en-attente")
             ? (HttpStatusCode.OK, "<TransactionsEnAttente>" + EnAttente() + "</TransactionsEnAttente>")
+            : a.Chemin.Contains("executees") ? (HttpStatusCode.OK, Executees())
             : (HttpStatusCode.OK, Page(Decision(decideLe: "2026-12-17T09:00:00Z") + Decision(decideLe: "2026-12-17T07:30:00Z"), 2, taille: 500)));
 
         var etat = await api.LireEtatDuJourAsync(Comptable, new DateOnly(2026, 12, 17), CancellationToken.None);
@@ -259,12 +273,25 @@ public class HttpTransactionsEnAttenteApiTests
         Assert.Equal([new DateTimeOffset(2026, 12, 17, 7, 30, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 17, 9, 0, 0, TimeSpan.Zero)],
             etat.Decisions.Select(d => d.DecideLe));
         Assert.Single(etat.EnAttente!);
+
+        // Espèces du guichet exécutées sans validation : même intervalle [minuit, minuit + 1 jour[ en heure de l'agence.
+        var executees = serveur.Appels.Single(a => a.Chemin.Contains("executees"));
+        Assert.StartsWith("/api/transactions/executees?", executees.Chemin);
+        Assert.Contains("depuis=2026-12-17T00%3A00%3A00.0000000%2B01%3A00", executees.Chemin);
+        Assert.Contains("jusqua=2026-12-18T00%3A00%3A00.0000000%2B01%3A00", executees.Chemin);
+        var especes = etat.Especes!;
+        Assert.Equal((1, 100_000m, 1, 30_000.50m), (especes.Depots, especes.MontantDepots, especes.Retraits, especes.MontantRetraits));
+        Assert.Equal(["TRX-2", "TRX-1"], especes.Operations.Select(o => o.Reference));
+        Assert.Equal(("Retrait", "CPT-0091", "Élodie Dossou", "guichet.01"),
+            (especes.Operations[0].Operation, especes.Operations[0].Compte, especes.Operations[0].Client, especes.Operations[0].SaisiePar));
+        Assert.Equal(new DateTimeOffset(2026, 12, 17, 8, 30, 0, TimeSpan.Zero), especes.Operations[0].SaisieLe); // sans fuseau : UTC
+        Assert.Equal("Dépôt", especes.Operations[1].Operation);
     }
 
     [Fact]
     public async Task L_etat_d_un_jour_passe_n_appelle_pas_les_transactions_en_attente()
     {
-        var (api, serveur) = Creer(_ => (HttpStatusCode.OK, Page(Decision(), 1, taille: 500)));
+        var (api, serveur) = Creer(a => a.Chemin.Contains("executees") ? (HttpStatusCode.OK, Executees()) : (HttpStatusCode.OK, Page(Decision(), 1, taille: 500)));
 
         var etat = await api.LireEtatDuJourAsync(Comptable, new DateOnly(2026, 12, 10), CancellationToken.None);
 
@@ -276,13 +303,14 @@ public class HttpTransactionsEnAttenteApiTests
     [Fact]
     public async Task L_etat_du_jour_lit_toutes_les_pages()
     {
-        var (api, serveur) = Creer(a => a.Chemin.Contains("page=1&")
+        var (api, serveur) = Creer(a => a.Chemin.Contains("executees") ? (HttpStatusCode.OK, Executees())
+            : a.Chemin.Contains("page=1&")
             ? (HttpStatusCode.OK, Page(Decision() + Decision(), 3, page: 1, taille: 500))
             : (HttpStatusCode.OK, Page(Decision(), 3, page: 2, taille: 500)));
 
         var etat = await api.LireEtatDuJourAsync(Comptable, new DateOnly(2026, 12, 10), CancellationToken.None);
 
         Assert.Equal(3, etat.Decisions.Count);
-        Assert.Equal(2, serveur.Appels.Count);
+        Assert.Equal(2, serveur.Appels.Count(a => a.Chemin.Contains("decisions")));
     }
 }

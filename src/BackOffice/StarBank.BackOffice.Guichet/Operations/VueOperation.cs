@@ -64,6 +64,8 @@ public sealed class VueOperation
     [
         (TypePiece.CarteIdentite, "cni", "Carte d'identité", "CNI"),
         (TypePiece.Passeport, "passeport", "Passeport", "Passeport"),
+        (TypePiece.Cip, "cip", "CIP", "CIP"),
+        (TypePiece.CarteSejour, "sejour", "Carte de séjour", "Carte de séjour"),
         (TypePiece.CarteConsulaire, "consulaire", "Carte consulaire", "Carte consulaire"),
     ];
 
@@ -77,6 +79,13 @@ public sealed class VueOperation
 
     /// <summary>Pièce présentée, masquée de la même façon : « Passeport · ••••2046 ».</summary>
     public static string PieceMasquee(PiecePresentee p) => PieceMasquee(p.Type, p.Numero.Length <= 4 ? p.Numero : p.Numero[^4..]);
+
+    /// <summary>
+    /// Comme l'API Core (Texte.NumeroPiece) : majuscules, sans espaces ni tirets. Le « / » est gardé, comme à l'enregistrement
+    /// par le Conseil : sinon une pièce enregistrée avec un tiret ou une barre ne pourrait jamais être présentée au guichet.
+    /// </summary>
+    public static string NormaliserPiece(string? numero) =>
+        new string((numero ?? "").Where(c => !char.IsWhiteSpace(c) && c != '-').ToArray()).ToUpperInvariant();
 
     // ---------- Montant ----------
 
@@ -111,15 +120,20 @@ public sealed class VueOperation
         if (sens == SensGuichet.Retrait)
         {
             var type = LirePiece(s.Piece);
-            var numero = new string((s.NumeroPiece ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
-            if (type is null)
+            var numero = NormaliserPiece(s.NumeroPiece);
+            if (compte.Piece is null)
+                erreurs[nameof(SaisieOperation.Piece)] =
+                    "Aucune pièce n'est enregistrée pour ce titulaire : le retrait est impossible au guichet. Orientez le client vers son conseiller.";
+            else if (type is null)
                 erreurs[nameof(SaisieOperation.Piece)] = "Choisissez la pièce présentée par le client.";
-            if (numero.Length < ReglesGuichet.NumeroPieceMin || numero.Length > ReglesGuichet.NumeroPieceMax || !numero.All(char.IsAsciiLetterOrDigit))
+            if (numero.Length < ReglesGuichet.NumeroPieceMin || numero.Length > ReglesGuichet.NumeroPieceMax
+                || !numero.All(c => char.IsAsciiLetterOrDigit(c) || c == '/'))
                 erreurs[nameof(SaisieOperation.NumeroPiece)] =
                     $"Saisissez le numéro de la pièce : {ReglesGuichet.NumeroPieceMin} à {ReglesGuichet.NumeroPieceMax} lettres ou chiffres.";
-            else if (type is { } t && (t != compte.Piece.Type || !numero.EndsWith(compte.Piece.Fin, StringComparison.OrdinalIgnoreCase)))
+            else if (compte.Piece is { } enregistree && type is { } t
+                     && (t != enregistree.Type || !numero.EndsWith(enregistree.Fin, StringComparison.OrdinalIgnoreCase)))
                 erreurs[nameof(SaisieOperation.NumeroPiece)] =
-                    $"Cette pièce ne correspond pas à celle du titulaire ({PieceMasquee(compte.Piece.Type, compte.Piece.Fin)}).";
+                    $"Cette pièce ne correspond pas à celle du titulaire ({PieceMasquee(enregistree.Type, enregistree.Fin)}).";
             if (type is { } tp && numero.Length > 0) piece = new PiecePresentee(tp, numero);
         }
 
@@ -160,7 +174,7 @@ public sealed class VueOperation
             Initiales = Revendications.Initiales(c.Titulaire),
             Ligne = LigneCompte(c),
             Solde = Format.Francs(c.Solde),
-            PieceEnregistree = PieceMasquee(c.Piece.Type, c.Piece.Fin),
+            PieceEnregistree = c.Piece is { } pe ? PieceMasquee(pe.Type, pe.Fin) : "aucune pièce enregistrée",
             Bloque = c.Statut == StatutCompteGuichet.Bloque,
             Pieces = DefinitionsPieces.Select(d => new ChoixPieceVue(d.Code, d.Libelle, d.Type == pieceChoisie)).ToList(),
             RecapMontant = montant is { } m ? Format.Francs(m) : "—",

@@ -9,6 +9,7 @@ public interface IStarBankDbContext
     DbSet<Client> Clients { get; }
     DbSet<Compte> Comptes { get; }
     DbSet<Transaction> Transactions { get; }
+    DbSet<Caisse> Caisses { get; }
     DbSet<JournalAudit> JournauxAudit { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

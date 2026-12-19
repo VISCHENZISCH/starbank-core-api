@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Auth;
+using StarBank.Application.Guichet;
 using StarBank.Infrastructure.Persistence;
 using StarBank.Infrastructure.Securite;
 
@@ -27,6 +28,12 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(SecondFacteurOptions.Section))
             .Validate(o => SecondFacteurOptions.CleValide(o.Cle), "SecondFacteur:Cle doit être une clé base64 de 32 octets exactement.")
             .ValidateOnStart();
+        services.AddOptions<PiecesOptions>()
+            .Bind(configuration.GetSection(PiecesOptions.Section))
+            .Validate(o => PiecesOptions.CleValide(o.Cle), "Pieces:Cle doit être une clé base64 de 32 octets au moins.")
+            .ValidateOnStart();
+        services.AddSingleton<IEmpreintePiece, EmpreintePiece>();
+        services.AddOptions<GuichetOptions>().Bind(configuration.GetSection(GuichetOptions.Section));
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ISecondFacteurService, SecondFacteurService>();
 
