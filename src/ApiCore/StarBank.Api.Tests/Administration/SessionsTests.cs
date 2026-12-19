@@ -174,7 +174,7 @@ public class SessionsTests
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var s = await usine.SessionAsync(BaseAdministration.Sid(jeton));
-        Assert.Equal(FermetureSession.Revocation, s.Fermeture);
+        Assert.Equal(FermetureSession.Desactivation, s.Fermeture);
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public class SessionsTests
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal(FermetureSession.Revocation, (await usine.SessionAsync(BaseAdministration.Sid(jeton))).Fermeture);
+        Assert.Equal(FermetureSession.ChangementRole, (await usine.SessionAsync(BaseAdministration.Sid(jeton))).Fermeture);
         Assert.Equal(0, await usine.BaseAsync(db => db.Sessions.CountAsync(s => s.EmployeId == cible.Id && s.FermeeLe == null)));
     }
 
@@ -221,8 +221,39 @@ public class SessionsTests
             UsineApi.Xml($"<Reinitialisation><Motif>{Motif}</Motif><NouveauMotDePasse>Provisoire-2026-xyz</NouveauMotDePasse></Reinitialisation>"));
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal(FermetureSession.Revocation, (await usine.SessionAsync(BaseAdministration.Sid(jeton))).Fermeture);
+        Assert.Equal(FermetureSession.ReinitialisationMotDePasse, (await usine.SessionAsync(BaseAdministration.Sid(jeton))).Fermeture);
         Assert.Equal(HttpStatusCode.Unauthorized, await BaseAdministration.StatutMoiAsync(usine, jeton));
+    }
+
+    [Fact]
+    public async Task La_reinitialisation_du_second_facteur_ferme_les_sessions_de_l_employe()
+    {
+        await using var usine = new UsineApi();
+        await usine.AjouterEmployeAsync("rh.01", Role.RH);
+        var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+        var jetonRh = await usine.ConnexionCompleteAsync("rh.01");
+        var jeton = await usine.ConnexionCompleteAsync("guichet.01");
+
+        var r = await usine.ClientXml(jetonRh).PostAsync($"api/employes/{cible.Id}/reinitialiser-second-facteur",
+            UsineApi.Xml($"<ChangementEtat><Motif>{Motif}</Motif></ChangementEtat>"));
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(FermetureSession.ReinitialisationSecondFacteur, (await usine.SessionAsync(BaseAdministration.Sid(jeton))).Fermeture);
+        Assert.Equal(HttpStatusCode.Unauthorized, await BaseAdministration.StatutMoiAsync(usine, jeton));
+    }
+
+    [Theory]
+    [InlineData(FermetureSession.Desactivation)]
+    [InlineData(FermetureSession.ChangementRole)]
+    [InlineData(FermetureSession.ReinitialisationMotDePasse)]
+    [InlineData(FermetureSession.ReinitialisationSecondFacteur)]
+    public void Le_plus_long_motif_de_fermeture_tient_dans_la_colonne(FermetureSession motif)
+    {
+        using var db = new StarBank.Infrastructure.Persistence.StarBankDbContext(
+            new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<StarBank.Infrastructure.Persistence.StarBankDbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var colonne = db.Model.FindEntityType(typeof(StarBank.Domain.Entities.SessionEmploye))!.FindProperty("Fermeture")!;
+        Assert.True(motif.ToString().Length <= colonne.GetMaxLength());
     }
 
     [Fact]

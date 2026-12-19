@@ -14,7 +14,7 @@ public class SessionEmployeConfiguration : IEntityTypeConfiguration<SessionEmplo
         // L'identifiant est celui du jeton (sid) : il n'est jamais généré par la base.
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.Property(s => s.AdresseIp).HasMaxLength(45).IsRequired();
-        builder.Property(s => s.Fermeture).HasConversion<string>().HasMaxLength(20);
+        builder.Property(s => s.Fermeture).HasConversion<string>().HasMaxLength(30);
 
         builder.HasIndex(s => s.EmployeId);
         builder.HasIndex(s => new { s.FermeeLe, s.ExpireLe });

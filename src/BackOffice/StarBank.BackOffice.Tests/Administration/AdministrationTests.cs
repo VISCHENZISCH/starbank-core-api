@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Administration.ApiCore;
+using StarBank.BackOffice.Commun.Modules;
 using StarBank.BackOffice.Administration.Supervision;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
@@ -162,6 +163,7 @@ public class AdministrationTests
         Assert.All(liste, p => Assert.Equal(OrigineParametre.ApiCore, p.Origine));
         Assert.Equal(liste.Count, liste.Select(p => p.Cle).Distinct().Count());
         Assert.Contains(liste, p => p.Cle == "Guichet:SeuilValidation");
+        Assert.All(liste, p => Assert.Equal(p.Cle.StartsWith("Code:", StringComparison.Ordinal), p.Source == SourceParametre.Code));
     }
 
     // ---------- Sessions et tableau de bord ----------
@@ -346,8 +348,8 @@ public class AdministrationTests
         var api = new FakeAdministrationApi(Options.Create(new DemoOptions()), TimeProvider.System);
         var cles = (await api.LireParametresAsync(CancellationToken.None)).Select(p => p.Cle).ToList();
         Assert.Contains("Guichet:FondsMaximum", cles);
-        Assert.Contains("SecondFacteur:EchecsMax", cles);
-        Assert.Contains("Connexion:Tentatives", cles);
+        Assert.Contains("Code:SecondFacteur:EchecsMax", cles);
+        Assert.Contains("Code:Connexion:Tentatives", cles);
         Assert.DoesNotContain(cles, c => c.StartsWith("Comptes:", StringComparison.Ordinal)); // l'API Core n'applique pas le dépôt initial
     }
 
@@ -399,6 +401,8 @@ public class AdministrationTests
         Assert.Contains("Non appliqué par l'API Core", html);
         Assert.Contains("Appliqué par le back-office", html);
         Assert.Contains("Appliqué par l'API Core", html);
+        Assert.Contains("Modifiable dans la configuration", html);
+        Assert.Contains("Fixé dans le code", html);
         Assert.DoesNotContain("Écart avec l'API Core", html);
     }
 
@@ -407,7 +411,7 @@ public class AdministrationTests
     {
         await using var u = new UsineBackOffice();
         u.Remplacements.Add(s => s.AddSingleton<IAdministrationApi>(new ApiParametres(
-            new ParametreBanque("Guichet", "Guichet:SeuilValidation", "Seuil de validation (quatre yeux)", "2000000", OrigineParametre.ApiCore, "Seuil de l'API."))));
+            new ParametreBanque("Guichet", "Guichet:SeuilValidation", "Seuil de validation (quatre yeux)", "2000000", OrigineParametre.ApiCore, "Seuil de l'API.", SourceParametre.Configuration))));
         var html = await PageAsync(u, "/Administration/Parametres");
 
         Assert.Contains("Écart avec l'API Core", html);
@@ -420,8 +424,8 @@ public class AdministrationTests
     [Fact]
     public void Fusion_des_parametres_regles()
     {
-        ParametreBanque Api(string cle, string valeur) => new("Guichet", cle, "L " + cle, valeur, OrigineParametre.ApiCore, "d");
-        ParametreBanque Bo(string cle, string valeur, OrigineParametre o) => new("Guichet", cle, "L " + cle, valeur, o, "d");
+        ParametreBanque Api(string cle, string valeur) => new("Guichet", cle, "L " + cle, valeur, OrigineParametre.ApiCore, "d", SourceParametre.Configuration);
+        ParametreBanque Bo(string cle, string valeur, OrigineParametre o) => new("Guichet", cle, "L " + cle, valeur, o, "d", SourceParametre.Code);
 
         var groupes = VueParametres.Fusionner(
             [Api("A", "1000"), Api("B", "10"), Api("Guichet:MontantMax", "500000"), Api("Actif", "true")],
@@ -441,6 +445,8 @@ public class AdministrationTests
         Assert.Equal(Format.Francs(500_000m), lignes[2].Valeur);
         Assert.Equal("Oui", lignes[3].Valeur);
         Assert.Equal(Format.Entier(1000), lignes[0].Valeur);
+        Assert.Equal(SourceParametre.Configuration, lignes[0].Source);
+        Assert.Equal(SourceParametre.Code, lignes[4].Source);
     }
 
     [Fact]

@@ -40,10 +40,14 @@ public class ParametresEtStatistiquesTests
         Assert.Equal("1000", parCle["Guichet:MontantMinimum"].Element("Valeur")!.Value);
         Assert.Equal("50000000", parCle["Guichet:MontantMaximum"].Element("Valeur")!.Value);
         Assert.Equal("100000000", parCle["Guichet:FondsMaximum"].Element("Valeur")!.Value);
-        Assert.Equal("5", parCle["SecondFacteur:EchecsMax"].Element("Valeur")!.Value);
-        Assert.Equal("10", parCle["Connexion:Tentatives"].Element("Valeur")!.Value);
-        Assert.Equal("12", parCle["MotDePasse:LongueurMin"].Element("Valeur")!.Value);
+        Assert.Equal("5", parCle["Code:SecondFacteur:EchecsMax"].Element("Valeur")!.Value);
+        Assert.Equal("10", parCle["Code:Connexion:Tentatives"].Element("Valeur")!.Value);
+        Assert.Equal("12", parCle["Code:MotDePasse:LongueurMin"].Element("Valeur")!.Value);
         Assert.Equal("Guichet", parCle["Guichet:SeuilValidation"].Element("Categorie")!.Value);
+        Assert.Equal("Configuration", parCle["Guichet:SeuilValidation"].Element("Source")!.Value);
+        Assert.Equal("Configuration", parCle["Jwt:DureeMinutes"].Element("Source")!.Value);
+        Assert.Equal("Code", parCle["Code:Connexion:Tentatives"].Element("Source")!.Value);
+        Assert.All(parCle, p => Assert.Equal(p.Key.StartsWith("Code:"), p.Value.Element("Source")!.Value == "Code"));
         Assert.All(parCle.Values, p =>
         {
             Assert.False(string.IsNullOrWhiteSpace(p.Element("Libelle")!.Value));

@@ -3,6 +3,7 @@ using System.Text;
 using System.Web;
 using StarBank.BackOffice.Administration.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore;
+using StarBank.BackOffice.Commun.Modules;
 
 namespace StarBank.BackOffice.Tests.Administration;
 
@@ -351,8 +352,8 @@ public class HttpAdministrationApiTests
         var (api, serveur) = Creer(_ => (HttpStatusCode.OK,
             """
             <Parametres>
-              <Parametre><Categorie>Guichet</Categorie><Cle>Guichet:SeuilValidation</Cle><Libelle>Seuil de validation</Libelle><Valeur>1000000</Valeur><Description>Au-delà, validation.</Description></Parametre>
-              <Parametre><Categorie>Sécurité</Categorie><Cle>SecondFacteur:Actif</Cle><Libelle>Second facteur</Libelle><Valeur>true</Valeur><Description>Code à 6 chiffres.</Description></Parametre>
+              <Parametre><Categorie>Guichet</Categorie><Cle>Guichet:SeuilValidation</Cle><Libelle>Seuil de validation</Libelle><Valeur>1000000</Valeur><Description>Au-delà, validation.</Description><Source>Configuration</Source></Parametre>
+              <Parametre><Categorie>Sécurité</Categorie><Cle>SecondFacteur:Actif</Cle><Libelle>Second facteur</Libelle><Valeur>true</Valeur><Description>Code à 6 chiffres.</Description><Source>Code</Source></Parametre>
             </Parametres>
             """));
 
@@ -360,7 +361,7 @@ public class HttpAdministrationApiTests
 
         Assert.Equal("/api/admin/parametres", serveur.Appels.Single().Route);
         Assert.Equal(2, liste.Count);
-        Assert.Equal(new ParametreBanque("Guichet", "Guichet:SeuilValidation", "Seuil de validation", "1000000", OrigineParametre.ApiCore, "Au-delà, validation."), liste[0]);
+        Assert.Equal(new ParametreBanque("Guichet", "Guichet:SeuilValidation", "Seuil de validation", "1000000", OrigineParametre.ApiCore, "Au-delà, validation.", SourceParametre.Configuration), liste[0]);
         Assert.Equal(("Sécurité", "true"), (liste[1].Categorie, liste[1].Valeur));
     }
 

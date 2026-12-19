@@ -13,7 +13,8 @@ namespace StarBank.Api.Administration;
 
 /// <summary>
 /// Les réglages que l'API applique réellement, lus depuis ses options et ses règles fixes.
-/// Jamais une clé ni un secret : les clés JWT, du second facteur et des pièces n'y figurent pas.
+/// Source Configuration : valeur lue d'une section d'options (clé de configuration) ; source Code : constante du code,
+/// dont la clé porte le préfixe « Code: ». Jamais une clé ni un secret : les clés JWT, du second facteur et des pièces n'y figurent pas.
 /// </summary>
 public class CatalogueParametres(
     IOptions<GuichetOptions> guichet,
@@ -21,6 +22,9 @@ public class CatalogueParametres(
     IOptions<SecondFacteurOptions> secondFacteur,
     IOptions<ForwardedHeadersOptions> reseau)
 {
+    /// <summary>Préfixe des clés de constantes du code : elles ne ressemblent ainsi pas à une clé de configuration.</summary>
+    public const string PrefixeCode = "Code:";
+
     private const string CatGuichet = "Guichet";
     private const string CatJeton = "Jeton d'accès";
     private const string CatSecondFacteur = "Second facteur";
@@ -52,24 +56,24 @@ public class CatalogueParametres(
 
             P(CatSecondFacteur, "SecondFacteur:Emetteur", "Nom affiché dans l'application d'authentification",
                 secondFacteur.Value.Emetteur, "Nom de l'émetteur du code à 6 chiffres."),
-            P(CatSecondFacteur, "SecondFacteur:EchecsMax", "Codes erronés avant blocage", Entier(AuthService.MaxEchecsSecondFacteur),
+            P(CatSecondFacteur, "Code:SecondFacteur:EchecsMax", "Codes erronés avant blocage", Entier(AuthService.MaxEchecsSecondFacteur),
                 "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par la RH."),
-            P(CatSecondFacteur, "SecondFacteur:DureeDefiMinutes", "Durée du défi de connexion",
+            P(CatSecondFacteur, "Code:SecondFacteur:DureeDefiMinutes", "Durée du défi de connexion",
                 Entier((int)DefiService.Duree.TotalMinutes), "Minutes pour saisir le code après le mot de passe."),
-            P(CatSecondFacteur, "SecondFacteur:PasSecondes", "Pas du code (secondes)", Entier(Totp.PasSecondes),
+            P(CatSecondFacteur, "Code:SecondFacteur:PasSecondes", "Pas du code (secondes)", Entier(Totp.PasSecondes),
                 "Un même code ne peut servir qu'une fois."),
-            P(CatSecondFacteur, "SecondFacteur:Chiffres", "Longueur du code", Entier(Totp.Chiffres), "Nombre de chiffres du code."),
+            P(CatSecondFacteur, "Code:SecondFacteur:Chiffres", "Longueur du code", Entier(Totp.Chiffres), "Nombre de chiffres du code."),
 
-            P(CatConnexion, "Connexion:Tentatives", "Tentatives par fenêtre", Entier(AuthentificationExtensions.QuotaTentatives),
+            P(CatConnexion, "Code:Connexion:Tentatives", "Tentatives par fenêtre", Entier(AuthentificationExtensions.QuotaTentatives),
                 "Connexions, codes, vérifications et changements de mot de passe par adresse IP et par fenêtre."),
-            P(CatConnexion, "Connexion:FenetreSecondes", "Fenêtre du quota (secondes)",
+            P(CatConnexion, "Code:Connexion:FenetreSecondes", "Fenêtre du quota (secondes)",
                 Entier(AuthentificationExtensions.QuotaFenetreSecondes), "Durée de la fenêtre du quota ; au-delà, l'API répond 429."),
 
-            P(CatMotDePasse, "MotDePasse:LongueurMin", "Longueur minimale", Entier(PolitiqueMotDePasse.LongueurMin),
+            P(CatMotDePasse, "Code:MotDePasse:LongueurMin", "Longueur minimale", Entier(PolitiqueMotDePasse.LongueurMin),
                 "Caractères exigés à la création, à la réinitialisation et au changement."),
-            P(CatMotDePasse, "MotDePasse:LongueurMax", "Longueur maximale", Entier(PolitiqueMotDePasse.LongueurMax),
+            P(CatMotDePasse, "Code:MotDePasse:LongueurMax", "Longueur maximale", Entier(PolitiqueMotDePasse.LongueurMax),
                 "Caractères acceptés au plus."),
-            P(CatMotDePasse, "MotDePasse:ChangementObligatoire", "Changement à la première connexion", Booleen(true),
+            P(CatMotDePasse, "Code:MotDePasse:ChangementObligatoire", "Changement à la première connexion", Booleen(true),
                 "Un mot de passe choisi ou réinitialisé par la RH est provisoire."),
 
             P(CatReseau, "Reseau:ProxysDeConfiance", "Proxys de confiance", Liste(r.KnownProxies.Select(a => a.ToString())),
@@ -79,11 +83,11 @@ public class CatalogueParametres(
             P(CatReseau, "Reseau:SautsLus", "Sauts lus dans X-Forwarded-For", Entier(r.ForwardLimit ?? 0),
                 "Nombre de proxys traversés avant l'API."),
 
-            P(CatAudit, "Audit:TailleMaxPage", "Taille maximale d'une page du journal", Entier(AuditService.TailleMax),
+            P(CatAudit, "Code:Audit:TailleMaxPage", "Taille maximale d'une page du journal", Entier(AuditService.TailleMax),
                 "Entrées d'audit renvoyées au plus par appel."),
-            P(CatAudit, "Audit:ExportJoursMax", "Période maximale d'un export (jours)", Entier(AdministrationService.ExportJoursMax),
+            P(CatAudit, "Code:Audit:ExportJoursMax", "Période maximale d'un export (jours)", Entier(AdministrationService.ExportJoursMax),
                 "Durée la plus longue d'un export du journal d'audit."),
-            P(CatAudit, "Sessions:IntervalleActiviteSecondes", "Précision de la dernière activité (secondes)",
+            P(CatAudit, "Code:Sessions:IntervalleActiviteSecondes", "Précision de la dernière activité (secondes)",
                 Entier((int)SessionService.IntervalleActivite.TotalSeconds),
                 "La dernière activité d'une session n'est mise à jour qu'une fois par intervalle.")
         };
@@ -91,7 +95,11 @@ public class CatalogueParametres(
     }
 
     private static ParametreDto P(string categorie, string cle, string libelle, string valeur, string description) =>
-        new() { Categorie = categorie, Cle = cle, Libelle = libelle, Valeur = valeur, Description = description };
+        new()
+        {
+            Categorie = categorie, Cle = cle, Libelle = libelle, Valeur = valeur, Description = description,
+            Source = cle.StartsWith(PrefixeCode, StringComparison.Ordinal) ? SourceParametre.Code : SourceParametre.Configuration
+        };
 
     private static string Nombre(decimal v) => v.ToString(CultureInfo.InvariantCulture);
     private static string Entier(int v) => v.ToString(CultureInfo.InvariantCulture);

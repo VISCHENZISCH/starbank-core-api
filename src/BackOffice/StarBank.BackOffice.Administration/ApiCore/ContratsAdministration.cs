@@ -1,3 +1,4 @@
+using StarBank.BackOffice.Commun.Modules;
 using System.Xml.Serialization;
 
 namespace StarBank.BackOffice.Administration.ApiCore;
@@ -176,4 +177,5 @@ public sealed class ParametreXml
     public string Libelle { get; set; } = string.Empty;
     public string Valeur { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public SourceParametre Source { get; set; }
 }

@@ -29,6 +29,7 @@
                         <th scope="col">Paramètre</th>
                         <th scope="col">Valeur</th>
                         <th scope="col">Origine</th>
+                        <th scope="col">Réglage</th>
                         <th scope="col">Description</th>
                     </tr>
                 </thead>
@@ -45,6 +46,7 @@
                                 }
                             </td>
                             <td><sb-pastille statut="@(p.Origine == OrigineParametre.Manquant ? StatutPastille.Attente : StatutPastille.Ok)">@Model.Origine(p.Origine)</sb-pastille></td>
+                            <td class="nowrap">@Model.Source(p.Source)</td>
                             <td>
                                 <span class="t-14 c-ink-2">@p.Description</span>
                                 @if (p.Avertissement is not null)

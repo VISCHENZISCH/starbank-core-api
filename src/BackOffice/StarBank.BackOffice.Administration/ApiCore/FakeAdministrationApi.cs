@@ -1,3 +1,4 @@
+using StarBank.BackOffice.Commun.Modules;
 using System.Globalization;
 using System.Net;
 using Microsoft.Extensions.Options;
@@ -202,18 +203,18 @@ public sealed class FakeAdministrationApi : IAdministrationApi
         IReadOnlyList<ParametreBanque> liste =
         [
             new("Guichet", "Guichet:SeuilValidation", "Seuil de validation", "1000000", OrigineParametre.ApiCore,
-                "Au-delà de ce montant, une opération attend la validation d'un comptable."),
-            new("Guichet", "Guichet:MontantMinimum", "Montant minimum", "1000", OrigineParametre.ApiCore, "Montant le plus bas accepté pour une opération de guichet."),
-            new("Guichet", "Guichet:MontantMaximum", "Montant maximum", "50000000", OrigineParametre.ApiCore, "Montant le plus haut accepté pour une opération de guichet."),
-            new("Guichet", "Guichet:FondsMaximum", "Fonds maximum", "100000000", OrigineParametre.ApiCore, "Plafond des fonds d'ouverture déclarés pour une caisse."),
-            new("Jeton d'accès", "Jwt:DureeMinutes", "Durée de vie du jeton", "60", OrigineParametre.ApiCore, "Minutes de validité d'un jeton d'accès, donc d'une session."),
-            new("Second facteur", "SecondFacteur:EchecsMax", "Codes erronés avant blocage", "5", OrigineParametre.ApiCore,
-                "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par la RH."),
-            new("Quotas de connexion", "Connexion:Tentatives", "Tentatives par fenêtre", "10", OrigineParametre.ApiCore,
-                "Connexions, codes, vérifications et changements de mot de passe par adresse IP et par fenêtre."),
-            new("Quotas de connexion", "Connexion:FenetreSecondes", "Fenêtre du quota (secondes)", "60", OrigineParametre.ApiCore, "Durée de la fenêtre du quota ; au-delà, l'API répond 429."),
-            new("Mots de passe", "MotDePasse:LongueurMin", "Longueur minimale", "12", OrigineParametre.ApiCore, "Caractères exigés à la création, à la réinitialisation et au changement."),
-            new("Audit et sessions", "Audit:ExportJoursMax", "Période maximale d'un export (jours)", "366", OrigineParametre.ApiCore, "Durée la plus longue d'un export du journal d'audit."),
+                "Au-delà de ce montant, une opération attend la validation d'un comptable.", SourceParametre.Configuration),
+            new("Guichet", "Guichet:MontantMinimum", "Montant minimum", "1000", OrigineParametre.ApiCore, "Montant le plus bas accepté pour une opération de guichet.", SourceParametre.Configuration),
+            new("Guichet", "Guichet:MontantMaximum", "Montant maximum", "50000000", OrigineParametre.ApiCore, "Montant le plus haut accepté pour une opération de guichet.", SourceParametre.Configuration),
+            new("Guichet", "Guichet:FondsMaximum", "Fonds maximum", "100000000", OrigineParametre.ApiCore, "Plafond des fonds d'ouverture déclarés pour une caisse.", SourceParametre.Configuration),
+            new("Jeton d'accès", "Jwt:DureeMinutes", "Durée de vie du jeton", "60", OrigineParametre.ApiCore, "Minutes de validité d'un jeton d'accès, donc d'une session.", SourceParametre.Configuration),
+            new("Second facteur", "Code:SecondFacteur:EchecsMax", "Codes erronés avant blocage", "5", OrigineParametre.ApiCore,
+                "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par la RH.", SourceParametre.Code),
+            new("Quotas de connexion", "Code:Connexion:Tentatives", "Tentatives par fenêtre", "10", OrigineParametre.ApiCore,
+                "Connexions, codes, vérifications et changements de mot de passe par adresse IP et par fenêtre.", SourceParametre.Code),
+            new("Quotas de connexion", "Code:Connexion:FenetreSecondes", "Fenêtre du quota (secondes)", "60", OrigineParametre.ApiCore, "Durée de la fenêtre du quota ; au-delà, l'API répond 429.", SourceParametre.Code),
+            new("Mots de passe", "Code:MotDePasse:LongueurMin", "Longueur minimale", "12", OrigineParametre.ApiCore, "Caractères exigés à la création, à la réinitialisation et au changement.", SourceParametre.Code),
+            new("Audit et sessions", "Code:Audit:ExportJoursMax", "Période maximale d'un export (jours)", "366", OrigineParametre.ApiCore, "Durée la plus longue d'un export du journal d'audit.", SourceParametre.Code),
         ];
         return Task.FromResult(liste);
     }
@@ -243,6 +244,7 @@ public sealed class FakeAdministrationApi : IAdministrationApi
     private static readonly (string Action, string Libelle, bool Sensible)[] Routes =
     [
         ("POST api/auth/connexion", "Connexion", false),
+        ("POST api/auth/second-facteur", "Second facteur (code et enrôlement)", false),
         ("POST api/transactions", "Saisie d'une opération", false),
         ("POST api/transactions/{id:guid}/valider", "Validation d'une transaction", true),
         ("POST api/transactions/{id:guid}/rejeter", "Rejet d'une transaction", true),
@@ -252,6 +254,7 @@ public sealed class FakeAdministrationApi : IAdministrationApi
         ("GET api/comptes/{id:guid}/transactions", "Consultation des opérations d'un compte", false),
         ("POST api/clients", "Création d'un client", false),
         ("GET api/clients/{id:guid}", "Consultation d'une fiche client", false),
+        ("PUT api/clients/{id:guid}/piece", "Enregistrement de la pièce d'un client", true),
         ("POST api/employes", "Création d'un employé", true),
         ("POST api/employes/{id:guid}/desactiver", "Désactivation d'un employé", true),
         ("GET api/admin/statistiques", "Statistiques d'administration", false),
@@ -263,7 +266,7 @@ public sealed class FakeAdministrationApi : IAdministrationApi
     private static (string Libelle, bool Sensible) Classer(string action, string code)
     {
         var route = Routes.FirstOrDefault(r => r.Action == action);
-        var sensible = route.Sensible || code is "403" or "429" || (code == "401" && action == "POST api/auth/connexion");
+        var sensible = route.Sensible || code is "403" or "429" || (code == "401" && action is "POST api/auth/connexion" or "POST api/auth/second-facteur");
         return (route.Libelle ?? action, sensible);
     }
 

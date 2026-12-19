@@ -8,7 +8,7 @@ namespace StarBank.BackOffice.Administration.Supervision;
 
 /// <param name="Valeur">Déjà mise en forme (« 1 000 000 F », « Oui »).</param>
 /// <param name="Avertissement">Renseigné quand le back-office applique, pour la même règle, une valeur différente de celle de l'API Core.</param>
-public sealed record LigneParametre(string Categorie, string Cle, string Libelle, string Valeur, OrigineParametre Origine, string Description, string? Avertissement);
+public sealed record LigneParametre(string Categorie, string Cle, string Libelle, string Valeur, OrigineParametre Origine, string Description, string? Avertissement, SourceParametre Source);
 
 public sealed record GroupeParametres(string Categorie, IReadOnlyList<LigneParametre> Lignes);
 
@@ -25,15 +25,15 @@ public static class VueParametres
     /// </summary>
     public static IReadOnlyList<ParametreBanque> DuBackOffice(ConfigurationPostes postes, IEnumerable<ReglageBackOffice>? declares = null) =>
     [
-        .. (declares ?? []).Select(r => new ParametreBanque(r.Categorie, r.Cle, r.Libelle, r.Valeur, OrigineParametre.BackOffice, r.Description)),
-        new("Comptes", "Comptes:DepotInitialMinimum", "Dépôt initial minimum", "10000", OrigineParametre.Manquant, "À l'ouverture d'un compte par le conseiller."),
-        new("Comptes", "Comptes:DepotInitialMaximum", "Dépôt initial maximum", "100000000", OrigineParametre.Manquant, "Au-delà, l'ouverture passe par la direction d'agence."),
+        .. (declares ?? []).Select(r => new ParametreBanque(r.Categorie, r.Cle, r.Libelle, r.Valeur, OrigineParametre.BackOffice, r.Description, r.Source)),
+        new("Comptes", "Comptes:DepotInitialMinimum", "Dépôt initial minimum", "10000", OrigineParametre.Manquant, "À l'ouverture d'un compte par le conseiller.", SourceParametre.Code),
+        new("Comptes", "Comptes:DepotInitialMaximum", "Dépôt initial maximum", "100000000", OrigineParametre.Manquant, "Au-delà, l'ouverture passe par la direction d'agence.", SourceParametre.Code),
         new("Décisions", "BackOffice:MotifMinimum", "Motif d'une décision", "20", OrigineParametre.BackOffice,
-            "Nombre minimal de caractères du motif, vérifié par le back-office ; l'API Core limite le motif à 500 caractères."),
+            "Nombre minimal de caractères du motif, vérifié par le back-office ; l'API Core limite le motif à 500 caractères.", SourceParametre.Code),
         new("Journal", "BackOffice:ExportMaximum", "Entrées d'un export CSV du journal", IAdministrationApi.ExportMaximum.ToString(CultureInfo.InvariantCulture),
-            OrigineParametre.BackOffice, "Plafond de l'export CSV de l'écran Journal d'audit."),
+            OrigineParametre.BackOffice, "Plafond de l'export CSV de l'écran Journal d'audit.", SourceParametre.Code),
         new("Postes", "BackOffice:Postes:ExigerReseauInterne", "Réseau interne exigé à la connexion", postes.ExigerReseauInterne ? "true" : "false",
-            OrigineParametre.BackOffice, "Le back-office refuse la connexion d'un poste hors des réseaux internes (voir « Postes autorisés »)."),
+            OrigineParametre.BackOffice, "Le back-office refuse la connexion d'un poste hors des réseaux internes (voir « Postes autorisés »).", SourceParametre.Configuration),
     ];
 
     public static IReadOnlyList<GroupeParametres> Fusionner(IReadOnlyList<ParametreBanque> api, IReadOnlyList<ParametreBanque> backOffice)
@@ -51,7 +51,7 @@ public static class VueParametres
     }
 
     private static LigneParametre Ligne(ParametreBanque p, string? avertissement) =>
-        new(p.Categorie, p.Cle, p.Libelle, MiseEnForme(p), p.Origine, p.Description, avertissement);
+        new(p.Categorie, p.Cle, p.Libelle, MiseEnForme(p), p.Origine, p.Description, avertissement, p.Source);
 
     private static bool Egales(string a, string b) =>
         decimal.TryParse(a, NumberStyles.Number, CultureInfo.InvariantCulture, out var x)

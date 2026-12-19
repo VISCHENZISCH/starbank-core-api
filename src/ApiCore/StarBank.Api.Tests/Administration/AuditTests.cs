@@ -64,10 +64,25 @@ public class AuditTests
     [InlineData("GET api/clients", "429", true)]
     [InlineData("POST api/auth/connexion", "401", true)]
     [InlineData("POST api/auth/connexion", "200", false)]
-    [InlineData("POST api/auth/second-facteur", "401", false)]
+    [InlineData("POST api/auth/second-facteur", "401", true)]
+    [InlineData("POST api/auth/second-facteur", "200", false)]
+    [InlineData("PUT api/clients/{id:guid}/piece", "200", true)]
     [InlineData("GET api/clients", "404", false)]
     public void Le_caractere_sensible_suit_la_route_et_le_resultat(string action, string resultat, bool attendu) =>
         Assert.Equal(attendu, ClassementAudit.Sensible(action, resultat));
+
+    [Fact]
+    public void Le_remplissage_de_la_migration_reprend_le_classement_de_l_api()
+    {
+        var sql = new StarBank.Infrastructure.Persistence.Migrations.Administration().UpOperations
+            .OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>()
+            .Select(o => o.Sql).Single(t => t.Contains("\"Sensible\" = ", StringComparison.Ordinal));
+        var listee = System.Text.RegularExpressions.Regex.Matches(sql.Split(" OR ")[0], "'([^']+)'").Select(m => m.Groups[1].Value);
+
+        Assert.Equal(ClassementAudit.ActionsSensibles.Order(), listee.Order());
+        Assert.Contains("'403', '429'", sql);
+        Assert.Contains($"'{ClassementAudit.ActionConnexion}', '{ClassementAudit.ActionSecondFacteur}'", sql);
+    }
 
     // ---------- Remplissage par le middleware ----------
 

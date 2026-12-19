@@ -26,6 +26,8 @@ public class ParametresModel(IAdministrationApi api, IOptions<ConfigurationPoste
         _ => "Non appliqué par l'API Core",
     };
 
+    public string Source(SourceParametre s) => s == SourceParametre.Configuration ? "Modifiable dans la configuration" : "Fixé dans le code";
+
     public async Task<IActionResult> OnGetAsync()
     {
         try

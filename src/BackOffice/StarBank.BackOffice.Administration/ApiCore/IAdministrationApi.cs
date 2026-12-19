@@ -1,3 +1,4 @@
+using StarBank.BackOffice.Commun.Modules;
 namespace StarBank.BackOffice.Administration.ApiCore;
 
 /// <summary>
@@ -149,4 +150,5 @@ public enum OrigineParametre
 
 /// <param name="Cle">Clé stable du réglage (« Guichet:SeuilValidation ») : sert à rapprocher les réglages de l'API Core et ceux du back-office.</param>
 /// <param name="Valeur">Texte invariant (« 1000000 », « true ») ; la mise en forme se fait à l'affichage.</param>
-public sealed record ParametreBanque(string Categorie, string Cle, string Libelle, string Valeur, OrigineParametre Origine, string Description);
+/// <param name="Source">Modifiable dans la configuration, ou fixé dans le code (clé préfixée « Code: » côté API Core).</param>
+public sealed record ParametreBanque(string Categorie, string Cle, string Libelle, string Valeur, OrigineParametre Origine, string Description, SourceParametre Source);

@@ -4,17 +4,18 @@ namespace StarBank.Api.Audit;
 /// Libellé lisible et caractère « sensible » d'une entrée du journal d'audit, classés par l'API à partir de l'action
 /// (« METHODE route », telle que l'inscrit AuditMiddleware). Une route absente de la table garde son action comme libellé.
 /// Sensible : une décision irréversible, un acte de sécurité ou d'habilitation, un export ; et, quel que soit
-/// l'appel, tout résultat 403 ou 429 et tout 401 sur la connexion.
+/// l'appel, tout résultat 403 ou 429 et tout 401 sur la connexion ou sur le second facteur.
 /// </summary>
 public static class ClassementAudit
 {
     public const string ActionConnexion = "POST api/auth/connexion";
+    public const string ActionSecondFacteur = "POST api/auth/second-facteur";
 
     private static readonly Dictionary<string, (string Libelle, bool Sensible)> Routes = new()
     {
         // Authentification
         [ActionConnexion] = ("Connexion", false),
-        ["POST api/auth/second-facteur"] = ("Second facteur (code et enrôlement)", false),
+        [ActionSecondFacteur] = ("Second facteur (code et enrôlement)", false),
         ["POST api/auth/deconnexion"] = ("Déconnexion", false),
         ["POST api/auth/verification"] = ("Vérification du mot de passe", false),
         ["GET api/auth/moi"] = ("Consultation de son profil", false),
@@ -36,7 +37,7 @@ public static class ClassementAudit
         ["GET api/clients/{id:guid}"] = ("Consultation d'une fiche client", false),
         ["POST api/clients"] = ("Création d'un client", false),
         ["PUT api/clients/{id:guid}"] = ("Modification d'un client", false),
-        ["PUT api/clients/{id:guid}/piece"] = ("Enregistrement de la pièce d'un client", false),
+        ["PUT api/clients/{id:guid}/piece"] = ("Enregistrement de la pièce d'un client", true),
         ["GET api/comptes/{id:guid}"] = ("Consultation d'un compte", false),
         ["POST api/comptes"] = ("Ouverture d'un compte", false),
         ["POST api/comptes/{id:guid}/bloquer"] = ("Blocage d'un compte", true),
@@ -81,7 +82,7 @@ public static class ClassementAudit
     public static bool Sensible(string action, string resultat) =>
         (Routes.TryGetValue(action, out var r) && r.Sensible)
         || resultat is "403" or "429"
-        || (resultat == "401" && action == ActionConnexion);
+        || (resultat == "401" && action is ActionConnexion or ActionSecondFacteur);
 
     /// <summary>Action de la table, pour les tests et le contrôle de couverture des routes.</summary>
     public static bool Connue(string action) => Routes.ContainsKey(action);

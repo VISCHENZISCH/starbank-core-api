@@ -6,9 +6,21 @@ public enum FermetureSession
     /// <summary>L'employé s'est déconnecté.</summary>
     Deconnexion,
 
-    /// <summary>Révocation des sessions de l'employé, désactivation, mot de passe ou second facteur réinitialisé.</summary>
+    /// <summary>Révocation explicite des sessions de l'employé par un administrateur.</summary>
     Revocation,
 
     /// <summary>Un administrateur a fermé cette session.</summary>
-    Administrateur
+    Administrateur,
+
+    /// <summary>L'employé a été désactivé.</summary>
+    Desactivation,
+
+    /// <summary>Le rôle de l'employé a changé : son jeton portait l'ancien.</summary>
+    ChangementRole,
+
+    /// <summary>Son mot de passe a été réinitialisé.</summary>
+    ReinitialisationMotDePasse,
+
+    /// <summary>Son second facteur a été réinitialisé.</summary>
+    ReinitialisationSecondFacteur
 }

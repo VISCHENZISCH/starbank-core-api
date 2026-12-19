@@ -119,7 +119,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         var cible = await ChargerCibleAsync(id, acteurId, "désactiver", ct);
         await VerifierPasDernierAdministrateurAsync(cible, ct);
         cible.Actif = false;
-        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
+        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Desactivation, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }
@@ -144,7 +144,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         cible.EchecsSecondFacteur = 0;
         cible.SecondFacteurDernierPas = null;
         cible.VersionJeton++;
-        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
+        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationSecondFacteur, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }
@@ -161,7 +161,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         // Le jeton porte l'ancien rôle et est déjà refusé (contrôle du rôle à chaque requête) : ses sessions sont fermées
         // pour que la liste des sessions ouvertes ne montre pas une session morte.
         if (cible.Role != req.Role)
-            await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
+            await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ChangementRole, Maintenant(), ct);
         cible.Role = req.Role;
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
@@ -173,7 +173,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         var cible = await ChargerCibleAsync(id, acteurId, "réinitialiser le mot de passe de", ct);
         cible.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         cible.DoitChangerMotDePasse = true; // mot de passe connu de la RH/l'admin : provisoire
-        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Revocation, Maintenant(), ct);
+        await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationMotDePasse, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }

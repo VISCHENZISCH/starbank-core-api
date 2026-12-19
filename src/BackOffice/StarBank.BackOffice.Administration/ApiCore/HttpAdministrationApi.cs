@@ -1,3 +1,4 @@
+using StarBank.BackOffice.Commun.Modules;
 using System.Globalization;
 using System.Net;
 using StarBank.BackOffice.Commun.ApiCore;
@@ -134,7 +135,7 @@ public sealed class HttpAdministrationApi(HttpClient http, TimeProvider horloge)
     public async Task<IReadOnlyList<ParametreBanque>> LireParametresAsync(CancellationToken ct)
     {
         var x = await GetAsync<ParametresXml>("api/admin/parametres", ct);
-        return x.Elements.Select(p => new ParametreBanque(p.Categorie, p.Cle, p.Libelle, p.Valeur, OrigineParametre.ApiCore, p.Description)).ToList();
+        return x.Elements.Select(p => new ParametreBanque(p.Categorie, p.Cle, p.Libelle, p.Valeur, OrigineParametre.ApiCore, p.Description, p.Source)).ToList();
     }
 
     // ---------- Conversions ----------

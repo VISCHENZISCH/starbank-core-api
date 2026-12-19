@@ -211,4 +211,14 @@ public class ParametreDto
     public string Valeur { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>D'où vient le réglage : une section d'options modifiable dans la configuration, ou une constante du code.</summary>
+    public SourceParametre Source { get; set; }
+}
+
+/// <summary>Source d'un paramètre : <see cref="Configuration"/> (modifiable sans recompiler) ou <see cref="Code"/> (constante).</summary>
+public enum SourceParametre
+{
+    Configuration,
+    Code
 }
