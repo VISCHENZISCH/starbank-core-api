@@ -62,17 +62,10 @@ force brute se compte ainsi par poste, et le journal d'audit note le bon poste.
 ### db-core : route de retour et volume nommé
 
 Constat : depuis `api-bancaire`, `nc -zv 10.10.40.10 5432` expire, alors que les routes de `api-bancaire` et la
-règle `10.10.20.20 → 10.10.40.10:5432` de `fw-banque` sont en place. `db-core` n'a pas de route vers
-10.10.20.0/24 dans le compose : sa réponse ne repasse pas par `fw-banque`, et se perd. À confirmer avant de
-modifier quoi que ce soit :
-
-```sh
-sudo docker exec db-core ip route               # attendu : aucune ligne 10.10.20.0/24
-cat /proc/sys/net/bridge/bridge-nf-call-iptables   # attendu : 0, ou fichier absent
-```
-
-Si la seconde commande répond `1`, les règles d'isolation de Docker peuvent aussi bloquer ce trafic : une route
-ne suffirait alors pas.
+règle `10.10.20.20 → 10.10.40.10:5432` de `fw-banque` sont en place. Cause vérifiée le 22/12/2026 : `ip route`
+dans `db-core` ne montre que 10.10.40.0/24. `data-net` étant `internal`, il n'y a pas non plus de route par défaut :
+la réponse vers 10.10.20.20 ne part pas. `br_netfilter` n'est pas chargé sur le VPS, donc l'isolation de Docker ne
+filtre pas le trafic qui passe par `fw-banque` : ajouter la route doit suffire.
 
 De plus, les données de `db-core` sont dans un volume **anonyme** : un `docker compose down` suivi d'un `up`
 repart d'une base vide. La base est vide aujourd'hui, c'est le moment de passer à un volume nommé.
@@ -108,7 +101,8 @@ volumes:
   db-core-data:
 ```
 
-Puis `sudo docker compose up -d db-core`. Au premier démarrage, PostgreSQL recrée `bank_admin` et la base
+Puis `sudo docker compose up -d db-core`, et vérifier depuis l'`api-bancaire` actuel :
+`sudo docker exec api-bancaire nc -zv -w 3 10.10.40.10 5432` doit répondre `open`. Au premier démarrage, PostgreSQL recrée `bank_admin` et la base
 `starbank` à partir de `core.env`. Des rôles créés avant ce changement sont à recréer (étape 2).
 
 PostgreSQL lui-même tourne ensuite sous l'utilisateur `postgres`, sans cette capacité. Autre solution, sans
@@ -121,8 +115,8 @@ doute le même volume anonyme.
 
 ### intranet-rh : route vers l'API
 
-`fw-banque` autorise 10.10.30.10 → 10.10.20.20:443, mais `intranet-rh` ne pose aucune route vers 10.10.20.0/24,
-contrairement aux postes. Sans elle, le back-office ne joindra pas l'API. À ajouter à son bloc :
+`fw-banque` autorise 10.10.30.10 → 10.10.20.20:443, mais `intranet-rh` n'a aucune route vers 10.10.20.0/24
+(vérifié avec `ip route`), contrairement aux postes. Sans elle, le back-office ne joindra pas l'API. À ajouter à son bloc :
 
 ```yaml
     cap_add:
