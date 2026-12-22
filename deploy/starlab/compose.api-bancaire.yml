@@ -1,47 +1,46 @@
-# Proposition pour /opt/starlab/docker-compose.yml : API Core StarBank (api-bancaire) et sa base.
-# À fusionner par Jules dans son compose. Les noms de réseaux ci-dessous (reseau_app, reseau_donnees)
-# sont à remplacer par ceux de StarLab : 10.10.20.0/24 pour les applications, 10.10.40.0/24 pour les données.
+# Proposition pour /opt/starlab/docker-compose.yml : API Core StarBank.
+# REMPLACE le bloc « api-bancaire: » actuel (nginx:alpine). Les noms de réseaux sont ceux de StarLab.
+# La base est db-core (10.10.40.10, déjà en place) : aucun service de base ici. Voir README.md.
 #
-# Ordre au premier lancement (voir README.md du même dossier) :
-#   docker compose up -d db-bancaire                       # base, et création des rôles au premier démarrage
-#   docker compose run --rm api-bancaire-migrations        # migrations, avec le rôle propriétaire
-#   docker compose up -d --build api-bancaire              # API
+# Premier lancement :
+#   docker compose up -d api-bancaire-reseau
+#   docker compose run --rm api-bancaire-migrations      # migrations, avec le rôle propriétaire
+#   docker compose up -d --build api-bancaire
 #
-# Mise à jour : changer le commit dans x-starbank-api.build.context, puis
+# Mise à jour : changer le commit dans x-starbank-api.context, puis
 #   docker compose build api-bancaire api-bancaire-migrations
 #   docker compose run --rm api-bancaire-migrations
 #   docker compose up -d api-bancaire
 
 x-starbank-api: &starbank-api-build
-  # Dépôt public. Épingler un commit (#<sha>) plutôt que #main : on sait exactement ce qui tourne.
-  context: https://github.com/VISCHENZISCH/starbank-core-api.git#main
+  # Dépôt public, commit épinglé : on sait exactement ce qui tourne.
+  context: https://github.com/VISCHENZISCH/starbank-core-api.git#87d107652debe238f868983a1e302520ac367ab3
   dockerfile: src/ApiCore/Dockerfile
 
 services:
-  # ---------- Base de données (à omettre si une base existe déjà en 10.10.40.10) ----------
-  db-bancaire:
-    image: postgres:17-alpine
-    container_name: db-bancaire
+  # ---------- Réseau de l'API : porte l'adresse 10.10.20.20 et les routes vers fw-banque ----------
+  # Seul conteneur avec NET_ADMIN, et il ne fait rien d'autre. L'API partage son réseau sans aucun privilège.
+  # S'il redémarre, relancer ensuite api-bancaire (qui perdrait son réseau).
+  api-bancaire-reseau:
+    image: alpine:3.22
+    container_name: api-bancaire-reseau
     restart: unless-stopped
-    environment:
-      POSTGRES_DB: starbank
-      # Rôle propriétaire des tables : migrations seulement, jamais l'API.
-      POSTGRES_USER: starbank_proprietaire
-      POSTGRES_PASSWORD_FILE: /run/secrets/starbank_proprietaire
-      # Lu par initdb/01-roles.sh pour créer le rôle limité de l'API.
-      STARBANK_API_PASSWORD_FILE: /run/secrets/starbank_api
-    secrets: [starbank_proprietaire, starbank_api]
-    volumes:
-      - db-bancaire:/var/lib/postgresql/data
-      - ./starbank/initdb:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U starbank_proprietaire -d starbank"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt:
+      - no-new-privileges:true
+    # Réglage de l'espace réseau partagé : l'API (utilisateur non root) peut écouter sur le port 80.
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
+    command: >
+      sh -c "ip route replace 10.10.30.0/24 via 10.10.20.254 &&
+      ip route replace 10.10.40.0/24 via 10.10.20.254 &&
+      exec tail -f /dev/null"
     networks:
-      reseau_donnees:
-        ipv4_address: 10.10.40.10
+      core-net:
+        ipv4_address: 10.10.20.20
 
   # ---------- Migrations : se lance, met la base à jour, s'arrête ----------
   api-bancaire-migrations:
@@ -51,12 +50,9 @@ services:
     image: starbank-api-migrations:local
     restart: "no"
     profiles: [migrations]   # jamais lancé par un simple « up » : seulement par « run »
-    env_file: ./starbank/migrations.env   # ConnectionStrings__StarBank avec starbank_proprietaire
-    depends_on:
-      db-bancaire:
-        condition: service_healthy
-    networks:
-      - reseau_donnees
+    env_file: ./db/starbank-migrations.env   # connexion avec starbank_proprietaire
+    network_mode: "service:api-bancaire-reseau"   # sort en 10.10.20.20, flux déjà ouvert vers db-core
+    depends_on: [api-bancaire-reseau]
 
   # ---------- API Core ----------
   api-bancaire:
@@ -66,10 +62,9 @@ services:
     image: starbank-api:local
     container_name: api-bancaire
     restart: unless-stopped
-    env_file: ./starbank/api-bancaire.env   # clés, connexion starbank_api, proxys de confiance
-    depends_on:
-      db-bancaire:
-        condition: service_healthy
+    env_file: ./db/starbank-api.env   # clés, connexion starbank_api, proxys de confiance
+    network_mode: "service:api-bancaire-reseau"
+    depends_on: [api-bancaire-reseau]
     # Durcissement : système de fichiers en lecture seule, aucun privilège.
     read_only: true
     tmpfs:
@@ -77,27 +72,4 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    # Écoute sur le port 80 sans être root (utilisateur app de l'image).
-    sysctls:
-      net.ipv4.ip_unprivileged_port_start: 0
-    networks:
-      reseau_app:
-        ipv4_address: 10.10.20.20
-      reseau_donnees: {}
     # Aucun « ports: » : l'API n'est jamais publiée sur l'hôte ni sur Internet.
-
-secrets:
-  starbank_proprietaire:
-    file: ./starbank/secrets/starbank_proprietaire
-  starbank_api:
-    file: ./starbank/secrets/starbank_api
-
-volumes:
-  db-bancaire:
-
-# À supprimer à la fusion : ces réseaux existent déjà dans StarLab, sous d'autres noms.
-networks:
-  reseau_app:
-    external: true
-  reseau_donnees:
-    external: true
