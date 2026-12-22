@@ -271,6 +271,88 @@ public class AuditTests
         Assert.Equal("false", (await VerifierAsync(usine, jeton, altere)).Element("ContenuIntact")!.Value);
     }
 
+    /// <summary>Export de la veille à maintenant, avec une entrée sensible.</summary>
+    private static async Task<string> ExporterAsync(UsineApi usine, string jeton, Employe admin)
+    {
+        var maintenant = usine.Horloge.GetUtcNow().UtcDateTime;
+        await usine.AjouterAuditAsync("POST api/comptes/{id:guid}/bloquer", "200", "Blocage d'un compte", true, maintenant.AddHours(-1), admin.Id);
+        var depuis = Uri.EscapeDataString(maintenant.AddDays(-1).ToString("o"));
+        var export = await usine.ClientXml(jeton).GetAsync($"api/admin/audit/export?depuis={depuis}");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        return await export.Content.ReadAsStringAsync();
+    }
+
+    /// <summary>Recalcule l'empreinte d'un fichier d'export comme le ferait celui qui le modifie (clé donnée, ou SHA-256 sans clé).</summary>
+    private static string Empreinte(XElement fichier, byte[]? cle)
+    {
+        using var e = new EmpreinteExport(cle);
+        e.AjouterEnTete(fichier.Attribute("Depuis")!.Value, fichier.Attribute("Jusqua")!.Value, fichier.Attribute("Filtres")?.Value);
+        var entrees = fichier.Elements("EntreeAudit").ToList();
+        foreach (var x in entrees)
+        {
+            string? V(string n) => x.Element(n)?.Value;
+            e.AjouterEntree(V("Id")!, V("Horodatage")!, V("EmployeId"), V("Login"), V("Action")!, V("Ressource")!,
+                V("AdresseIp")!, V("Resultat")!, V("Libelle"), V("Sensible"));
+        }
+        return e.Finaliser(entrees.Count);
+    }
+
+    [Fact]
+    public async Task L_export_porte_une_empreinte_hmac_que_seule_la_cle_de_l_api_permet_de_calculer()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+
+        var fichier = XElement.Parse(await ExporterAsync(usine, jeton, admin));
+
+        var empreinte = fichier.Element("Empreinte")!;
+        Assert.Equal(EmpreinteExport.AlgorithmeHmac, empreinte.Attribute("Algorithme")!.Value);
+        Assert.Equal(Empreinte(fichier, UsineApi.CleEmpreinteAudit), empreinte.Value);
+        Assert.NotEqual(Empreinte(fichier, cle: null), empreinte.Value);
+        var trace = await usine.BaseAsync(db => db.JournauxAudit.AsNoTracking().SingleAsync(j => j.Action == "GET api/admin/audit/export"));
+        Assert.Contains("hmac=" + empreinte.Value, trace.Ressource);
+
+        var verdict = await VerifierAsync(usine, jeton, fichier.ToString());
+        Assert.Equal("true", verdict.Element("Authentique")!.Value);
+        Assert.Equal(EmpreinteExport.AlgorithmeHmac, verdict.Element("Algorithme")!.Value);
+    }
+
+    [Fact]
+    public async Task Un_export_modifie_puis_re_empreinte_sans_la_cle_n_est_pas_authentique()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var fichier = XElement.Parse(await ExporterAsync(usine, jeton, admin));
+
+        fichier.Elements("EntreeAudit").First(e => e.Element("Sensible")!.Value == "true").Element("Resultat")!.Value = "403";
+        var autreCle = Enumerable.Range(1, 32).Select(i => (byte)i).ToArray();
+        fichier.Element("Empreinte")!.Value = Empreinte(fichier, autreCle);
+
+        var verdict = await VerifierAsync(usine, jeton, fichier.ToString());
+        Assert.Equal("false", verdict.Element("Authentique")!.Value);
+        Assert.Equal("false", verdict.Element("ContenuIntact")!.Value);
+        Assert.Equal("false", verdict.Element("EnregistreAuJournal")!.Value);
+    }
+
+    [Fact]
+    public async Task Un_export_dont_la_trace_a_disparu_du_journal_reste_authentique_et_le_signale()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var fichier = await ExporterAsync(usine, jeton, admin);
+        await usine.BaseAsync(async db =>
+        {
+            db.JournauxAudit.Remove(await db.JournauxAudit.SingleAsync(j => j.Action == "GET api/admin/audit/export"));
+            return await db.SaveChangesAsync();
+        });
+
+        var verdict = await VerifierAsync(usine, jeton, fichier);
+
+        Assert.Equal("true", verdict.Element("Authentique")!.Value);
+        Assert.Equal("false", verdict.Element("EnregistreAuJournal")!.Value);
+        Assert.Contains("le journal a pu être modifié", verdict.Element("Verdict")!.Value);
+    }
+
     [Fact]
     public async Task L_export_applique_les_memes_filtres_que_le_journal_et_reste_verifiable()
     {

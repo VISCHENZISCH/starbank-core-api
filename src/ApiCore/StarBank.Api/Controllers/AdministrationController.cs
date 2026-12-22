@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Options;
 using StarBank.Api.Administration;
 using StarBank.Api.Audit;
 using StarBank.Api.Securite;
@@ -20,7 +21,8 @@ namespace StarBank.Api.Controllers;
 [Route("api/admin")]
 [Authorize(Policy = Politiques.Administration)]
 public class AdministrationController(
-    AdministrationService service, SessionService sessions, CatalogueParametres parametres, TimeProvider horloge) : ControllerBase
+    AdministrationService service, SessionService sessions, CatalogueParametres parametres, TimeProvider horloge,
+    IOptions<AuditOptions> audit) : ControllerBase
 {
     /// <summary>Tableau de bord : employés, clients, encours par devise, transactions, sécurité sur 24 h.</summary>
     [HttpGet("statistiques")]
@@ -66,7 +68,7 @@ public class AdministrationController(
     /// Export XML du journal d'audit (fichier téléchargé), du plus ancien au plus récent.
     /// depuis obligatoire, jusqua = maintenant par défaut, 366 jours maximum. Filtres facultatifs comme GET api/audit :
     /// q, sensible=true, famille=refus.
-    /// Se termine par une empreinte SHA-256, aussi enregistrée au journal d'audit
+    /// Se termine par une empreinte HMAC-SHA256 (clé de l'API, hors base), aussi enregistrée au journal d'audit
     /// (vérifiable avec POST api/admin/audit/export/verifier).
     /// </summary>
     [HttpGet("audit/export")]
@@ -86,7 +88,7 @@ public class AdministrationController(
         });
         await xml.WriteStartDocumentAsync();
         await xml.WriteStartElementAsync(null, "ExportAudit", null);
-        using var empreinte = new EmpreinteExport();
+        using var empreinte = new EmpreinteExport(audit.Value.CleOctets());
         empreinte.AjouterEnTete(Iso(debut), Iso(fin), filtres);
         await xml.WriteAttributeStringAsync(null, "Depuis", null, Iso(debut));
         await xml.WriteAttributeStringAsync(null, "Jusqua", null, Iso(fin));
@@ -117,30 +119,34 @@ public class AdministrationController(
 
         await Element(xml, "NombreEntrees", nombre.ToString(CultureInfo.InvariantCulture));
 
-        var sha256 = empreinte.Finaliser(nombre);
+        var valeur = empreinte.Finaliser(nombre);
         await xml.WriteStartElementAsync(null, "Empreinte", null);
-        await xml.WriteAttributeStringAsync(null, "Algorithme", null, EmpreinteExport.Algorithme);
-        await xml.WriteStringAsync(sha256);
+        await xml.WriteAttributeStringAsync(null, "Algorithme", null, empreinte.Algorithme);
+        await xml.WriteStringAsync(valeur);
         await xml.WriteEndElementAsync();
 
         await xml.WriteEndElementAsync();
         await xml.WriteEndDocumentAsync();
 
         // Trace l'empreinte au journal : c'est elle qui fait foi lors d'une vérification.
-        HttpContext.Items[AuditMiddleware.CleComplement] = $"sha256={sha256}";
+        HttpContext.Items[AuditMiddleware.CleComplement] = EmpreinteExport.Marque(empreinte.Algorithme) + valeur;
     }
 
     /// <summary>
     /// Vérifie un fichier d'export (envoyé tel quel en corps de requête) : recalcule l'empreinte
     /// et la compare à celle du fichier et à celle enregistrée au journal lors de l'export.
+    /// L'algorithme est lu dans le fichier (attribut Algorithme de l'Empreinte, à la fin) : les deux empreintes sont donc
+    /// calculées au fil de la lecture, HMAC pour un export actuel, SHA-256 pour un export d'avant la clé.
     /// </summary>
     [HttpPost("audit/export/verifier")]
     [Consumes("application/xml", "text/xml")]
     [RequestSizeLimit(200 * 1024 * 1024)]
     public async Task<VerificationExportDto> VerifierExport(CancellationToken ct)
     {
-        using var empreinte = new EmpreinteExport();
+        using var hmac = new EmpreinteExport(audit.Value.CleOctets());
+        using var sha256 = new EmpreinteExport();
         string? empreinteFichier = null;
+        string? algorithme = null;
         string? filtres = null;
         var nombre = 0;
 
@@ -154,7 +160,8 @@ public class AdministrationController(
             if (lecteur.LocalName != "ExportAudit")
                 throw new Domain.Exceptions.DomainException("Ce fichier n'est pas un export du journal d'audit.");
             filtres = lecteur.GetAttribute("Filtres");
-            empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "", filtres);
+            foreach (var empreinte in new[] { hmac, sha256 })
+                empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "", filtres);
             await lecteur.ReadAsync();
 
             while (!lecteur.EOF && !ct.IsCancellationRequested)
@@ -165,12 +172,14 @@ public class AdministrationController(
                     case "EntreeAudit":
                         var e = (XElement)await XNode.ReadFromAsync(lecteur, ct);
                         string? V(string n) => e.Element(n)?.Value;
-                        empreinte.AjouterEntree(V("Id") ?? "", V("Horodatage") ?? "", V("EmployeId"), V("Login"),
-                            V("Action") ?? "", V("Ressource") ?? "", V("AdresseIp") ?? "", V("Resultat") ?? "",
-                            V("Libelle"), V("Sensible"));
+                        foreach (var empreinte in new[] { hmac, sha256 })
+                            empreinte.AjouterEntree(V("Id") ?? "", V("Horodatage") ?? "", V("EmployeId"), V("Login"),
+                                V("Action") ?? "", V("Ressource") ?? "", V("AdresseIp") ?? "", V("Resultat") ?? "",
+                                V("Libelle"), V("Sensible"));
                         nombre++;
                         break;
                     case "Empreinte":
+                        algorithme = lecteur.GetAttribute("Algorithme");
                         empreinteFichier = (await lecteur.ReadElementContentAsStringAsync()).Trim();
                         break;
                     default:
@@ -184,7 +193,11 @@ public class AdministrationController(
             throw new Domain.Exceptions.DomainException($"Fichier XML illisible : {ex.Message}");
         }
 
-        return await service.VerifierExportAsync(empreinteFichier, empreinte.Finaliser(nombre), nombre, ct, filtres);
+        // Sans attribut, ou tout autre que HMAC-SHA256 : ancien export, vérifié en SHA-256 contre le journal.
+        var retenue = algorithme == EmpreinteExport.AlgorithmeHmac ? hmac : sha256;
+        var autre = retenue == hmac ? sha256 : hmac;
+        autre.Finaliser(nombre);
+        return await service.VerifierExportAsync(empreinteFichier, retenue.Finaliser(nombre), retenue.Algorithme, nombre, ct, filtres);
     }
 
     private static string Booleen(bool v) => v ? "true" : "false";

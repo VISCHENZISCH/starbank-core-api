@@ -4,7 +4,8 @@ using System.Text;
 namespace StarBank.Application.Audit;
 
 /// <summary>
-/// Empreinte SHA-256 d'un export du journal d'audit, calculée au fil de l'écriture.
+/// Empreinte d'un export du journal d'audit, calculée au fil de l'écriture : HMAC-SHA256 avec la clé de l'API
+/// (<see cref="AuditOptions.CleEmpreinte"/>) pour tout nouvel export, SHA-256 simple pour vérifier les exports d'avant.
 /// Forme canonique (indépendante de l'indentation XML) : chaque valeur est encodée
 /// « longueur:valeur » (UTF-8) — aucune ambiguïté possible entre champs —, une ligne par bloc :
 ///   ExportAudit | Depuis | Jusqua
@@ -16,8 +17,27 @@ namespace StarBank.Application.Audit;
 /// </summary>
 public sealed class EmpreinteExport : IDisposable
 {
-    public const string Algorithme = "SHA-256";
-    private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+    /// <summary>Exports d'avant la clé : n'importe qui peut recalculer l'empreinte, seul le journal en base fait foi.</summary>
+    public const string AlgorithmeSha256 = "SHA-256";
+
+    /// <summary>Exports actuels : l'empreinte ne se calcule qu'avec la clé de l'API.</summary>
+    public const string AlgorithmeHmac = "HMAC-SHA256";
+
+    private readonly IncrementalHash _hash;
+
+    /// <param name="cle">Clé HMAC ; null pour l'empreinte SHA-256 des anciens exports.</param>
+    public EmpreinteExport(byte[]? cle = null)
+    {
+        _hash = cle is null
+            ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256)
+            : IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, cle);
+        Algorithme = cle is null ? AlgorithmeSha256 : AlgorithmeHmac;
+    }
+
+    public string Algorithme { get; }
+
+    /// <summary>Préfixe de l'empreinte dans la ressource du journal d'audit (« sha256= » ou « hmac= »).</summary>
+    public static string Marque(string algorithme) => algorithme == AlgorithmeHmac ? "hmac=" : "sha256=";
 
     public void Ajouter(params string?[] champs)
     {

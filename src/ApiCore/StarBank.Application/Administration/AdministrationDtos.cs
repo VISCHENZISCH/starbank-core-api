@@ -176,7 +176,10 @@ public class EchecAdresseIpDto
 [XmlRoot("VerificationExport")]
 public class VerificationExportDto
 {
-    /// <summary>Vrai seulement si le contenu est intact ET l'empreinte figure au journal d'audit.</summary>
+    /// <summary>
+    /// Vrai si le contenu est intact et vient de l'API : empreinte HMAC juste (export actuel), ou empreinte SHA-256 juste
+    /// ET présente au journal d'audit (export d'avant la clé).
+    /// </summary>
     public bool Authentique { get; set; }
     public string Verdict { get; set; } = string.Empty;
     public bool ContenuIntact { get; set; }
@@ -189,6 +192,9 @@ public class VerificationExportDto
 
     /// <summary>Filtres déclarés par le fichier (« q=…;sensible=true;famille=refus ») ; null pour un export complet de la période.</summary>
     public string? Filtres { get; set; }
+
+    /// <summary>Algorithme de l'empreinte vérifiée : HMAC-SHA256 (export actuel) ou SHA-256 (export d'avant la clé).</summary>
+    public string Algorithme { get; set; } = string.Empty;
 }
 
 // ---------- 7. Paramètres appliqués ----------

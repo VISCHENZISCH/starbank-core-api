@@ -27,6 +27,9 @@ public class UsineApi : WebApplicationFactory<Program>
 {
     public const string MotDePasse = "Mot-de-passe-de-test-2026";
 
+    /// <summary>Clé HMAC des exports du journal d'audit dans les tests.</summary>
+    public static readonly byte[] CleEmpreinteAudit = Enumerable.Range(141, 32).Select(i => (byte)i).ToArray();
+
     private readonly string _base = "starbank-tests-" + Guid.NewGuid();
 
     /// <summary>Horloge figée de l'API (jetons, défis, codes du second facteur) : n'avance que sur demande des tests.</summary>
@@ -47,6 +50,7 @@ public class UsineApi : WebApplicationFactory<Program>
             ["Jwt:Cle"] = Convert.ToBase64String(Encoding.UTF8.GetBytes("cle-de-test-starbank-api-32-octets-minimum!")),
             ["SecondFacteur:Cle"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
             ["Pieces:Cle"] = Convert.ToBase64String(Enumerable.Range(101, 32).Select(i => (byte)i).ToArray()),
+            ["Audit:CleEmpreinte"] = Convert.ToBase64String(CleEmpreinteAudit),
             ["Logging:LogLevel:Default"] = "Warning",
         };
         foreach (var (cle, valeur) in Configuration) reglages[cle] = valeur;

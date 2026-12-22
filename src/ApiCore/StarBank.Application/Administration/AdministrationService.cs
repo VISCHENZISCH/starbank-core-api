@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Audit;
@@ -264,23 +266,34 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
     }
 
     /// <summary>
-    /// Compare une empreinte recalculée à celle enregistrée au journal lors de l'export
-    /// (le journal est en base : celui qui détient le fichier ne peut pas le modifier).
+    /// Compare une empreinte recalculée à celle du fichier et à celle enregistrée au journal lors de l'export.
+    /// HMAC-SHA256 (exports actuels) : une empreinte juste prouve à elle seule que l'API a produit ce contenu, car la clé
+    /// n'est ni en base ni dans le fichier ; le journal le confirme, et son absence signale un journal touché.
+    /// SHA-256 (exports d'avant la clé) : n'importe qui peut recalculer l'empreinte, seul le journal en base fait foi.
     /// </summary>
     public async Task<VerificationExportDto> VerifierExportAsync(
-        string? empreinteFichier, string empreinteRecalculee, int nombreEntrees, CancellationToken ct, string? filtres = null)
+        string? empreinteFichier, string empreinteRecalculee, string algorithme, int nombreEntrees, CancellationToken ct,
+        string? filtres = null)
     {
-        var marque = $"sha256={empreinteRecalculee}";
+        var hmac = algorithme == EmpreinteExport.AlgorithmeHmac;
+        var marque = EmpreinteExport.Marque(algorithme) + empreinteRecalculee;
         var export = await db.JournauxAudit.AsNoTracking()
             .Where(j => j.Action == "GET api/admin/audit/export" && j.Resultat == "200" && j.Ressource.Contains(marque))
             .OrderBy(j => j.Horodatage)
             .Select(j => new { j.Horodatage, Login = j.Employe != null ? j.Employe.Login : null })
             .FirstOrDefaultAsync(ct);
 
-        var intact = string.Equals(empreinteFichier, empreinteRecalculee, StringComparison.OrdinalIgnoreCase);
-        var verdict = (intact, export is not null) switch
+        var intact = empreinteFichier is not null && CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(empreinteFichier.ToLowerInvariant()), Encoding.ASCII.GetBytes(empreinteRecalculee));
+        var verdict = hmac ? (intact, export is not null) switch
         {
-            (true, true) => "Authentique : contenu intact et export enregistré au journal d'audit.",
+            (true, true) => "Authentique : empreinte HMAC valide (seule l'API détient la clé) et export enregistré au journal d'audit.",
+            (true, false) => "Authentique : empreinte HMAC valide (seule l'API détient la clé), mais l'export manque au journal d'audit : le journal a pu être modifié.",
+            (false, true) => "Empreinte du fichier altérée, mais le contenu correspond à un export enregistré.",
+            (false, false) => "Altéré : le contenu ne correspond ni à l'empreinte du fichier ni à aucun export de StarBank."
+        } : (intact, export is not null) switch
+        {
+            (true, true) => "Authentique : contenu intact et export enregistré au journal d'audit (ancien format SHA-256 : seul le journal en base fait foi).",
             (true, false) => "Non reconnu : l'empreinte du fichier est cohérente, mais aucun export de StarBank ne la porte. Le fichier a pu être fabriqué ou modifié puis ré-empreinté.",
             (false, true) => "Empreinte du fichier altérée, mais le contenu correspond à un export enregistré.",
             (false, false) => "Altéré : le contenu ne correspond ni à l'empreinte du fichier ni à aucun export enregistré."
@@ -288,7 +301,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
 
         return new VerificationExportDto
         {
-            Authentique = intact && export is not null,
+            Authentique = intact && (hmac || export is not null),
             Verdict = verdict,
             ContenuIntact = intact,
             EnregistreAuJournal = export is not null,
@@ -297,7 +310,8 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
             NombreEntrees = nombreEntrees,
             ExporteLe = export?.Horodatage,
             ExportePar = export?.Login,
-            Filtres = string.IsNullOrEmpty(filtres) ? null : filtres
+            Filtres = string.IsNullOrEmpty(filtres) ? null : filtres,
+            Algorithme = algorithme
         };
     }
 
