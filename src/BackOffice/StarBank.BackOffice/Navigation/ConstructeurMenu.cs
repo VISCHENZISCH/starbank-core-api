@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Modules;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Modules;
@@ -8,9 +9,12 @@ namespace StarBank.BackOffice.Navigation;
 
 public sealed record LienMenu(string Libelle, string Url, string Icone, bool Courant, int? Compteur);
 
+/// <summary>Un métier dans la barre latérale. Avec un seul métier, le groupe s'affiche sans titre, toujours ouvert.</summary>
+/// <param name="Compteur">Somme des pastilles du groupe, montrée quand il est replié.</param>
+public sealed record GroupeMenu(string Libelle, bool Ouvert, IReadOnlyList<LienMenu> Liens, IReadOnlyList<LienMenu> Raccourcis, int? Compteur);
+
 public sealed record MenuVue(
-    IReadOnlyList<LienMenu> Principal,
-    IReadOnlyList<LienMenu> Raccourcis,
+    IReadOnlyList<GroupeMenu> Groupes,
     LienMenu? ActionPrincipale,
     string? UrlRecherche,
     string LibelleModule,
@@ -18,7 +22,8 @@ public sealed record MenuVue(
     string Initiales,
     string LibelleRole,
     string Poste,
-    string ExpireDans);
+    string ExpireDans,
+    string Aujourdhui);
 
 /// <summary>
 /// Construit la barre latérale et la barre supérieure depuis les modules auxquels l'employé a accès
@@ -59,30 +64,36 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
         LienMenu Lien(EntreeMenu e) => new(e.Libelle, e.Url, e.Icone, EstCourant(chemin, e.Url),
             e.Cle is not null && compteurs.TryGetValue(e.Cle, out var n) && n > 0 ? n : null);
 
-        var principal = new List<LienMenu>
-        {
-            new("Tableau de bord", UrlTableauDeBord, "accueil", chemin == UrlTableauDeBord, null)
-        };
-        principal.AddRange(modules.SelectMany(m => m.Menu).Select(Lien));
-        // Un seul élément aria-current (DESIGN.md §6) : les raccourcis ne sont jamais « courants ».
-        var raccourcis = modules.SelectMany(m => m.Raccourcis).Select(e => Lien(e) with { Courant = false }).ToList();
-
         // Module « courant » : celui de la zone affichée, sinon le premier accessible (tableau de bord).
         var courant = modules.FirstOrDefault(m => string.Equals(m.Nom, zoneCourante, StringComparison.OrdinalIgnoreCase))
                       ?? modules.FirstOrDefault();
+        // Le tableau de bord « / » est celui du conseiller : les autres métiers y seraient seulement redirigés vers leur page d'accueil.
+        // L'administrateur a déjà le sien : celui du conseiller s'appelle alors « Vue d'ensemble », pour ne pas afficher deux fois le même nom.
+        var plusieurs = modules.Count > 1;
+        var groupes = modules.OrderByDescending(m => m.PolicyRequise == NomsPolicies.Admin).Select(m =>
+        {
+            var liens = m.Menu.Select(Lien).ToList();
+            if (m.PolicyRequise == NomsPolicies.Conseiller)
+                liens.Insert(0, new(plusieurs ? "Vue d'ensemble" : "Tableau de bord", UrlTableauDeBord, plusieurs ? "graphique" : "accueil", chemin == UrlTableauDeBord, null));
+            // Un seul élément aria-current (DESIGN.md §6) : les raccourcis ne sont jamais « courants ».
+            var raccourcis = m.Raccourcis.Select(e => Lien(e) with { Courant = false }).ToList();
+            var total = liens.Sum(l => l.Compteur ?? 0);
+            return new GroupeMenu(m.Libelle, !plusieurs || liens.Any(l => l.Courant) || (chemin != UrlTableauDeBord && m == courant), liens, raccourcis, total > 0 ? total : null);
+        }).ToList();
         var action = courant?.ActionPrincipale is { } a ? Lien(a) : null;
 
         var nom = contexte.User.NomAffiche();
         var ticket = await contexte.AuthenticateAsync();
         return new MenuVue(
-            principal, raccourcis, action,
+            groupes, action,
             modules.Select(m => m.UrlRecherche).FirstOrDefault(u => u is not null),
             courant?.Libelle ?? RolesApi.Libelle(contexte.User.Role()),
             Revendications.NomCourt(nom),
             Revendications.Initiales(nom),
             RolesApi.Libelle(contexte.User.Role()),
             contexte.User.FindFirst(Revendications.Poste)?.Value ?? string.Empty,
-            ExpireDans(ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow));
+            ExpireDans(ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow),
+            Format.DateHeure(DateTimeOffset.UtcNow).Split(',')[0]);
     }
 
     /// <summary>Le lien est courant sur sa page et sur les pages qui en dépendent (/Conseil/Clients/…).</summary>

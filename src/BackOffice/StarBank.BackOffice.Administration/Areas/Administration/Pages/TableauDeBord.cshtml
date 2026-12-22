@@ -5,19 +5,24 @@
     ViewData["Title"] = "Tableau de bord";
     var vue = Model.Vue;
 }
-<div class="sb-entete">
-    <p class="sb-caption">Administration</p>
-    <h1 class="sb-h1">Tableau de bord</h1>
-    @if (!vue.EnErreur)
-    {
-        <p class="sb-texte-2">@vue.SousTitre</p>
-    }
+<div class="sb-entete-ligne">
+    <div class="sb-entete">
+        <h1 class="sb-h1">Tableau de bord</h1>
+        @if (!vue.EnErreur)
+        {
+            <p class="sb-texte-2">@vue.SousTitre</p>
+        }
+    </div>
+    <div class="sb-entete-actions">
+        <sb-bouton variante="Secondaire" href="@LiensAdministration.Journal" icone="bouclier">Journal d'audit</sb-bouton>
+        <a href="@LiensAdministration.TableauDeBord" class="ib tr" aria-label="Actualiser"><sb-icone nom="actualiser" taille="18" /></a>
+    </div>
 </div>
 
 <sb-kpis libelle-aria="Chiffres clés de l'administration">
     @foreach (var k in vue.Kpis)
     {
-        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" jauge="@k.Jauge" />
     }
 </sb-kpis>
 
@@ -27,131 +32,271 @@
     return;
 }
 
-<section aria-labelledby="t-sessions" class="sb-carte">
-    <h2 id="t-sessions" class="sb-titre-carte">Sessions ouvertes</h2>
-    @if (vue.Sessions.Count == 0)
-    {
-        <div class="vide vide--centre vide--h280">
-            <div>
-                <p class="vide-titre">Aucune session ouverte</p>
-                <p class="vide-texte">Les employés connectés apparaîtront ici avec leur poste.</p>
+<div class="bento bento--trois">
+    <section aria-labelledby="t-chaleur" class="sb-carte">
+        <div class="sb-carte-tete sb-carte-tete--haut">
+            <div class="sb-titre-bloc">
+                <h2 id="t-chaleur" class="sb-titre-carte">Actions sensibles</h2>
+                <p class="sb-meta">@(vue.Chaleur?.SousTitre ?? "Par créneau de 2 h")</p>
             </div>
+            @if (vue.Chaleur is not null)
+            {
+                <p class="chaleur-legende" aria-hidden="true">Moins <span class="n-0"></span><span class="n-1"></span><span class="n-2"></span><span class="n-3"></span><span class="n-4"></span> Plus</p>
+            }
         </div>
-    }
-    else
-    {
-        <div class="t-defil">
-            <table class="t t--synthese">
+        @if (vue.Chaleur is { } chaleur)
+        {
+            <table class="chaleur">
+                <caption class="sr-only">Nombre d'actions sensibles par jour et par créneau de deux heures, @chaleur.Resume au total</caption>
                 <thead>
                     <tr>
-                        <th scope="col">Employé</th>
-                        <th scope="col">Rôle</th>
-                        <th scope="col">Adresse IP</th>
-                        <th scope="col">Poste</th>
-                        <th scope="col">Ouverture</th>
-                        <th scope="col">Dernière activité</th>
-                        <th scope="col"><span class="sr-only">Action</span></th>
+                        <td></td>
+                        @foreach (var h in chaleur.Heures)
+                        {
+                            <th scope="col">@h</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var s in vue.Sessions)
+                    @foreach (var j in chaleur.Jours)
                     {
                         <tr>
-                            <td>
-                                <span class="fw-500">@s.Login</span>
-                                @if (s.Courante)
-                                {
-                                    <sb-pastille statut="Ok">Votre session</sb-pastille>
-                                }
-                            </td>
-                            <td>@s.Role</td>
-                            <td>
-                                <span class="mono t-14">@s.Adresse</span>
-                                @if (!s.Interne)
-                                {
-                                    <sb-pastille statut="Erreur">Hors réseau interne</sb-pastille>
-                                }
-                            </td>
-                            <td>
-                                @if (s.PosteInconnu)
-                                {
-                                    <sb-pastille statut="Attente">@s.Poste</sb-pastille>
-                                }
-                                else
-                                {
-                                    @s.Poste
-                                }
-                            </td>
-                            <td>@s.Ouverte</td>
-                            <td>@s.Activite</td>
-                            <td class="droite">
-                                <div class="sb-rangee">
-                                @if (s.Soi)
-                                {
-                                    <sb-bouton variante="DangerContour" compact disabled="disabled" title="Ce sont vos sessions : déconnectez-vous." aria-label="Révoquer toutes les sessions de @s.Login (indisponible : ce sont vos sessions)">Révoquer toutes ses sessions</sb-bouton>
-                                }
-                                else
-                                {
-                                    <sb-bouton variante="DangerContour" compact href="@($"{LiensAdministration.TableauDeBord}?revoquer={s.EmployeId}")" aria-label="Révoquer toutes les sessions de @s.Login">Révoquer toutes ses sessions</sb-bouton>
-                                }
-                                @if (s.Courante)
-                                {
-                                    <sb-bouton variante="DangerContour" compact disabled="disabled" title="C'est votre session : déconnectez-vous pour la fermer." aria-label="Fermer la session de @s.Login (indisponible : c'est votre session)">Fermer la session</sb-bouton>
-                                }
-                                else
-                                {
-                                    <sb-bouton variante="DangerContour" compact href="@($"{LiensAdministration.TableauDeBord}?fermer={s.Id}")" aria-label="Fermer la session de @s.Login">Fermer la session</sb-bouton>
-                                }
-                                </div>
-                            </td>
+                            <th scope="row"><abbr title="@j.LibelleComplet">@j.Libelle</abbr></th>
+                            @foreach (var c in j.Creneaux)
+                            {
+                                <td data-info="@c.Description"><span class="n-@c.Niveau"><span class="sr-only">@c.Nombre</span></span></td>
+                            }
                         </tr>
                     }
                 </tbody>
             </table>
-        </div>
-    }
-</section>
+        }
+        else
+        {
+            <div class="vide vide--centre vide--plein"><p class="sb-texte-2">Le journal n'a pas répondu, ou il contient trop d'actions pour être résumé ici.</p></div>
+        }
+        <a href="@(LiensAdministration.Journal)?periode=7j&amp;filtre=sensibles" class="carte-lien tr">Voir ces actions dans le journal <sb-icone nom="suivant" taille="16" /></a>
+    </section>
 
-<div class="etat-grille">
     <section aria-labelledby="t-securite" class="sb-carte">
-        <h2 id="t-securite" class="sb-titre-carte">Sécurité, 24 dernières heures</h2>
-        <dl class="infos">
+        <div class="sb-titre-bloc">
+            <h2 id="t-securite" class="sb-titre-carte">Sécurité</h2>
+            <p class="sb-meta">24 dernières heures</p>
+        </div>
+        @if (vue.PartReussies is { } reussies)
+        {
+            <div class="mesure">
+                <p class="mesure-tete"><span>Connexions réussies</span><strong>@reussies %</strong></p>
+                <div class="jauge jauge--grande" aria-hidden="true"><span class="l-@reussies"></span></div>
+            </div>
+        }
+        <dl class="releve">
             @foreach (var l in vue.Securite)
             {
-                <div><dt>@l.Libelle</dt><dd class="@(l.Alerte ? "fw-600" : null)">@l.Valeur</dd></div>
+                <div class="@(l.Alerte ? "releve--alerte" : null)"><dt>@l.Libelle</dt><dd>@l.Valeur</dd></div>
             }
         </dl>
     </section>
-    <section aria-labelledby="t-roles" class="sb-carte">
-        <h2 id="t-roles" class="sb-titre-carte">Employés par rôle</h2>
-        <dl class="infos">
-            @foreach (var l in vue.Roles)
+
+    @if (vue.Transactions is { } tr)
+    {
+        <section aria-labelledby="t-transactions" class="sb-carte">
+            <div class="sb-titre-bloc">
+                <h2 id="t-transactions" class="sb-titre-carte">Transactions</h2>
+                <p class="sb-meta">Par issue, depuis l'ouverture</p>
+            </div>
+            <div class="anneau">
+                <div class="anneau-dessin">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                        <circle class="anneau-fond" cx="60" cy="60" r="50" />
+                        @foreach (var p in tr.Parts)
+                        {
+                            if (p.Longueur != "0")
+                            {
+                                <circle class="@p.Classe" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="@p.Longueur 100" stroke-dashoffset="@p.Debut" transform="rotate(-90 60 60)" />
+                            }
+                        }
+                    </svg>
+                    <p class="anneau-centre"><strong>@tr.Total</strong>au total</p>
+                </div>
+                <ul class="anneau-legende">
+                    @foreach (var p in tr.Parts)
+                    {
+                        <li><span class="cle @p.Classe" aria-hidden="true"></span><span class="ell">@p.Libelle</span><strong>@p.Valeur</strong><span class="anneau-part">@p.Pourcentage</span></li>
+                    }
+                </ul>
+            </div>
+            @if (tr.EnAttente > 0)
             {
-                <div><dt>@l.Libelle</dt><dd>@l.Valeur</dd></div>
+                <a href="/Comptabilite/TransactionsEnAttente" class="carte-lien tr">@VueTableauDeBordAdmin.Nombre(tr.EnAttente, "transaction") à décider <sb-icone nom="suivant" taille="16" /></a>
             }
-        </dl>
-    </section>
-    <section aria-labelledby="t-activite" class="sb-carte">
-        <h2 id="t-activite" class="sb-titre-carte">Activité de la banque</h2>
-        <dl class="infos">
-            @foreach (var l in vue.Activite)
+            else
             {
-                <div><dt>@l.Libelle</dt><dd class="@(l.Alerte ? "fw-600" : null)">@l.Valeur</dd></div>
+                <p class="carte-lien">Aucune transaction en attente</p>
             }
-        </dl>
-    </section>
+        </section>
+    }
 </div>
 
-<section aria-labelledby="t-echecs" class="sb-carte">
-    <h2 id="t-echecs" class="sb-titre-carte">Échecs de connexion récents</h2>
+<div class="bento bento--large">
+    <section aria-labelledby="t-sessions" class="sb-carte sb-carte--tableau">
+        <div class="sb-carte-tete">
+            <h2 id="t-sessions" class="sb-titre-carte">Sessions ouvertes</h2>
+            <span class="compte-rond">@vue.Sessions.Count</span>
+        </div>
+        @if (vue.Sessions.Count == 0)
+        {
+            <div class="vide vide--centre vide--h280">
+                <div>
+                    <p class="vide-titre">Aucune session ouverte</p>
+                    <p class="vide-texte">Les employés connectés apparaîtront ici avec leur poste.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="t-defil">
+                <table class="t t--sessions">
+                    <thead>
+                        <tr>
+                            <th scope="col">Employé</th>
+                            <th scope="col">Poste et adresse IP</th>
+                            <th scope="col">Activité</th>
+                            <th scope="col"><span class="sr-only">Action</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in vue.Sessions)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="t-client">
+                                        <span class="avatar" aria-hidden="true">@s.Initiales</span>
+                                        <span class="t-double">
+                                            <span class="t-ligne"><span class="fw-600">@s.Login</span>@if (s.Courante)
+                                            {
+                                                <sb-pastille statut="Ok">Votre session</sb-pastille>
+                                            }</span>
+                                            <span class="t-sous">@s.Role</span>
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="t-double">
+                                        <span class="t-ligne">@if (s.PosteInconnu)
+                                        {
+                                            <sb-pastille statut="Attente">@s.Poste</sb-pastille>
+                                        }
+                                        else
+                                        {
+                                            <span>@s.Poste</span>
+                                        }
+                                        @if (!s.Interne)
+                                        {
+                                            <sb-pastille statut="Erreur">Hors réseau interne</sb-pastille>
+                                        }</span>
+                                        <span class="t-sous mono">@s.Adresse</span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="t-double">
+                                        <span>@s.Activite</span>
+                                        <span class="t-sous">@s.Ouverte</span>
+                                    </span>
+                                </td>
+                                <td class="droite">
+                                    <div class="sb-rangee">
+                                    @if (s.Courante)
+                                    {
+                                        <button type="button" class="bg" disabled title="C'est votre session : déconnectez-vous pour la fermer." aria-label="Fermer la session de @s.Login (indisponible : c'est votre session)">Fermer</button>
+                                    }
+                                    else
+                                    {
+                                        <a class="bg tr" href="@($"{LiensAdministration.TableauDeBord}?fermer={s.Id}")" aria-label="Fermer la session de @s.Login">Fermer</a>
+                                    }
+                                    @if (s.Soi)
+                                    {
+                                        <button type="button" class="bg" disabled title="Ce sont vos sessions : déconnectez-vous." aria-label="Révoquer toutes les sessions de @s.Login (indisponible : ce sont vos sessions)">Tout révoquer</button>
+                                    }
+                                    else
+                                    {
+                                        <a class="bg bg--danger tr" href="@($"{LiensAdministration.TableauDeBord}?revoquer={s.EmployeId}")" aria-label="Révoquer toutes les sessions de @s.Login" title="Ferme toutes les sessions de cet employé, sur tous ses postes">Tout révoquer</a>
+                                    }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <div class="sb-col">
+        <section aria-labelledby="t-banque" class="sb-carte">
+            <h2 id="t-banque" class="sb-titre-carte">La banque</h2>
+            <div class="encours">
+                @foreach (var e in vue.Encours)
+                {
+                    <div>
+                        <p class="sb-meta">Encours @e.Devise</p>
+                        <p class="encours-montant">@e.Montant</p>
+                        <p class="sb-meta">@e.Comptes</p>
+                    </div>
+                }
+            </div>
+            @foreach (var m in vue.Mesures)
+            {
+                <div class="mesure">
+                    <p class="mesure-tete"><span>@m.Libelle</span><span><strong>@m.Valeur</strong> / @m.Total</span></p>
+                    <div class="jauge" aria-hidden="true"><span class="l-@m.Part"></span></div>
+                </div>
+            }
+            <p class="mesure-tete mesure-tete--filet"><span>Opérations saisies aujourd'hui</span><strong>@vue.SaisiesDuJour</strong></p>
+        </section>
+        <section aria-labelledby="t-roles" class="sb-carte sb-carte--grandit">
+            <div class="sb-titre-bloc">
+                <h2 id="t-roles" class="sb-titre-carte">Équipe par rôle</h2>
+                <p class="sb-meta">Un repère par employé, en orange s'il est actif</p>
+            </div>
+            <ul class="effectifs">
+                @foreach (var r in vue.Effectifs)
+                {
+                    <li>
+                        <span class="ell">@r.Libelle</span>
+                        @if (r.Unites.Count > 0)
+                        {
+                            <span class="unites" aria-hidden="true">@foreach (var actif in r.Unites)
+                            {
+                                <span class="@(actif ? "actif" : null)"></span>
+                            }</span>
+                        }
+                        else
+                        {
+                            <span class="jauge" aria-hidden="true"><span class="l-@r.Part"></span></span>
+                        }
+                        <span class="effectifs-n"><strong>@r.Actifs</strong> / @r.Total</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+</div>
+
+<section aria-labelledby="t-echecs" class="sb-carte sb-carte--tableau">
+    <div class="sb-carte-tete">
+        <h2 id="t-echecs" class="sb-titre-carte">Échecs de connexion récents</h2>
+        <a href="@LiensAdministration.Journal" class="carte-lien carte-lien--tete tr">Voir le journal d'audit <sb-icone nom="suivant" taille="16" /></a>
+    </div>
     @if (vue.Echecs.Count == 0 && vue.EchecsAdresses.Count == 0)
     {
         <p class="vide-texte">Aucun échec de connexion sur les dernières 24 heures.</p>
     }
     else
     {
+        <div class="deux-tableaux">
         <div class="t-defil">
-            <table class="t t--synthese">
+            <table class="t t--etroit">
                 <caption class="sr-only">Échecs de connexion par identifiant</caption>
                 <thead>
                     <tr>
@@ -179,7 +324,7 @@
             </table>
         </div>
         <div class="t-defil">
-            <table class="t t--synthese">
+            <table class="t t--etroit">
                 <caption class="sr-only">Échecs de connexion par adresse IP</caption>
                 <thead>
                     <tr>
@@ -215,8 +360,8 @@
                 </tbody>
             </table>
         </div>
+        </div>
     }
-    <p class="t-14 c-ink-3"><a href="@LiensAdministration.Journal" class="tr">Voir le journal d'audit</a></p>
 </section>
 
 @if (Model.SessionAFermer is { } aFermer)

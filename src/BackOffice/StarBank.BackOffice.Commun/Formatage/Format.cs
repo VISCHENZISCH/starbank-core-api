@@ -28,7 +28,7 @@ public static class Format
         ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
 
     /// <summary>412 800 000 → « 412,8 M ».</summary>
-    public static string Millions(decimal montant) => (montant / 1_000_000m).ToString("0.0", Nombres) + " M";
+    public static string Millions(decimal montant) => (montant / 1_000_000m).ToString("#,0.0", Nombres) + " M";
 
     /// <summary>150 000 → « 150 000 F » (espace insécable).</summary>
     public static string Francs(decimal montant) => montant.ToString("#,0", Nombres) + " F";

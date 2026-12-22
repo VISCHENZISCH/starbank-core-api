@@ -147,6 +147,83 @@ public class AdministrationTests
         Assert.All(liste, p => Assert.Equal(p.Cle.StartsWith("Code:", StringComparison.Ordinal), p.Source == SourceParametre.Code));
     }
 
+    // ---------- Graphiques du tableau de bord ----------
+
+    private static readonly DateTimeOffset Mardi = new(2026, 12, 15, 11, 0, 0, TimeSpan.Zero);
+
+    private static PageAudit Sensibles(int total, params DateTimeOffset[] quand) => new(
+        quand.Select(q => new EntreeAudit(Guid.NewGuid(), q, "admin", "POST x", "/x", "127.0.0.1", "200", "x", true)).ToList(),
+        total, 1, 500, new ResumeAudit(total, total, 0, 1));
+
+    [Fact]
+    public void Carte_de_chaleur_par_jour_et_creneau_a_l_heure_de_l_agence()
+    {
+        // 07:30 UTC = 08:30 à l'agence ; 23:30 UTC la veille = 00:30 le jour même.
+        var vue = ChaleurVue.Depuis(Sensibles(4, Mardi.AddHours(-3.5), Mardi.AddHours(-3.4), Mardi.AddHours(-3.3), Mardi.AddHours(-11.5)), Mardi)!;
+        Assert.Equal(7, vue.Jours.Count);
+        Assert.Equal(("mer", "mar"), (vue.Jours[0].Libelle, vue.Jours[^1].Libelle));
+        Assert.All(vue.Jours, j => Assert.Equal(12, j.Creneaux.Count));
+        Assert.Equal((3, 4), (vue.Jours[^1].Creneaux[4].Nombre, vue.Jours[^1].Creneaux[4].Niveau));
+        Assert.Equal((1, 2), (vue.Jours[^1].Creneaux[0].Nombre, vue.Jours[^1].Creneaux[0].Niveau));
+        Assert.Equal("Mardi 15 décembre, 8 h – 10 h : 3 actions", vue.Jours[^1].Creneaux[4].Description);
+        Assert.Equal("4", vue.Resume);
+    }
+
+    [Fact]
+    public void Carte_de_chaleur_ne_montre_que_les_jours_lus_en_entier()
+    {
+        // 900 actions dans la période, une page seulement : elle remonte à dimanche, qui est peut-être incomplet.
+        var vue = ChaleurVue.Depuis(Sensibles(900, Mardi, Mardi.AddDays(-1), Mardi.AddDays(-2)), Mardi)!;
+        Assert.Equal(["lun", "mar"], vue.Jours.Select(j => j.Libelle));
+        Assert.StartsWith("2 derniers jours", vue.SousTitre);
+        // Tout tient dans la journée en cours : aucun jour n'est sûr, rien n'est dessiné.
+        Assert.Null(ChaleurVue.Depuis(Sensibles(900, Mardi), Mardi));
+    }
+
+    [Fact]
+    public void Carte_de_chaleur_sans_action()
+    {
+        var vue = ChaleurVue.Depuis(Sensibles(0), Mardi)!;
+        Assert.All(vue.Jours.SelectMany(j => j.Creneaux), c => Assert.Equal((0, 0), (c.Nombre, c.Niveau)));
+    }
+
+    [Theory]
+    [InlineData(0, 10, 0)]
+    [InlineData(10, 10, 100)]
+    [InlineData(999, 1000, 99)]
+    [InlineData(1, 1000, 1)]
+    [InlineData(0, 0, 0)]
+    public void Part_entiere_bornes_reservees(int n, int total, int attendu) => Assert.Equal(attendu, Parts.Pourcent(n, total));
+
+    [Theory]
+    [InlineData("conseiller.02", "C2")]
+    [InlineData("admin", "AD")]
+    [InlineData("x", "X")]
+    public void Initiales_d_un_login(string login, string attendu) => Assert.Equal(attendu, VueTableauDeBordAdmin.InitialesDe(login));
+
+    [Fact]
+    public async Task Menu_de_l_administrateur_groupe_par_metier_sans_doublon()
+    {
+        await using var u = new UsineBackOffice();
+        var html = await PageAsync(u, "/Administration/TableauDeBord");
+        Assert.Equal(5, Regex.Matches(html, "<details class=\"sb-groupe\"").Count);
+        Assert.Single(Regex.Matches(html, "<details class=\"sb-groupe\" open"));
+        Assert.Single(Regex.Matches(html, "aria-current=\"page\""));
+        var menu = html[html.IndexOf("<nav class=\"sb-nav\"", StringComparison.Ordinal)..html.IndexOf("</nav>", StringComparison.Ordinal)];
+        Assert.Single(Regex.Matches(menu, ">Tableau de bord<"));
+        Assert.Contains(">Vue d'ensemble<", menu);
+    }
+
+    [Fact]
+    public async Task Menu_d_un_seul_metier_sans_groupe_ni_tableau_de_bord_inutile()
+    {
+        await using var u = new UsineBackOffice();
+        var html = WebUtility.HtmlDecode(await (await u.Client(RolesApi.Guichetier).GetAsync("/Guichet/Caisse")).Content.ReadAsStringAsync());
+        Assert.DoesNotContain("sb-groupe", html);
+        Assert.DoesNotContain(">Tableau de bord<", html);
+        Assert.Contains("Verrouiller le poste", html);
+    }
+
     // ---------- Sessions et tableau de bord ----------
 
     private static void NommerPostes(UsineBackOffice u)
@@ -181,7 +258,7 @@ public class AdministrationTests
 
         Assert.Contains($"fermer={FakeAdministrationApi.IdSession(1)}", html);
         Assert.DoesNotContain($"fermer={FakeAdministrationApi.IdSession(4)}", html);
-        Assert.Matches(@"<button[^>]*disabled[^>]*>\s*Fermer la session", html);
+        Assert.Matches(@"<button[^>]*disabled[^>]*>\s*Fermer\s*</button>", html);
     }
 
     [Fact]
@@ -263,7 +340,7 @@ public class AdministrationTests
 
         Assert.Contains($"revoquer={Guichetier}", html);
         Assert.DoesNotContain($"revoquer={FakeAdministrationApi.IdEmploye("admin")}", html);
-        Assert.Matches(@"<button[^>]*disabled[^>]*>\s*Révoquer toutes ses sessions", html);
+        Assert.Matches(@"<button[^>]*disabled[^>]*>\s*Tout révoquer\s*</button>", html);
     }
 
     [Fact]
@@ -339,9 +416,9 @@ public class AdministrationTests
     {
         await using var u = new UsineBackOffice();
         var html = await PageAsync(u, "/Administration/TableauDeBord");
-        Assert.Contains("Transactions exécutées", html);
-        Assert.Matches(@"Transactions exécutées[^<]*</dt><dd[^>]*>312<", html);
-        Assert.Contains("Transactions validées", html);
+        Assert.Matches(@">Exécutées au guichet</span><strong>312</strong>", html);
+        Assert.Matches(@">Validées</span><strong>1.284</strong>", html);
+        Assert.Contains("4 transactions à décider", html);
     }
 
     [Fact]

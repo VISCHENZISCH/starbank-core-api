@@ -48,5 +48,5 @@ public interface IModuleBackOffice
 /// <param name="Libelle">Texte du lien.</param>
 /// <param name="Url">Chemin absolu (ex. /Conseil/Clients) ou « /AVenir?ecran=… » pour un écran non livré.</param>
 /// <param name="Icone">Nom d'icône de <see cref="Composants.Icones"/>.</param>
-/// <param name="Cle">Clé du compteur éventuel (pastille dorée).</param>
+/// <param name="Cle">Clé du compteur éventuel (pastille orange).</param>
 public sealed record EntreeMenu(string Libelle, string Url, string Icone, string? Cle = null);

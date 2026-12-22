@@ -11,9 +11,20 @@ namespace StarBank.BackOffice.TableauDeBord;
 
 public enum EtatTableau { Donnees, Chargement, Vide, Erreur }
 
-public sealed record KpiVue(string Libelle, string Valeur, string Unite, string Sous, TendanceKpi Tendance);
+public sealed record KpiVue(string Libelle, string Valeur, string Unite, string Sous, TendanceKpi Tendance, int? Jauge = null);
 
-public sealed record BarreVue(string Libelle, string LibelleComplet, string Valeur, string ClasseHauteur, bool Actif);
+/// <param name="Niveau">Hauteur du point, de 0 (bas de l'échelle) à 100 (haut).</param>
+public sealed record PointVue(string Libelle, string LibelleComplet, string Valeur, int Niveau, bool Actif);
+
+/// <summary>
+/// Courbe des encours. Le SVG a une unité de large par centième de colonne et 100 unités de haut, étirées à la taille de la carte ;
+/// les colonnes HTML posées dessus portent le curseur et l'infobulle, sans script.
+/// </summary>
+/// <param name="Graduations">Du haut vers le bas, à intervalles égaux.</param>
+public sealed record CourbeVue(IReadOnlyList<PointVue> Points, IReadOnlyList<string> Graduations, string Trait, string Aire)
+{
+    public string Cadre => $"0 0 {Points.Count * 100} 100";
+}
 
 public sealed record TacheVue(string Titre, string Detail, string Icone, string Href);
 
@@ -38,7 +49,7 @@ public sealed class VueTableauDeBord
     public required PeriodeTableau Periode { get; init; }
     public required EchelleEncours Echelle { get; init; }
     public IReadOnlyList<KpiVue> Kpis { get; init; } = [];
-    public IReadOnlyList<BarreVue> Barres { get; init; } = [];
+    public CourbeVue? Courbe { get; init; }
     public string TotalEncours { get; init; } = string.Empty;
     public IReadOnlyList<TacheVue> Taches { get; init; } = [];
     public IReadOnlyList<ActiviteVue> Activites { get; init; } = [];
@@ -82,7 +93,7 @@ public sealed class VueTableauDeBord
             Periode = periode,
             Echelle = echelle,
             Kpis = FormatTableau.Kpis(d, periode),
-            Barres = FormatTableau.Barres(d.SerieEncours, echelle),
+            Courbe = FormatTableau.Courbe(d.SerieEncours, echelle),
             TotalEncours = Format.Millions(d.Encours),
             Taches = d.Taches.Select(FormatTableau.Tache).ToList(),
             Activites = d.Activites.Select(FormatTableau.Activite).ToList(),
@@ -188,26 +199,48 @@ public static class FormatTableau
                 ecart > 0 ? TendanceKpi.Hausse : ecart < 0 ? TendanceKpi.Alerte : TendanceKpi.Neutre),
             new("COMPTES OUVERTS", d.ComptesOuverts.ToString(Nombres), "", sousComptes, TendanceKpi.Neutre),
             new("ACCÈS EN LIGNE ACTIFS", d.AccesEnLigneActifs.ToString(Nombres), $" / {d.Clients.ToString("#,0", Nombres)}",
-                $"{part} % du portefeuille", TendanceKpi.Neutre),
+                $"{part} % du portefeuille", TendanceKpi.Neutre, Math.Clamp(part, 0, 100)),
         ];
     }
 
-    /// <summary>
-    /// Barres de l'histogramme : hauteur de 20 % à 70 % (maquette), la dernière barre est sélectionnée.
-    /// </summary>
-    public static IReadOnlyList<BarreVue> Barres(IReadOnlyList<PointEncours> serie, EchelleEncours echelle)
+    private const int Intervalles = 4;
+
+    /// <summary>Courbe des encours sur une échelle ronde qui encadre la série ; le dernier point est sélectionné. Nulle sans données.</summary>
+    public static CourbeVue? Courbe(IReadOnlyList<PointEncours> serie, EchelleEncours echelle)
     {
-        if (serie.Count == 0) return [];
-        var max = serie.Max(p => p.Encours);
-        return serie.Select((p, i) =>
+        if (serie.Count == 0) return null;
+        var (bas, pas) = Echelle(serie.Min(p => p.Encours), serie.Max(p => p.Encours));
+        var points = serie.Select((p, i) =>
         {
-            var hauteur = max <= 0 ? 20 : 20 + (int)Math.Round(p.Encours / max * 50m, MidpointRounding.AwayFromZero);
+            var niveau = (int)Math.Round((p.Encours - bas) / (pas * Intervalles) * 100m, MidpointRounding.AwayFromZero);
             var (court, complet) = echelle == EchelleEncours.Annuel
                 ? (p.Date.Year.ToString(CultureInfo.InvariantCulture),
                    p.EnCours ? $"{Mois[p.Date.Month - 1]} {p.Date.Year}" : $"Fin {p.Date.Year}")
                 : (MoisCourts[p.Date.Month - 1], $"{Mois[p.Date.Month - 1]} {p.Date.Year}");
-            return new BarreVue(court, char.ToUpperInvariant(complet[0]) + complet[1..], Millions(p.Encours), $"h-{Math.Clamp(hauteur, 20, 70)}", i == serie.Count - 1);
+            return new PointVue(court, char.ToUpperInvariant(complet[0]) + complet[1..], Millions(p.Encours), Math.Clamp(niveau, 0, 100), i == serie.Count - 1);
         }).ToList();
+
+        // Tangentes horizontales aux points : la courbe ne dépasse jamais les valeurs réelles.
+        var trait = $"M50 {100 - points[0].Niveau}";
+        for (var i = 1; i < points.Count; i++)
+        {
+            var (x0, x1) = (i * 100 - 50, i * 100 + 50);
+            trait += $"C{x0 + 50} {100 - points[i - 1].Niveau} {x1 - 50} {100 - points[i].Niveau} {x1} {100 - points[i].Niveau}";
+        }
+        var graduations = Enumerable.Range(0, Intervalles + 1).Select(i => ((bas + pas * (Intervalles - i)) / 1_000_000m).ToString("#,0.##", Nombres)).ToList();
+        return new CourbeVue(points, graduations, trait, $"{trait}L{points.Count * 100 - 50} 100L50 100Z");
+    }
+
+    /// <summary>Départ et pas de l'échelle : le plus petit pas de 1, 2, 2,5 ou 5 × 10ⁿ dont quatre intervalles contiennent la série.</summary>
+    private static (decimal Bas, decimal Pas) Echelle(decimal min, decimal max)
+    {
+        for (var puissance = 10_000m; ; puissance *= 10)
+            foreach (var m in new[] { 1m, 2m, 2.5m, 5m })
+            {
+                var pas = m * puissance;
+                var bas = Math.Floor(min / pas) * pas;
+                if (bas + pas * Intervalles >= max) return (bas, pas);
+            }
     }
 
     public static TacheVue Tache(TacheConseiller t) => new(t.Titre, t.Detail,

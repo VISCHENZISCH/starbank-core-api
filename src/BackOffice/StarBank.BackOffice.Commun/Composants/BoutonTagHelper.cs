@@ -5,7 +5,7 @@ namespace StarBank.BackOffice.Commun.Composants;
 public enum VarianteBouton { Principal, Secondaire, Danger, DangerContour }
 
 /// <summary>
-/// Boutons de DESIGN.md §6–7 : principal (fond or, pastille nuit facultative),
+/// Boutons de DESIGN.md §6–7 : principal (fond orange, icône facultative à droite),
 /// secondaire (contour), danger (rouge plein, décision irréversible) et danger-contour.
 /// <c>&lt;sb-bouton variante="Principal" href="/x" icone="fleche"&gt;Texte&lt;/sb-bouton&gt;</c>.
 /// Sans href : un &lt;button&gt; (type="button" par défaut). Les autres attributes sont recopiés.
@@ -17,7 +17,7 @@ public sealed class BoutonTagHelper : TagHelper
     public string? Href { get; set; }
     public string Type { get; set; } = "button";
 
-    /// <summary>Icône dans le rond noir du bouton principal (fleche, plus) ou devant le texte du secondaire.</summary>
+    /// <summary>Icône à droite du bouton principal (fleche, plus) ou devant le texte du secondaire.</summary>
     public string? Icone { get; set; }
 
     public bool Compact { get; set; }

@@ -5,14 +5,13 @@
     var vue = Model.Vue;
 }
 <div class="sb-entete">
-    <p class="sb-caption">Guichet</p>
     <h1 class="sb-h1">Comptes</h1>
     <p class="sb-texte-2">Retrouvez le compte du client avant un dépôt ou un retrait d'espèces.</p>
 </div>
 
 <section aria-labelledby="t-comptes" class="sb-carte">
     <h2 id="t-comptes" class="sr-only">Comptes trouvés</h2>
-    <form method="get" action="@LiensGuichet.Comptes" role="search" class="sb-carte-tete">
+    <form method="get" action="@LiensGuichet.Comptes" role="search" class="guichet-recherche">
         <label class="fw tr fw--recherche">
             <sb-icone nom="recherche" taille="18" />
             <input type="search" name="q" value="@vue.Texte" aria-label="Rechercher un compte" placeholder="N° de compte ou titulaire…" maxlength="@VueComptesGuichet.LongueurMaxRecherche" autocomplete="off">

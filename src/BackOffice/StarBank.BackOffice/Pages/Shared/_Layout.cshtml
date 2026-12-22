@@ -12,31 +12,46 @@
     <div class="sb-shell">
         <aside class="sb-side" aria-label="Menu">
             <div class="sb-marque">
-                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="155" height="40">
+                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="132" height="34">
             </div>
             <nav class="sb-nav" aria-label="Modules">
-                @foreach (var lien in menu.Principal)
+                @foreach (var g in menu.Groupes)
                 {
-                    <partial name="_LienMenu" model="lien" />
+                    if (menu.Groupes.Count == 1)
+                    {
+                        foreach (var lien in g.Liens)
+                        {
+                            <partial name="_LienMenu" model="lien" />
+                        }
+                        if (g.Raccourcis.Count > 0)
+                        {
+                            <p class="sb-nav-titre">Raccourcis</p>
+                            foreach (var lien in g.Raccourcis)
+                            {
+                                <partial name="_LienMenu" model="lien" />
+                            }
+                        }
+                    }
+                    else
+                    {
+                        <details class="sb-groupe" open="@g.Ouvert">
+                            <summary class="sb-groupe-titre tr"><span class="ell">@g.Libelle</span>@if (g.Compteur is { } n){<span class="sb-badge">@n</span>}<sb-icone nom="chevron" taille="16" /></summary>
+                            <div class="sb-groupe-liens">
+                                @foreach (var lien in g.Liens.Concat(g.Raccourcis))
+                                {
+                                    <partial name="_LienMenu" model="lien" />
+                                }
+                            </div>
+                        </details>
+                    }
                 }
             </nav>
-            @if (menu.Raccourcis.Count > 0)
-            {
-                <div class="sb-sect">
-                    <p class="sb-caption sb-sect-titre">Raccourcis</p>
-                    @foreach (var lien in menu.Raccourcis)
-                    {
-                        <partial name="_LienMenu" model="lien" />
-                    }
-                </div>
-            }
             <div class="sb-session">
-                <p class="sb-caption">Session</p>
-                <p>@menu.ExpireDans</p>
-                <p class="sb-session-poste">@menu.Poste</p>
+                <a href="/AVenir?ecran=Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="18" />Aide</a>
                 <form method="post" asp-page="/Deconnexion" asp-area="">
-                    <sb-bouton variante="Secondaire" type="submit" compact icone="cadenas">Verrouiller le poste</sb-bouton>
+                    <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="cadenas" taille="18" />Verrouiller le poste</button>
                 </form>
+                <p class="sb-session-etat"><span class="point-ok" aria-hidden="true"></span><span>@menu.ExpireDans<span class="sb-session-poste">@menu.Poste</span></span></p>
             </div>
         </aside>
         <main class="sb-main">
@@ -52,7 +67,7 @@
                     </form>
                 }
                 <div class="sb-top-actions">
-                    <a href="/AVenir?ecran=Aide" class="ib tr" aria-label="Aide"><sb-icone nom="aide" taille="18" /></a>
+                    <p class="sb-date"><sb-icone nom="calendrier" taille="16" />@menu.Aujourdhui</p>
                     <a href="/AVenir?ecran=Notifications" class="ib tr" aria-label="Notifications"><sb-icone nom="cloche" taille="18" /></a>
                     <div class="sb-user">
                         <span class="avatar avatar--user">@menu.Initiales</span>

@@ -9,6 +9,34 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
+    },
+    "demo": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:7099;http://localhost:5081",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DOTNET_USE_POLLING_FILE_WATCHER": "1",
+        "ApiCore__Factices__Auth": "true",
+        "ApiCore__Demo__MotDePasse": "starbank-demo",
+        "ApiCore__Demo__CodeSecondFacteur": "123456",
+        "BackOffice__Connexion__TentativesParMinute": "60",
+        "BackOffice__Postes__ReseauxInternes__0": "10.10.30.0/24",
+        "BackOffice__Postes__ReseauxInternes__1": "127.0.0.0/8",
+        "BackOffice__Postes__Noms__0__Adresse": "10.10.30.31",
+        "BackOffice__Postes__Noms__0__Nom": "Guichet 1",
+        "BackOffice__Postes__Noms__1__Adresse": "10.10.30.21",
+        "BackOffice__Postes__Noms__1__Nom": "Conseil 2",
+        "BackOffice__Postes__Noms__2__Adresse": "10.10.30.22",
+        "BackOffice__Postes__Noms__2__Nom": "Conseil 5",
+        "BackOffice__Postes__Noms__3__Adresse": "10.10.30.41",
+        "BackOffice__Postes__Noms__3__Nom": "Comptabilité 1",
+        "BackOffice__Postes__Noms__4__Adresse": "10.10.30.51",
+        "BackOffice__Postes__Noms__4__Nom": "RH 1",
+        "BackOffice__Postes__Noms__5__Adresse": "127.0.0.1",
+        "BackOffice__Postes__Noms__5__Nom": "Poste de développement"
+      }
     }
   }
 }

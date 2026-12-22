@@ -20,9 +20,9 @@ public sealed class ModuleAdministration : IModuleBackOffice
     public IReadOnlyList<EntreeMenu> Menu =>
     [
         new("Tableau de bord", LiensAdministration.TableauDeBord, "accueil"),
-        new("Journal d'audit", LiensAdministration.Journal, "document"),
-        new("Postes autorisés", LiensAdministration.Postes, "badge"),
-        new("Paramètres", LiensAdministration.Parametres, "cadenas"),
+        new("Journal d'audit", LiensAdministration.Journal, "bouclier"),
+        new("Postes autorisés", LiensAdministration.Postes, "ecran"),
+        new("Paramètres", LiensAdministration.Parametres, "reglages"),
     ];
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)

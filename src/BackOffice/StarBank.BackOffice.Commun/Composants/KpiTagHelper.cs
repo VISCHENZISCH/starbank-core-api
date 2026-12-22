@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace StarBank.BackOffice.Commun.Composants;
 
-/// <summary>Chiffres clés (DESIGN.md §7) : une carte par chiffre ; la première, en ivoire et or, porte le chiffre principal de l'écran.</summary>
+/// <summary>Chiffres clés (DESIGN.md §7) : une seule bande, un chiffre par cellule, séparées par un filet vertical de 1 px.</summary>
 [HtmlTargetElement("sb-kpis")]
 public sealed class KpisTagHelper : TagHelper
 {
@@ -31,6 +31,8 @@ public sealed class KpiTagHelper : TagHelper
     public string? Sous { get; set; }
     public TendanceKpi Tendance { get; set; } = TendanceKpi.Neutre;
     public bool Chargement { get; set; }
+    /// <summary>Part de 0 à 100, dessinée en jauge segmentée sous le chiffre ; nulle : pas de jauge.</summary>
+    public int? Jauge { get; set; }
     /// <summary>Icône de la carte ; par défaut, celle associée au libellé.</summary>
     public string? Icone { get; set; }
 
@@ -56,8 +58,8 @@ public sealed class KpiTagHelper : TagHelper
         output.Attributes.SetAttribute("class", "sb-kpi");
 
         var icone = Icone ?? IconesParLibelle.GetValueOrDefault(Libelle);
-        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone)}</span>";
-        var html = $"<div class=\"sb-kpi-tete\"><p class=\"sb-caption\">{Html.E(Libelle)}</p>{pictogramme}</div>";
+        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone, 16)}</span>";
+        var html = $"<div class=\"sb-kpi-tete\">{pictogramme}<p class=\"sb-caption\">{Html.E(Libelle)}</p></div>";
         if (Chargement)
         {
             html += "<div class=\"sk sk-kpi-val\"></div><div class=\"sk sk-kpi-sous\"></div>";
@@ -73,7 +75,10 @@ public sealed class KpiTagHelper : TagHelper
                 _ => "sb-kpi-sous"
             };
             html += $"<p class=\"sb-kpi-valeur{(vide ? " sb-kpi-valeur--vide" : "")}\">{Html.E(Valeur ?? "—")}<span class=\"sb-unite\">{Html.E(Unite ?? "")}</span></p>";
-            html += $"<p class=\"{classeSous}\">{Html.E(Sous ?? "")}</p>";
+            if (Jauge is { } part)
+                html += $"<div class=\"jauge\" aria-hidden=\"true\"><span class=\"l-{Math.Clamp(part, 0, 100)}\"></span></div>";
+            var fleche = Tendance == TendanceKpi.Hausse ? Icones.Svg("fleche", 14) : "";
+            html += $"<p class=\"{classeSous}\">{fleche}{Html.E(Sous ?? "")}</p>";
         }
         output.Content.SetHtmlContent(html);
     }

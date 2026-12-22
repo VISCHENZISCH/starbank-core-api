@@ -110,6 +110,20 @@ public class TableauDeBordModel(IAdministrationApi api, IOptions<ConfigurationPo
 
     private SessionVue? Trouver() => Fermer is { } id && !Vue.EnErreur ? Vue.Sessions.FirstOrDefault(s => s.Id == id && !s.Courante) : null;
 
+    /// <summary>Actions sensibles des sept derniers jours, pour la carte de chaleur. Un échec ici ne prive pas l'administrateur du reste de la page.</summary>
+    private async Task<PageAudit?> LireSensiblesAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await api.RechercherAuditAsync(new(PeriodeAudit.SeptJours, FiltreAudit.Sensibles, null, 1, IAdministrationApi.TailleMaxPageAudit), ct);
+        }
+        catch (ApiCoreException e)
+        {
+            journal.LogWarning(e, "Carte des actions sensibles indisponible (statut {Statut})", e.CodeAffiche);
+            return null;
+        }
+    }
+
     private async Task ChargerAsync()
     {
         var maintenant = horloge.GetUtcNow();
@@ -119,7 +133,7 @@ public class TableauDeBordModel(IAdministrationApi api, IOptions<ConfigurationPo
             var stats = await api.LireStatistiquesAsync(ct);
             var sessions = await api.ListerSessionsAsync(ct);
             var echecs = await api.ListerEchecsConnexionAsync(maintenant.AddHours(-24), ct);
-            Vue = VueTableauDeBordAdmin.Depuis(stats, sessions, echecs, postes.Value, maintenant, User.EmployeId());
+            Vue = VueTableauDeBordAdmin.Depuis(stats, sessions, echecs, postes.Value, maintenant, User.EmployeId(), await LireSensiblesAsync(ct));
         }
         catch (ApiCoreException e)
         {

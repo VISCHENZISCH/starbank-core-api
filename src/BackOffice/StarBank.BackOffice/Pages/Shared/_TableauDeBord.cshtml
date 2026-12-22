@@ -13,9 +13,8 @@
 }
 <div class="sb-entete-ligne">
     <div class="sb-entete">
-        <p class="sb-caption">@Model.Proprietaire</p>
         <h1 class="sb-h1">Vue d'ensemble</h1>
-        <p class="sb-texte-2">@Model.Horodatage</p>
+        <p class="sb-texte-2">@Model.Proprietaire · @Model.Horodatage</p>
     </div>
     <div class="sb-entete-actions">
         <form method="get" action="/" hx-get="/" class="seg" role="group" aria-label="Période">
@@ -41,7 +40,7 @@
 <sb-kpis>
     @foreach (var k in Model.Kpis)
     {
-        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" chargement="@chargement" />
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" jauge="@k.Jauge" chargement="@chargement" />
     }
 </sb-kpis>
 
@@ -64,21 +63,36 @@
             </form>
         </div>
 
-        @if (donnees)
+        @if (donnees && Model.Courbe is { } courbe)
         {
-            <div class="histo" role="list" aria-label="Encours du portefeuille, @(Model.Echelle == StarBank.BackOffice.Commun.ApiCore.TableauDeBord.EchelleEncours.Annuel ? "par année" : "par mois")">
-                @foreach (var b in Model.Barres)
-                {
-                    <div class="histo-col@(b.Actif ? " histo-col--actif" : "")" role="listitem" tabindex="0" aria-label="@b.LibelleComplet : @b.Valeur FCFA">
-                        <div class="histo-barre @b.ClasseHauteur">
-                            <div class="histo-bulle" aria-hidden="true">
-                                <p class="sb-caption">@b.LibelleComplet</p>
-                                <p class="histo-bulle-val">@b.Valeur FCFA</p>
+            <div class="courbe">
+                <div class="courbe-echelle" aria-hidden="true">
+                    @foreach (var g in courbe.Graduations)
+                    {
+                        <span>@g</span>
+                    }
+                </div>
+                <div class="courbe-zone">
+                    <svg viewBox="@courbe.Cadre" preserveAspectRatio="none" aria-hidden="true">
+                        <defs><linearGradient id="@p-aire" x1="0" y1="0" x2="0" y2="1"><stop class="courbe-haut" offset="0" /><stop class="courbe-bas" offset="1" /></linearGradient></defs>
+                        <path d="@courbe.Aire" fill="url(#@p-aire)" />
+                        <path class="courbe-trait" d="@courbe.Trait" vector-effect="non-scaling-stroke" />
+                    </svg>
+                    <div class="courbe-cols" role="list" aria-label="Encours du portefeuille, @(Model.Echelle == StarBank.BackOffice.Commun.ApiCore.TableauDeBord.EchelleEncours.Annuel ? "par année" : "par mois")">
+                        @foreach (var b in courbe.Points)
+                        {
+                            <div class="courbe-col@(b.Actif ? " courbe-col--actif" : "")@(b.Niveau < 40 ? " courbe-col--bas" : "")" role="listitem" tabindex="0" aria-label="@b.LibelleComplet : @b.Valeur FCFA">
+                                <div class="courbe-point h-@b.Niveau" aria-hidden="true">
+                                    <div class="courbe-bulle">
+                                        <p>@b.LibelleComplet</p>
+                                        <p class="courbe-bulle-val">@b.Valeur FCFA</p>
+                                    </div>
+                                </div>
+                                <span class="courbe-label" aria-hidden="true">@b.Libelle</span>
                             </div>
-                        </div>
-                        <span class="histo-label" aria-hidden="true">@b.Libelle</span>
+                        }
                     </div>
-                }
+                </div>
             </div>
         }
         else if (chargement)
@@ -106,7 +120,7 @@
             <h2 id="@p-taches" class="sb-titre-carte">À traiter aujourd'hui</h2>
             @if (donnees && Model.Taches.Count > 0)
             {
-                <sb-pastille statut="Attente" class="pastille--compteur">@Model.Taches.Count</sb-pastille>
+                <span class="compte-rond">@Model.Taches.Count</span>
             }
         </div>
         @if (donnees && Model.Taches.Count > 0)
@@ -115,12 +129,12 @@
                 @foreach (var t in Model.Taches)
                 {
                     <a href="@t.Href" class="tk tr">
-                        <span class="op-icone"><sb-icone nom="@t.Icone" taille="20" /></span>
+                        <span class="op-icone"><sb-icone nom="@t.Icone" taille="18" /></span>
                         <span class="op-corps">
                             <span class="ell op-libelle">@t.Titre</span>
                             <span class="ell op-meta">@t.Detail</span>
                         </span>
-                        <span class="ra"><sb-icone nom="fleche" taille="16" /></span>
+                        <span class="tk-suite"><sb-icone nom="suivant" taille="16" /></span>
                     </a>
                 }
             </div>
@@ -146,10 +160,10 @@
     </section>
 </div>
 
-<section aria-labelledby="@p-activite" class="sb-carte">
+<section aria-labelledby="@p-activite" class="sb-carte sb-carte--tableau">
     <div class="sb-carte-tete">
         <h2 id="@p-activite" class="sb-titre-carte">Activité récente</h2>
-        <a href="@VueTableauDeBord.UrlMesClients" class="bo tr btn--compact">Voir tout <sb-icone nom="fleche" taille="14" /></a>
+        <a href="@VueTableauDeBord.UrlMesClients" class="carte-lien carte-lien--tete tr">Voir mes clients <sb-icone nom="suivant" taille="16" /></a>
     </div>
     @if (donnees && Model.Activites.Count > 0)
     {

@@ -152,14 +152,17 @@ cd src/BackOffice/StarBank.BackOffice
 
 # L'adresse de l'API Core est déjà dans appsettings.Development.json (http://localhost:5025/)
 
-# Facultatif : connexion de démonstration sans API (comptes factices)
-dotnet user-secrets set "ApiCore:Factices:Auth" "true"
-dotnet user-secrets set "ApiCore:Demo:MotDePasse" "..."
-dotnet user-secrets set "ApiCore:Demo:CodeSecondFacteur" "<6 chiffres>"
-
 # Lancement → https://localhost:7099
 dotnet run
 ```
+
+**Mode démonstration**, sans API ni base, pour parcourir tous les écrans avec des données factices :
+
+```bash
+dotnet run --project src/BackOffice/StarBank.BackOffice --launch-profile demo
+```
+
+Mot de passe `starbank-demo` et code `123456` pour tous les comptes : `admin` (tous les modules), `conseiller.02`, `guichet.01`, `compta.01`, `rh.01`, et `conseiller.09` (mot de passe provisoire à changer). Ces valeurs sont dans `Properties/launchSettings.json`, un fichier de développement qui n'est jamais publié : elles n'ouvrent rien sur un vrai serveur.
 
 En développement, back-office et API tournent sur localhost : le loopback est de confiance, rien à configurer. En production, le back-office doit être déclaré dans `Reseau:ProxysDeConfiance` côté API (voir Production), et ses propres proxys dans `BackOffice:ProxysDeConfiance` pour qu'il voie l'adresse réelle du poste.
 

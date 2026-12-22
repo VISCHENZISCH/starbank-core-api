@@ -9,11 +9,11 @@ else
         <table class="t">
             <thead>
                 <tr>
-                    <th scope="col" class="col-18">Compte</th>
-                    <th scope="col" class="col-24">Titulaire</th>
+                    <th scope="col" class="col-24">Compte</th>
+                    <th scope="col" class="col-22">Titulaire</th>
                     <th scope="col" class="col-12">Statut</th>
-                    <th scope="col" class="col-15 droite">Solde</th>
-                    <th scope="col" class="col-17">Dernière opération</th>
+                    <th scope="col" class="col-14 droite">Solde</th>
+                    <th scope="col" class="col-16">Dernière opération</th>
                     <th scope="col" class="col-7"><span class="sr-only">Ouvrir</span></th>
                 </tr>
             </thead>
@@ -26,7 +26,7 @@ else
                         <td><sb-pastille statut="@c.Pastille">@c.Statut</sb-pastille></td>
                         <td class="montant">@c.Solde</td>
                         <td class="c-ink-3 nowrap">@c.DerniereOperation</td>
-                        <td class="droite"><a href="@c.Href" class="ra tr" aria-label="Ouvrir le compte @c.Numero"><sb-icone nom="fleche" taille="16" /></a></td>
+                        <td class="droite"><a href="@c.Href" class="ra tr" aria-label="Ouvrir le compte @c.Numero"><sb-icone nom="suivant" taille="16" /></a></td>
                     </tr>
                 }
             </tbody>
