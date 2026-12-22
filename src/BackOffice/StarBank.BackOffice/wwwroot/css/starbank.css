@@ -68,7 +68,7 @@
   /* Intensités de la carte de chaleur, de « rien » à « maximum » */
   --sb-n-0: #242424; --sb-n-1: #4B2513; --sb-n-2: #8A3D17; --sb-n-3: #C9521A; --sb-n-4: #FF6A1F;
 
-  /* Contour des contrôles : 1 px partout ; la page de connexion le passe à 2 px (§19). */
+  /* Contour des contrôles : 1 px partout. */
   --sb-trait: 1px;
   /* Très grands écrans (§21) : tout grandit ensemble, la hauteur de fenêtre est corrigée d'autant */
   --sb-zoom: 1; --sb-vh: calc(100vh / var(--sb-zoom));
@@ -726,9 +726,9 @@ fieldset.seg { margin: 0; min-width: 0; }
 .toast form { margin: 0; }
 
 /* ---------- 19. Connexion ---------- */
-/* Un seul fond, sans cartes, et seuls contours de 2 px du back-office : une ligne verticale de 1 px sépare l'accueil du formulaire. Les libellés posés sur les contours
+/* Un seul fond, sans cartes : une ligne verticale de 1 px sépare l'accueil du formulaire. Les libellés posés sur les contours
    prennent la couleur du fond. */
-.cx-page { --sb-trait: 2px; --sb-border: #4A4A4A; --sb-border-hover: #767676; --sb-surface: var(--sb-bg); min-height: var(--sb-vh); padding: 20px; display: flex; }
+.cx-page { --sb-border: #4A4A4A; --sb-border-hover: #767676; --sb-surface: var(--sb-bg); min-height: var(--sb-vh); padding: 20px; display: flex; }
 .cx-carte { width: 100%; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; }
 .cx-accueil { padding: 40px 44px 44px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; background: url(../img/embleme.svg) center 38% / 580px 580px no-repeat; }
 .cx-logo-grand { display: block; width: 233px; height: 60px; }

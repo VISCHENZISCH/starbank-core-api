@@ -31,6 +31,13 @@ public sealed class ReseauInterne(IOptions<PosteOptions> options)
 {
     public sealed record Poste(string Nom, string Adresse, bool Interne);
 
+    /// <summary>
+    /// Les deux adresses désignent-elles le même poste ? « ::1 » et « 127.0.0.1 » sont la machine elle-même : sur « localhost »,
+    /// un navigateur passe de l'une à l'autre d'une requête à la suivante, et la connexion en deux étapes serait annulée à tort.
+    /// </summary>
+    public static bool MemePoste(string a, string b) =>
+        a == b || (IPAddress.TryParse(a, out var x) && IPAddress.TryParse(b, out var y) && IPAddress.IsLoopback(x) && IPAddress.IsLoopback(y));
+
     public Poste Identifier(IPAddress? adresse)
     {
         if (adresse is null) return new Poste("poste inconnu", "—", false);

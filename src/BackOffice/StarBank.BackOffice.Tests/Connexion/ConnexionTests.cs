@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using System.Net;
+using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Pages;
 using StarBank.BackOffice.Securite;
 using StarBank.BackOffice.Tests.Infrastructure;
@@ -41,6 +42,21 @@ public class ConnexionValidationTests
 
 public class NomPosteIpv6Tests
 {
+    [Theory]
+    [InlineData("::1", "127.0.0.1", true)]
+    [InlineData("127.0.0.1", "::1", true)]
+    [InlineData("10.10.30.21", "10.10.30.21", true)]
+    [InlineData("10.10.30.21", "10.10.30.22", false)]
+    [InlineData("127.0.0.1", "10.10.30.21", false)]
+    [InlineData("—", "127.0.0.1", false)]
+    public void Meme_poste_seule_la_machine_locale_a_deux_adresses(string a, string b, bool attendu)
+    {
+        Assert.Equal(attendu, ReseauInterne.MemePoste(a, b));
+        var attentes = new ConnexionsEnAttente(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
+        var id = attentes.Ouvrir(new Defi { Employe = FakeAuthApi.Employes[0] }, a);
+        Assert.Equal(attendu, attentes.Lire(id, b) is not null);
+    }
+
     [Fact]
     public void Un_poste_IPv6_est_nomme_depuis_la_configuration()
     {

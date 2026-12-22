@@ -66,7 +66,7 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Pas de surtitre
 ## 5. Formes et ombres
 
 - Rayons : menu **16** · carte **14** · bloc interne **10** · champ, bouton, élément de menu **9** · statut **6** · filtres et recherche en pilule.
-- **Tout contour et tout séparateur fait 1 px.** Seule exception : les champs de la page de connexion, à 2 px (`--sb-trait`), avec les orbites de l'étoile.
+- **Tout contour et tout séparateur fait 1 px**, champs de connexion compris (`--sb-trait`).
 - Aucune ombre sur les cartes. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
 ## 6. Inventaire des composants existants
@@ -122,7 +122,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Un deuxième style de bouton principal.
 - Les emoji comme icônes (seulement des SVG au trait).
 - Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, contour seul, trait arrondi de **1,5 px à l'écran** quelle que soit la taille, aucun aplat ni ornement.
-- Un contour ou un séparateur de plus de 1 px hors de la page de connexion.
+- Un contour ou un séparateur de plus de 1 px.
 - Un graphique sur des chiffres inventés, ou tronqué sans le dire.
 
 ## 9. Écarts connus dans les écrans existants

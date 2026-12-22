@@ -38,7 +38,7 @@ public sealed class ChangementsMotDePasseEnAttente(IMemoryCache cache)
 
     /// <summary>L'attente correspondant au cookie, ou null si elle a expiré ou vient d'un autre poste.</summary>
     public Attente? Lire(string? id, string adresseIp) =>
-        !string.IsNullOrEmpty(id) && id.Length <= 64 && cache.TryGetValue(Cle(id), out Attente? attente) && attente!.AdresseIp == adresseIp
+        !string.IsNullOrEmpty(id) && id.Length <= 64 && cache.TryGetValue(Cle(id), out Attente? attente) && ReseauInterne.MemePoste(attente!.AdresseIp, adresseIp)
             ? attente
             : null;
 
