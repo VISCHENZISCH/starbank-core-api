@@ -730,12 +730,14 @@ fieldset.seg { margin: 0; min-width: 0; }
    prennent la couleur du fond. */
 .cx-page { --sb-border: #4A4A4A; --sb-border-hover: #767676; --sb-surface: var(--sb-bg); min-height: var(--sb-vh); padding: 20px; display: flex; }
 .cx-carte { width: 100%; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; }
-.cx-accueil { padding: 40px 44px 44px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; background: url(../img/embleme.svg) center 38% / 580px 580px no-repeat; }
-.cx-logo-grand { display: block; width: 233px; height: 60px; }
-.cx-message { display: flex; flex-direction: column; gap: 12px; }
+.cx-accueil { padding: 40px 44px 44px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
+/* Étoile en métal : image de synthèse à fond transparent, dans la place laissée entre le logo et le texte. */
+.cx-accueil::after { content: ""; order: 1; flex: 1 1 0; min-height: 0; width: 100%; max-width: 620px; max-height: 480px; margin: auto; background: url(../img/etoile.webp) center / contain no-repeat; }
+.cx-logo-grand { display: block; width: 466px; max-width: 100%; height: auto; }
+.cx-message { order: 2; display: flex; flex-direction: column; gap: 12px; }
 .cx-accroche { max-width: 14em; font-family: var(--sb-titre); font-size: 34px; font-weight: 600; line-height: 1.14; letter-spacing: -.03em; text-wrap: balance; }
 .cx-accroche-texte { max-width: 44ch; font-size: 16px; line-height: 1.55; color: var(--sb-ink-2); }
-.cx-logo--panneau { display: none; width: 155px; height: 40px; }
+.cx-logo--panneau { display: none; width: 310px; max-width: 100%; height: auto; }
 
 .cx-panneau { position: relative; padding: 32px; display: grid; place-items: center; }
 .cx-panneau::before { content: ""; position: absolute; left: -10px; top: 0; bottom: 0; width: 1px; background: #2B2B2B; }
@@ -813,7 +815,6 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 @container sb (max-width: 1080px) {
   .cx-carte { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cx-accueil { padding: 32px; }
-  .cx-accueil { background-size: 480px 480px; }
   .cx-accroche { font-size: 28px; }
   .cx-panneau { padding: 32px 28px; }
 }
@@ -853,5 +854,5 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 /* ---------- 21. Très grands écrans : 2K et 4K affichés à 100 % ---------- */
 /* Sans cela, les textes de 14 px seraient minuscules. Un écran 4K réglé à 150 ou 200 % garde l'échelle normale. */
 @media (min-width: 2400px) { :root { --sb-zoom: 1.2; } body { zoom: 1.2; } }
-@media (min-width: 2400px) { .cx-cote { zoom: 1.25; } .cx-accueil { background-size: 720px 720px; } }
+@media (min-width: 2400px) { .cx-cote { zoom: 1.25; } .cx-accueil::after { max-width: 780px; max-height: 600px; } }
 @media (min-width: 3200px) { :root { --sb-zoom: 1.6; } body { zoom: 1.6; } }

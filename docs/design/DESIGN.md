@@ -41,7 +41,9 @@ La plateforme interne n'a qu'un thème, sombre, dans l'esprit de l'éditeur VS C
 
 ### Logo
 
-`wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (132 × 34) et de la connexion (233 × 60). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
+`wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (132 × 34) et de la connexion (466 × 120). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
+
+`wwwroot/img/etoile.webp` : l'étoile de la page de connexion, en métal, avec son anneau et sa bille orange. Image de synthèse 3D à fond transparent (1453 × 987), à poser seule sur le fond sombre, sans contour ni ornement autour.
 
 ## 3. Espacement : un rythme de 8 px
 
