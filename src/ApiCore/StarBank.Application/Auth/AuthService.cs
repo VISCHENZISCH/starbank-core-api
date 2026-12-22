@@ -17,11 +17,22 @@ public class AuthService(
     ISecondFacteurService secondFacteur,
     TimeProvider horloge)
 {
-    /// <summary>Codes erronés consécutifs au bout desquels le second facteur est bloqué jusqu'à réinitialisation par la RH.</summary>
+    /// <summary>Codes erronés consécutifs au bout desquels le second facteur est bloqué jusqu'à réinitialisation par un administrateur.</summary>
     public const int MaxEchecsSecondFacteur = 5;
 
     private const string MessageBloque =
-        "Second facteur bloqué après 5 codes erronés : demandez à la RH de le réinitialiser.";
+        "Second facteur bloqué après 5 codes erronés : demandez à un administrateur de le réinitialiser.";
+
+    /// <summary>Mots de passe erronés consécutifs au bout desquels le compte est verrouillé <see cref="DureeVerrouillage"/>.</summary>
+    public const int MaxEchecsMotDePasse = 5;
+
+    public static readonly TimeSpan DureeVerrouillage = TimeSpan.FromMinutes(15);
+
+    private const string MessageVerrouille =
+        "Trop de mots de passe erronés : compte verrouillé 15 minutes. Réessayez plus tard ou demandez à la RH de réinitialiser votre mot de passe.";
+
+    private const string MessageEnrolementExpire =
+        "Délai d'enrôlement du second facteur dépassé (72 h) : demandez à un administrateur de le réinitialiser.";
 
     private const string MessageCodeRefuse = "Code incorrect ou déjà utilisé.";
 
@@ -33,20 +44,61 @@ public class AuthService(
     }
 
     /// <summary>
+    /// Écriture de la première étape (compteur de mots de passe, nouveau secret) pendant qu'une autre requête écrit le second
+    /// facteur : l'écriture concurrente l'emporte et cette connexion est refusée ; l'employé n'a qu'à recommencer.
+    /// </summary>
+    private async Task EnregistrerConnexionAsync(CancellationToken ct)
+    {
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { throw new IdentifiantsInvalidesException(); }
+    }
+
+    /// <summary>
     /// Première étape : vérifie le mot de passe et renvoie un défi (jamais un jeton d'accès).
     /// Tant que l'enrôlement n'est pas confirmé, un nouveau secret est tiré à chaque connexion.
     /// </summary>
     public async Task<DefiDto> ConnecterAsync(ConnexionRequest req, CancellationToken ct)
     {
         var employe = await db.Employes.FirstOrDefaultAsync(e => e.Login == req.Login, ct);
+        var maintenant = horloge.GetUtcNow().UtcDateTime;
 
-        // Toujours vérifier (même si le login n'existe pas) pour un temps de réponse constant.
+        // Toujours vérifier (même si le login n'existe pas ou que le compte est verrouillé) pour un temps de réponse constant.
         var motDePasseOk = hasher.Verifier(employe?.MotDePasseHash, req.MotDePasse);
-        if (employe is null || !motDePasseOk || !employe.Actif)
+        if (employe is null || !employe.Actif)
             throw new IdentifiantsInvalidesException();
+
+        // Verrouillé : même réponse que le mot de passe soit juste ou faux, pour ne rien apprendre pendant le verrouillage.
+        if (employe.VerrouilleJusqua > maintenant)
+            throw new AccesRefuseException(MessageVerrouille);
+
+        if (!motDePasseOk)
+        {
+            employe.EchecsMotDePasse++;
+            var verrouille = employe.EchecsMotDePasse >= MaxEchecsMotDePasse;
+            if (verrouille)
+            {
+                employe.EchecsMotDePasse = 0;
+                employe.VerrouilleJusqua = maintenant + DureeVerrouillage;
+            }
+            await EnregistrerConnexionAsync(ct);
+            if (verrouille) throw new AccesRefuseException(MessageVerrouille);
+            throw new IdentifiantsInvalidesException();
+        }
+
+        if (employe.EchecsMotDePasse != 0 || employe.VerrouilleJusqua is not null)
+        {
+            employe.EchecsMotDePasse = 0;
+            employe.VerrouilleJusqua = null;
+        }
 
         if (employe.EchecsSecondFacteur >= MaxEchecsSecondFacteur)
             throw new AccesRefuseException(MessageBloque);
+
+        if (employe.EnrolementExpire(maintenant))
+        {
+            await EnregistrerConnexionAsync(ct); // remise à zéro du compteur de mots de passe
+            throw new AccesRefuseException(MessageEnrolementExpire);
+        }
 
         EnrolementDto? enrolement = null;
         var etape = EtapesConnexion.Code;
@@ -55,9 +107,14 @@ public class AuthService(
             var secret = secondFacteur.NouveauSecret(employe.Login);
             employe.SecondFacteurSecret = secret.Chiffre;
             employe.SecondFacteurActif = false;
-            await db.SaveChangesAsync(ct);
+            await EnregistrerConnexionAsync(ct);
             enrolement = new EnrolementDto { Secret = secret.Base32, Uri = secret.Uri };
             etape = EtapesConnexion.Enrolement;
+        }
+
+        else
+        {
+            await EnregistrerConnexionAsync(ct); // remise à zéro du compteur de mots de passe, s'il y a lieu
         }
 
         var defi = defis.Generer(employe, etape);
@@ -91,6 +148,9 @@ public class AuthService(
         if (employe.EchecsSecondFacteur >= MaxEchecsSecondFacteur)
             throw new AccesRefuseException(MessageBloque);
 
+        if (employe.EnrolementExpire(horloge.GetUtcNow().UtcDateTime))
+            throw new AccesRefuseException(MessageEnrolementExpire);
+
         if (employe.SecondFacteurSecret is null)
             throw new IdentifiantsInvalidesException("Second facteur à reconfigurer : saisissez de nouveau votre mot de passe.");
 
@@ -111,6 +171,7 @@ public class AuthService(
         employe.SecondFacteurActif = true;
         employe.SecondFacteurDernierPas = pas;
         employe.EchecsSecondFacteur = 0;
+        employe.EnrolementAvantLe = null;
         var maintenant = horloge.GetUtcNow().UtcDateTime;
         employe.DerniereConnexion = maintenant;
         employe.DerniereAdresseIp = adresseIp;

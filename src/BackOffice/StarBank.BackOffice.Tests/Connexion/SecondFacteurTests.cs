@@ -35,7 +35,7 @@ internal sealed class AuthEnrolement : IAuthApi, ISecondFacteurApi
         Assert.Equal(JetonDefi, jetonDefi);
         if (Bloque)
             throw new ApiCoreException(HttpStatusCode.Forbidden, "L'API Core a répondu 403.",
-                probleme: new ProblemeApi("Accès refusé", "Second facteur bloqué après 5 codes erronés : demandez à la RH de le réinitialiser.", new Dictionary<string, string>()));
+                probleme: new ProblemeApi("Accès refusé", "Second facteur bloqué après 5 codes erronés : demandez à un administrateur de le réinitialiser.", new Dictionary<string, string>()));
         return Task.FromResult<Authentification?>(code != CodeJuste ? null : new Authentification
         {
             Jeton = "jeton-d-acces",
@@ -140,7 +140,7 @@ public class EnrolementConnexionTests
         var reponse = await EtapeCodeAsync(client, "123456");
 
         var html = WebUtility.HtmlDecode(await reponse.Content.ReadAsStringAsync());
-        Assert.Contains("Second facteur bloqué après 5 codes erronés : demandez à la RH de le réinitialiser.", html);
+        Assert.Contains("Second facteur bloqué après 5 codes erronés : demandez à un administrateur de le réinitialiser.", html);
         Assert.Contains("name=\"MotDePasse\"", html);
         Assert.DoesNotContain("__Host-starbank=", string.Join("\n", reponse.Headers.TryGetValues("Set-Cookie", out var c) ? c : []));
     }
@@ -245,12 +245,12 @@ public class HttpAuthApiTests
     public async Task Le_blocage_en_403_remonte_le_detail_de_l_api()
     {
         var serveur = new Serveur(HttpStatusCode.Forbidden,
-            "<problem xmlns=\"urn:ietf:rfc:7807\"><title>Accès refusé</title><status>403</status><detail>Second facteur bloqué après 5 codes erronés : demandez à la RH de le réinitialiser.</detail></problem>");
+            "<problem xmlns=\"urn:ietf:rfc:7807\"><title>Accès refusé</title><status>403</status><detail>Second facteur bloqué après 5 codes erronés : demandez à un administrateur de le réinitialiser.</detail></problem>");
 
         var e = await Assert.ThrowsAsync<ApiCoreException>(() => Api(serveur).VerifierCodeAsync("d", "000000", default));
 
         Assert.True(e.EstRefusMetier);
-        Assert.Contains("demandez à la RH", e.Probleme!.Detail);
+        Assert.Contains("demandez à un administrateur", e.Probleme!.Detail);
     }
 
     [Theory]

@@ -69,6 +69,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
             DoitChangerMotDePasse = true, // mot de passe choisi par la RH/l'admin : provisoire
             CleCreation = cle
         };
+        employe.OuvrirEnrolement(Maintenant());
         db.Employes.Add(employe);
         try
         {
@@ -159,6 +160,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         cible.SecondFacteurActif = false;
         cible.EchecsSecondFacteur = 0;
         cible.SecondFacteurDernierPas = null;
+        cible.OuvrirEnrolement(Maintenant());
         cible.VersionJeton++;
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationSecondFacteur, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
@@ -191,6 +193,9 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
                 "Second facteur non enrôlé : seul un administrateur peut réinitialiser le mot de passe de ce compte.");
         cible.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         cible.DoitChangerMotDePasse = true; // mot de passe connu de la RH/l'admin : provisoire
+        cible.EchecsMotDePasse = 0;
+        cible.VerrouilleJusqua = null;
+        if (!cible.SecondFacteurActif) cible.OuvrirEnrolement(Maintenant()); // seul un administrateur arrive ici : nouveau délai
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationMotDePasse, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);

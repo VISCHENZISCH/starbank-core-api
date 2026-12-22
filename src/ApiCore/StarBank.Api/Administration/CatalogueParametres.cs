@@ -8,6 +8,7 @@ using StarBank.Application.Auth;
 using StarBank.Application.Comptes;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
+using StarBank.Domain.Entities;
 using StarBank.Infrastructure.Securite;
 
 namespace StarBank.Api.Administration;
@@ -64,15 +65,22 @@ public class CatalogueParametres(
             P(CatSecondFacteur, "SecondFacteur:Emetteur", "Nom affiché dans l'application d'authentification",
                 secondFacteur.Value.Emetteur, "Nom de l'émetteur du code à 6 chiffres."),
             P(CatSecondFacteur, "Code:SecondFacteur:EchecsMax", "Codes erronés avant blocage", Entier(AuthService.MaxEchecsSecondFacteur),
-                "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par la RH."),
+                "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par un administrateur."),
             P(CatSecondFacteur, "Code:SecondFacteur:DureeDefiMinutes", "Durée du défi de connexion",
                 Entier((int)DefiService.Duree.TotalMinutes), "Minutes pour saisir le code après le mot de passe."),
             P(CatSecondFacteur, "Code:SecondFacteur:PasSecondes", "Pas du code (secondes)", Entier(Totp.PasSecondes),
                 "Un même code ne peut servir qu'une fois."),
             P(CatSecondFacteur, "Code:SecondFacteur:Chiffres", "Longueur du code", Entier(Totp.Chiffres), "Nombre de chiffres du code."),
+            P(CatSecondFacteur, "Code:SecondFacteur:DelaiEnrolementHeures", "Délai d'enrôlement",
+                Entier((int)Employe.DelaiEnrolement.TotalHours),
+                "Heures laissées après la création ou la réinitialisation pour enrôler l'application ; au-delà, un administrateur doit le réinitialiser."),
 
             P(CatConnexion, "Code:Connexion:Tentatives", "Tentatives par fenêtre", Entier(AuthentificationExtensions.QuotaTentatives),
                 "Connexions, codes, vérifications et changements de mot de passe par adresse IP et par fenêtre."),
+            P(CatConnexion, "Code:Connexion:EchecsMotDePasseMax", "Mots de passe erronés avant verrouillage",
+                Entier(AuthService.MaxEchecsMotDePasse), "Échecs consécutifs sur un même compte, quelle que soit l'adresse IP."),
+            P(CatConnexion, "Code:Connexion:DureeVerrouillageMinutes", "Durée du verrouillage",
+                Entier((int)AuthService.DureeVerrouillage.TotalMinutes), "Minutes pendant lesquelles le compte refuse toute connexion."),
             P(CatConnexion, "Code:Connexion:FenetreSecondes", "Fenêtre du quota (secondes)",
                 Entier(AuthentificationExtensions.QuotaFenetreSecondes), "Durée de la fenêtre du quota ; au-delà, l'API répond 429."),
 

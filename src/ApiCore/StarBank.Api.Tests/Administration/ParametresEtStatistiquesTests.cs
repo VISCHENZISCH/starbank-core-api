@@ -45,6 +45,9 @@ public class ParametresEtStatistiquesTests
         Assert.Equal("Comptes", parCle["Code:Comptes:DepotInitialMinimum"].Element("Categorie")!.Value);
         Assert.Equal("5", parCle["Code:SecondFacteur:EchecsMax"].Element("Valeur")!.Value);
         Assert.Equal("10", parCle["Code:Connexion:Tentatives"].Element("Valeur")!.Value);
+        Assert.Equal("5", parCle["Code:Connexion:EchecsMotDePasseMax"].Element("Valeur")!.Value);
+        Assert.Equal("15", parCle["Code:Connexion:DureeVerrouillageMinutes"].Element("Valeur")!.Value);
+        Assert.Equal("72", parCle["Code:SecondFacteur:DelaiEnrolementHeures"].Element("Valeur")!.Value);
         Assert.Equal("12", parCle["Code:MotDePasse:LongueurMin"].Element("Valeur")!.Value);
         Assert.Equal("Guichet", parCle["Guichet:SeuilValidation"].Element("Categorie")!.Value);
         Assert.Equal("Configuration", parCle["Guichet:SeuilValidation"].Element("Source")!.Value);

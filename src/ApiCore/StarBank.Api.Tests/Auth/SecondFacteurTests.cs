@@ -138,7 +138,7 @@ public class SecondFacteurTests
             Assert.Equal(HttpStatusCode.Unauthorized, (await SecondFacteurAsync(usine, defi, faux)).StatusCode);
         var cinquieme = await SecondFacteurAsync(usine, defi, faux);
         Assert.Equal(HttpStatusCode.Forbidden, cinquieme.StatusCode);
-        Assert.Contains("Second facteur bloqué après 5 codes erronés : demandez à la RH de le réinitialiser.",
+        Assert.Contains("Second facteur bloqué après 5 codes erronés : demandez à un administrateur de le réinitialiser.",
             UsineApi.Valeur(await UsineApi.LireXmlAsync(cinquieme), "detail"));
 
         var avecBonCode = await SecondFacteurAsync(usine, defi, bon);

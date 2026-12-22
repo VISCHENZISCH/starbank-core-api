@@ -44,6 +44,29 @@ public class Employe
     /// <summary>Échecs consécutifs du second facteur ; au-delà du seuil, le second facteur est bloqué jusqu'à réinitialisation.</summary>
     public int EchecsSecondFacteur { get; set; }
 
+    /// <summary>
+    /// Fin du délai pour enrôler l'application d'authentification, posée quand le compte attend un enrôlement (création,
+    /// réinitialisation du second facteur). Passé ce délai, le mot de passe seul ne permet plus d'enrôler. Null : pas de délai.
+    /// </summary>
+    public DateTime? EnrolementAvantLe { get; set; }
+
+    /// <summary>Délai laissé pour enrôler l'application d'authentification après la création ou la réinitialisation du compte.</summary>
+    public static readonly TimeSpan DelaiEnrolement = TimeSpan.FromHours(72);
+
+    /// <summary>Le compte attend un enrôlement : le mot de passe seul permet de l'enrôler jusqu'à <see cref="EnrolementAvantLe"/>.</summary>
+    public void OuvrirEnrolement(DateTime maintenant) => EnrolementAvantLe = maintenant + DelaiEnrolement;
+
+    /// <summary>Vrai si le compte attend encore un enrôlement et que son délai est passé.</summary>
+    public bool EnrolementExpire(DateTime maintenant) => !SecondFacteurActif && EnrolementAvantLe is { } limite && limite <= maintenant;
+
+    // ---------- Mot de passe ----------
+
+    /// <summary>Mots de passe erronés consécutifs ; au seuil, le compte est verrouillé quelques minutes.</summary>
+    public int EchecsMotDePasse { get; set; }
+
+    /// <summary>Fin du verrouillage après trop de mots de passe erronés ; null si le compte n'est pas verrouillé.</summary>
+    public DateTime? VerrouilleJusqua { get; set; }
+
     // Employe 0..1 -- conseiller de --> 0..* Client
     public ICollection<Client> ClientsConseilles { get; set; } = new List<Client>();
 

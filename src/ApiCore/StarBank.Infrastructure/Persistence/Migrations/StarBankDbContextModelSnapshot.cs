@@ -329,11 +329,11 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("Statut");
 
+                    b.HasIndex("TraiteeParId");
+
                     b.HasIndex(new[] { "ClientId" }, "IX_DemandesAcces_ClientId_EnAttente")
                         .IsUnique()
                         .HasFilter("\"Statut\" = 'EnAttente'");
-
-                    b.HasIndex("TraiteeParId");
 
                     b.ToTable("DemandesAcces", (string)null);
                 });
@@ -365,9 +365,15 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<bool>("DoitChangerMotDePasse")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("EchecsMotDePasse")
+                        .HasColumnType("integer");
+
                     b.Property<int>("EchecsSecondFacteur")
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EnrolementAvantLe")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Login")
                         .IsRequired()
@@ -406,6 +412,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasMaxLength(128)
                         .HasColumnType("bytea");
+
+                    b.Property<DateTime?>("VerrouilleJusqua")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("VersionJeton")
                         .HasColumnType("integer");

@@ -127,7 +127,7 @@ public sealed class VueFicheEmploye
         var (libelle2f, pastille2f, explication2f) = e.SecondFacteur switch
         {
             EtatSecondFacteur.Actif => ("Actif", StatutPastille.Ok, "Un code à 6 chiffres est demandé à chaque connexion."),
-            EtatSecondFacteur.Bloque => ("Bloqué", StatutPastille.Erreur, "Trop de codes faux : l'employé est bloqué. Réinitialisez le second facteur pour qu'il se réenrôle."),
+            EtatSecondFacteur.Bloque => ("Bloqué", StatutPastille.Erreur, "Trop de codes faux : l'employé est bloqué. Un administrateur doit réinitialiser son second facteur pour qu'il se réenrôle."),
             _ => ("À enrôler", StatutPastille.Attente, "L'employé liera son application d'authentification à sa prochaine connexion.")
         };
 

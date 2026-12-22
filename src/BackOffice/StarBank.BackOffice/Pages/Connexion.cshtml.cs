@@ -125,8 +125,8 @@ public class ConnexionModel(
         }
         catch (ApiCoreException e) when (e.EstRefusMetier && !string.IsNullOrWhiteSpace(e.Probleme?.Detail))
         {
-            // Second facteur bloqué : le détail de l'API dit quoi faire.
-            journal.LogWarning("Connexion de {Login} refusée par l'API Core : second facteur bloqué", Identifiant);
+            // Compte verrouillé, second facteur bloqué ou délai d'enrôlement dépassé : le détail de l'API dit quoi faire.
+            journal.LogWarning("Connexion de {Login} refusée par l'API Core : {Detail}", Identifiant, e.Probleme!.Detail);
             return Refuser(e.Probleme!.Detail!);
         }
         catch (ApiCoreException e)
@@ -170,7 +170,7 @@ public class ConnexionModel(
         }
         catch (ApiCoreException e) when (e.EstRefusMetier && !string.IsNullOrWhiteSpace(e.Probleme?.Detail))
         {
-            // Second facteur bloqué après trop d'erreurs : seule la RH peut le réinitialiser.
+            // Second facteur bloqué après trop d'erreurs : seul un administrateur peut le réinitialiser.
             journal.LogWarning("Connexion de {Login} refusée par l'API Core : second facteur bloqué", defi.Employe.Login);
             AbandonnerAttente();
             return Refuser(e.Probleme!.Detail!);

@@ -43,6 +43,7 @@ public static class AmorcageAdministrateur
             Login = login,
             MotDePasseHash = hasher.Hasher(motDePasse),
             Role = Role.Administrateur,
+            // Pas de délai d'enrôlement (EnrolementAvantLe nul) : personne d'autre ne pourrait rouvrir ce compte s'il expirait.
             DoitChangerMotDePasse = true // mot de passe lu dans la configuration : provisoire, comme tout mot de passe choisi pour autrui
         });
         await db.SaveChangesAsync(ct);

@@ -7,7 +7,7 @@ public interface IAuthApi
     /// Défi à relever par le code à 6 chiffres (avec le secret à enrôler la première fois), jamais un jeton d'accès.
     /// Null si l'API refuse les identifiants (401), quel que soit le champ en cause.
     /// </summary>
-    /// <exception cref="ApiCoreException">403 : second facteur bloqué (détail à montrer à l'employé), ou API indisponible.</exception>
+    /// <exception cref="ApiCoreException">403 : compte verrouillé, second facteur bloqué ou délai d'enrôlement dépassé (détail à montrer à l'employé), ou API indisponible.</exception>
     Task<Defi?> ConnexionAsync(string login, string motDePasse, CancellationToken ct);
 }
 
@@ -17,7 +17,7 @@ public interface ISecondFacteurApi
     /// <summary>
     /// Authentification complète (jeton d'accès) si le code est bon ; null sur 401 (code faux ou déjà utilisé, défi expiré).
     /// </summary>
-    /// <exception cref="ApiCoreException">403 : second facteur bloqué (la RH doit le réinitialiser), ou API indisponible.</exception>
+    /// <exception cref="ApiCoreException">403 : second facteur bloqué (un administrateur doit le réinitialiser), ou API indisponible.</exception>
     Task<Authentification?> VerifierCodeAsync(string jetonDefi, string code, CancellationToken ct);
 }
 
