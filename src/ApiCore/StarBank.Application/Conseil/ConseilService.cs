@@ -25,6 +25,13 @@ public partial class ConseilService(
     public const string CodeDemandeEnCours = "DemandeEnCours";
     public const string CodeDemandeDejaTraitee = DemandeAccesEnLigne.CodeDejaTraitee;
     public const string CodeTelephoneManquant = "TelephoneManquant";
+    public const string CodeTelephoneRecent = "TelephoneRecent";
+
+    /// <summary>
+    /// Après un changement de numéro, aucun code d'accès en ligne n'est envoyé pendant ce délai : un employé qui remplace le
+    /// numéro d'un client par le sien n'obtient pas aussitôt l'accès, et l'ancien numéro, averti, laisse au client le temps de réagir.
+    /// </summary>
+    public static readonly TimeSpan DelaiCodeApresChangementTelephone = TimeSpan.FromHours(24);
 
     public const string CanalAgence = "Agence";
 
@@ -434,10 +441,18 @@ public partial class ConseilService(
 
     private static string MessageCode(string code) => $"StarBank : votre code d'activation est {code}. Ne le communiquez à personne.";
 
-    private static void VerifierTelephone(Client client)
+    private void VerifierTelephone(Client client)
     {
         if (Texte.Chiffres(client.Telephone).Length == 0)
             throw new DomainException("Ce client n'a pas de numéro de téléphone pour recevoir le code.", CodeTelephoneManquant);
+        if (client.TelephoneModifieLe is { } modifie && Maintenant() < modifie + DelaiCodeApresChangementTelephone)
+        {
+            var possible = DateTime.SpecifyKind(modifie + DelaiCodeApresChangementTelephone, DateTimeKind.Utc).Add(Agence.DecalageUtc)
+                .ToString("dd/MM/yyyy 'à' HH'h'mm", System.Globalization.CultureInfo.InvariantCulture);
+            throw new DomainException(
+                $"Numéro de téléphone modifié il y a moins de 24 h : aucun code n'est envoyé avant le {possible}. L'ancien numéro a été averti du changement.",
+                CodeTelephoneRecent);
+        }
     }
 
     public async Task<DemandeAccesCreeeDto> CreerDemandeAsync(Portee portee, Guid clientId, CancellationToken ct)

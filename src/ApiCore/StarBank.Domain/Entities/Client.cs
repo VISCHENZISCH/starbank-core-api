@@ -1,3 +1,4 @@
+using StarBank.Domain.Common;
 using StarBank.Domain.Enums;
 
 namespace StarBank.Domain.Entities;
@@ -24,6 +25,25 @@ public class Client
 
     /// <summary>Téléphone réduit à ses chiffres : détection des doublons en SQL. Tenu à jour par le DbContext.</summary>
     public string TelephoneChiffres { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Dernier changement du numéro de téléphone (pas la création) : pendant un délai, aucun code d'accès en ligne n'est
+    /// envoyé au nouveau numéro, et l'ancien est averti. Null si le numéro n'a jamais changé.
+    /// </summary>
+    public DateTime? TelephoneModifieLe { get; set; }
+
+    /// <summary>
+    /// Remplace le numéro. S'il change vraiment (chiffres différents), note le moment et renvoie l'ancien numéro à avertir,
+    /// ou null s'il était vide ; null aussi si les chiffres sont les mêmes.
+    /// </summary>
+    public string? ChangerTelephone(string nouveau, DateTime maintenant)
+    {
+        var ancien = Telephone;
+        Telephone = nouveau;
+        if (Texte.Chiffres(nouveau) == Texte.Chiffres(ancien)) return null;
+        TelephoneModifieLe = maintenant;
+        return Texte.Chiffres(ancien).Length > 0 ? ancien : null;
+    }
 
     /// <summary>Clé d'idempotence de la création : un second envoi avec la même clé renvoie ce client au lieu d'en créer un autre.</summary>
     public Guid? CleCreation { get; set; }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
+using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
@@ -96,6 +97,32 @@ public class FicheClientValidationTests
 }
 
 /// <summary>Fiches de démonstration : cohérence avec le portefeuille, gel et journal.</summary>
+public class MessageErreurTests
+{
+    private static ProblemeApi Probleme(string? detail) => new("Refus", detail, new Dictionary<string, string>());
+
+    [Fact]
+    public void Un_refus_metier_montre_le_detail_de_l_api()
+    {
+        var e = new ApiCoreException(HttpStatusCode.UnprocessableEntity, "refus", probleme: Probleme(
+            "Numéro de téléphone modifié il y a moins de 24 h : aucun code n'est envoyé avant le 23/12/2026 à 10h00."));
+
+        Assert.Equal("Numéro de téléphone modifié il y a moins de 24 h : aucun code n'est envoyé avant le 23/12/2026 à 10h00. (422)",
+            VueFicheClient.MessageErreur(e));
+    }
+
+    [Fact]
+    public void Sans_detail_ou_hors_refus_metier_le_message_reste_generique()
+    {
+        Assert.Equal("L'API Core a refusé la demande (422). Vos données ne sont pas perdues.",
+            VueFicheClient.MessageErreur(new ApiCoreException(HttpStatusCode.UnprocessableEntity, "refus", probleme: Probleme(null))));
+        Assert.Equal("L'API Core a refusé la demande (409). Vos données ne sont pas perdues.",
+            VueFicheClient.MessageErreur(new ApiCoreException(HttpStatusCode.Conflict, "conflit", probleme: Probleme("Déjà fait."))));
+        Assert.Equal("L'API Core ne répond pas (503). Vos données ne sont pas perdues.",
+            VueFicheClient.MessageErreur(new ApiCoreException(null, "réseau")));
+    }
+}
+
 public class FakeFicheClientTests
 {
     private static readonly Acteur Conseiller = new(AuthentificationTest.EmployeId, "conseiller.02");

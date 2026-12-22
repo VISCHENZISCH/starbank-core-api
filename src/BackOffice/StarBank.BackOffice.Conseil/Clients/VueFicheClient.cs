@@ -206,7 +206,14 @@ public sealed class VueFicheClient
         };
     }
 
-    public static string MessageErreur(ApiCoreException e) => e.EstIndisponible
-        ? $"L'API Core ne répond pas ({e.CodeAffiche}). Vos données ne sont pas perdues."
-        : $"L'API Core a refusé la demande ({e.CodeAffiche}). Vos données ne sont pas perdues.";
+    /// <summary>
+    /// Un refus métier (403, 422) montre le détail de l'API, écrit pour l'employé (« aucun code n'est envoyé avant le… ») ;
+    /// les autres erreurs, un message générique.
+    /// </summary>
+    public static string MessageErreur(ApiCoreException e) => e switch
+    {
+        { EstIndisponible: true } => $"L'API Core ne répond pas ({e.CodeAffiche}). Vos données ne sont pas perdues.",
+        { EstRefusMetier: true, Probleme.Detail: { Length: > 0 } detail } => $"{detail} ({e.CodeAffiche})",
+        _ => $"L'API Core a refusé la demande ({e.CodeAffiche}). Vos données ne sont pas perdues.",
+    };
 }

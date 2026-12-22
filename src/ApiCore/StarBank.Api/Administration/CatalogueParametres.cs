@@ -6,6 +6,7 @@ using StarBank.Application.Administration;
 using StarBank.Application.Audit;
 using StarBank.Application.Auth;
 using StarBank.Application.Comptes;
+using StarBank.Application.Conseil;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
 using StarBank.Domain.Entities;
@@ -56,6 +57,9 @@ public class CatalogueParametres(
                 "À l'ouverture d'un compte par le conseiller."),
             P(CatComptes, "Code:Comptes:DepotInitialMaximum", "Dépôt initial maximum", Nombre(OuvrirCompteRequest.DepotMaximum),
                 "Au-delà, l'ouverture est refusée."),
+            P(CatComptes, "Code:AccesEnLigne:DelaiCodeApresChangementTelephoneHeures", "Délai d'un code après changement de téléphone",
+                Entier((int)ConseilService.DelaiCodeApresChangementTelephone.TotalHours),
+                "Heures sans code d'accès en ligne après un changement de numéro ; l'ancien numéro est averti par SMS."),
 
             P(CatJeton, "Jwt:DureeMinutes", "Durée de vie du jeton", Entier(j.DureeMinutes),
                 "Minutes de validité d'un jeton d'accès, donc d'une session."),

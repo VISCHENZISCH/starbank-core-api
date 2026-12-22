@@ -9,8 +9,13 @@ using StarBank.Domain.Exceptions;
 
 namespace StarBank.Application.Clients;
 
-public class ClientService(IStarBankDbContext db, IEmpreintePiece empreintes, ResumeurClients resumeur, TimeProvider horloge)
+public class ClientService(
+    IStarBankDbContext db, IEmpreintePiece empreintes, ResumeurClients resumeur, IEnvoiSms sms, TimeProvider horloge)
 {
+    /// <summary>SMS envoyé à l'ancien numéro quand le téléphone d'un client change : le vrai client peut réagir.</summary>
+    public const string MessageAlerteTelephone =
+        "StarBank : le numéro de téléphone de votre dossier vient d'être modifié. Si vous n'êtes pas à l'origine de ce changement, contactez votre agence sans attendre.";
+
     public const string CodeCleUtilisee = "CleUtilisee";
     public const string CodeDoublon = "Doublon";
     public const string CodePieceRequise = "PieceRequise";
@@ -211,11 +216,12 @@ public class ClientService(IStarBankDbContext db, IEmpreintePiece empreintes, Re
         client.Nom = req.Nom;
         client.Prenom = req.Prenom;
         client.Email = req.Email ?? string.Empty;
-        client.Telephone = req.Telephone ?? string.Empty;
+        var ancienTelephone = client.ChangerTelephone(req.Telephone ?? string.Empty, horloge.GetUtcNow().UtcDateTime);
         client.ConseillerId = req.ConseillerId;
         client.Actif = req.Actif;
 
         await db.SaveChangesAsync(ct);
+        await AlerterAncienTelephoneAsync(ancienTelephone, ct);
         return ClientDto.From(client, avecComptes: true);
     }
 
@@ -241,10 +247,11 @@ public class ClientService(IStarBankDbContext db, IEmpreintePiece empreintes, Re
         if (champs.Count == 0)
             throw new ConflitMetierException(CodeCoordonneesInchangees, "Les coordonnées sont identiques : rien à modifier.");
 
-        client.Telephone = telephone;
+        var ancienTelephone = client.ChangerTelephone(telephone, horloge.GetUtcNow().UtcDateTime);
         client.Email = email;
         client.Adresse = adresse;
         await db.SaveChangesAsync(ct);
+        await AlerterAncienTelephoneAsync(ancienTelephone, ct);
 
         return new CoordonneesModifieesDto
         {
@@ -256,6 +263,10 @@ public class ClientService(IStarBankDbContext db, IEmpreintePiece empreintes, Re
             }
         };
     }
+
+    /// <summary>Après l'enregistrement : prévient l'ancien numéro, s'il y en avait un, que le téléphone a changé.</summary>
+    private Task AlerterAncienTelephoneAsync(string? ancien, CancellationToken ct) =>
+        ancien is null ? Task.CompletedTask : sms.EnvoyerAsync(ancien, MessageAlerteTelephone, ct);
 
     /// <summary>Renseigne ou remplace la pièce d'un client existant (empreinte et 4 derniers caractères seulement).</summary>
     public async Task DefinirPieceAsync(Portee portee, Guid id, PieceClientRequest req, CancellationToken ct)
