@@ -682,6 +682,25 @@ fieldset.seg { border: 0; margin: 0; min-width: 0; }
 .cx-aide { display: none; padding: 16px; border-radius: var(--sb-r-block); background: var(--sb-surface-2); border: 1px solid var(--sb-border); }
 .cx-aide:target { display: block; }
 
+/* Page de connexion seule (.cx-page--login) : un seul fond bleu nuit grisé, sans cartes ni démarcation, contours de 2 px.
+   Le dégradé s'arrête à mi-page : sous le formulaire, le fond est uni et les libellés posés sur les contours s'y fondent.
+   Rien ici ne s'applique aux autres écrans, y compris le changement de mot de passe. */
+.cx-page--login { --sb-surface: #1B2737; background: linear-gradient(90deg, #233244 0%, var(--sb-surface) 50%); }
+.cx-page--login .cx-accueil { border: 0; background: url(../img/embleme-connexion.svg) center 38% / 580px 580px no-repeat; border-radius: 0; }
+.cx-page--login .cx-logo-grand { width: 233px; height: 60px; }
+.cx-page--login .cx-accroche { max-width: 14em; font-size: 34px; }
+.cx-page--login .cx-accroche-texte { color: #DCE3EB; font-weight: 500; }
+.cx-page--login .cx-panneau { --sb-surface: #1B2737; }
+.cx-page--login .cx-etapes { background: #121C29; border: 0; }
+.cx-page--login .cx-flottant { border-width: 2px; border-color: rgba(170,182,197,.42); }
+.cx-page--login .cx-flottant:hover { border-color: rgba(170,182,197,.68); }
+.cx-page--login .cx-flottant:focus-within { border-color: var(--sb-or); }
+.cx-page--login .cx-flottant:has([aria-invalid="true"]), .cx-page--login .cx-flottant:has(.input-validation-error) { border-color: var(--sb-err); }
+.cx-page--login .cx-continuer { border: 2px solid var(--sb-or); }
+.cx-page--login .cx-continuer:hover { border-color: var(--sb-or-vif); }
+.cx-page--login .cx-cote .bo { border: 2px solid transparent; color: var(--sb-ink-2); }
+.cx-page--login .cx-cote .bo:hover { border-color: rgba(170,182,197,.42); color: var(--sb-ink); }
+
 /* Écran moyen : la présentation se resserre. */
 @container sb (max-width: 1200px) {
   .sb-recherche { flex: 0 1 180px; }
@@ -693,6 +712,9 @@ fieldset.seg { border: 0; margin: 0; min-width: 0; }
   .cx-accueil { padding: 32px; }
   .cx-accroche { font-size: 30px; }
   .cx-panneau { padding: 24px 16px; }
+  .cx-page--login .cx-accueil { padding: 32px; background-size: 480px 480px; }
+  .cx-page--login .cx-accroche { font-size: 28px; }
+  .cx-page--login .cx-panneau { padding: 32px 28px; }
 }
 
 /* ---------- 20. Passage en mobile (Tableau-de-bord-mobile, conteneur ≤ 760 px) ---------- */
@@ -721,4 +743,5 @@ fieldset.seg { border: 0; margin: 0; min-width: 0; }
   .cx-panneau { padding: 16px 4px; place-items: start center; }
   .cx-logo--panneau { display: block; margin-bottom: 12px; }
   .cx-titre { font-size: 24px; }
+  .cx-page--login { background: var(--sb-surface); }
 }
