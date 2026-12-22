@@ -3,15 +3,23 @@
 @{
     ViewData["Title"] = "Erreur";
     Layout = "_Base";
+    var (titre, texte, bouton) = Model.Code switch
+    {
+        404 => ("Page introuvable", "Cette adresse ne correspond à aucun écran du back-office.", "Retour à l'accueil"),
+        429 => ("Trop de tentatives", "Patientez une minute avant de réessayer.", "Réessayer"),
+        _ => ("Une erreur est survenue", "L'opération n'a pas pu aboutir. Vérifiez si elle a été enregistrée avant de la refaire.", "Retour à l'accueil"),
+    };
 }
 <div class="sb-app">
-    <div class="sb-shell">
-        <main class="sb-main">
-            <div class="sb-entete">
-                <p class="sb-caption">StarBank :: plateforme interne</p>
-                <h1 class="sb-h1">@(Model.Code switch { 404 => "Page introuvable", 429 => "Trop de tentatives", _ => "Une erreur est survenue" })</h1>
+    <main class="etat-page">
+        <section class="sb-carte etat-carte">
+            <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="etat-logo" width="232" height="60">
+            <div class="etat-texte">
+                <h1 class="sb-h1">@titre</h1>
+                <p class="sb-texte-2">@texte</p>
             </div>
-            <sb-bandeau-erreur titre="@(Model.Code switch { 404 => "Cette adresse ne correspond à aucun écran.", 429 => "Patientez une minute avant de réessayer.", _ => "L'opération n'a pas pu aboutir." })" reference="@Model.Reference" reessayer-href="/">Vos données ne sont pas perdues.</sb-bandeau-erreur>
-        </main>
-    </div>
+            <p class="etat-reference">Référence d'incident <strong class="mono">@Model.Reference</strong></p>
+            <sb-bouton variante="Principal" href="/">@bouton</sb-bouton>
+        </section>
+    </main>
 </div>

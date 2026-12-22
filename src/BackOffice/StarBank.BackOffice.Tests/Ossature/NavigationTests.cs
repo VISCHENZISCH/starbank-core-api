@@ -2,6 +2,7 @@ using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Modules;
 using StarBank.BackOffice.Navigation;
+using StarBank.BackOffice.Tests.Infrastructure;
 
 namespace StarBank.BackOffice.Tests.Ossature;
 
@@ -53,5 +54,19 @@ public class NavigationTests
         Assert.Equal(["Guichet", "Conseil", "Comptabilite", "RH", "Administration"], modules.Select(m => m.Nom));
         Assert.All(modules, m => Assert.Contains(m.PolicyRequise, NomsPolicies.Toutes));
         Assert.All(modules.SelectMany(m => m.Menu.Concat(m.Raccourcis)), e => Assert.True(Icones.Existe(e.Icone), e.Icone));
+    }
+
+    [Theory]
+    [InlineData("/AccesRefuse", 403, "Ce module n'est pas ouvert à votre rôle")]
+    [InlineData("/page-inexistante", 404, "Page introuvable")]
+    [InlineData("/AVenir?ecran=Aide", 200, "Cet écran ne fait pas partie de la version actuelle")]
+    public async Task Pages_sans_contenu_affichees_avec_leur_message(string url, int statut, string message)
+    {
+        await using var u = new UsineBackOffice();
+        var reponse = await u.Client(RolesApi.Guichetier).GetAsync(url);
+        Assert.Equal(statut, (int)reponse.StatusCode);
+        var html = System.Net.WebUtility.HtmlDecode(await reponse.Content.ReadAsStringAsync());
+        Assert.Contains(message, html);
+        Assert.Contains("etat-carte", html);
     }
 }

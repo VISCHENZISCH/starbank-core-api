@@ -582,7 +582,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) { disp
 form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * { grid-column: 2; }
 form.sb-col > .sb-carte > :is(.sb-titre-carte, .sb-pile):first-child { grid-column: 1; grid-row: 1 / span 12; align-self: start; }
 form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + * + * { margin-top: 20px; }
-.sb-carte > form .champ { max-width: 560px; }
+.sb-carte > form .champ, .sb-carte > form.champ { max-width: 560px; }
 .champ-aide { line-height: 1.4; }
 /* Deux champs côte à côte : libellés, champs et aides alignés ligne à ligne, même si un libellé passe sur deux lignes */
 .sb-grid-moitie > .champ:not(:has(> :nth-child(5))) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; }
@@ -724,6 +724,14 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .vide-texte--16 { font-size: var(--sb-t3); max-width: 420px; }
 .vide-ok { width: 36px; height: 36px; border-radius: var(--sb-r-field); background: var(--sb-ok); color: var(--sb-ok-ink); display: grid; place-items: center; }
 .vide-ok + .vide-titre { margin-top: 8px; }
+/* Écran sans contenu (erreur, accès refusé, non livré) : une carte resserrée, une seule action. */
+.etat-carte { width: 100%; max-width: 560px; padding: 32px; gap: 22px; align-items: flex-start; }
+.etat-page { min-height: var(--sb-vh); padding: 20px; display: grid; place-items: center; }
+.etat-logo { display: block; width: 232px; height: 60px; margin: 0 0 6px -4px; }
+.etat-texte { display: flex; flex-direction: column; gap: 8px; }
+.etat-icone { width: 48px; height: 48px; border-radius: var(--sb-r-field); background: var(--sb-surface-2); color: var(--sb-ink-2); display: grid; place-items: center; }
+.etat-icone--err { background: var(--sb-err-icon-bg); color: var(--sb-err); }
+.etat-reference { font-size: var(--sb-t2); color: var(--sb-ink-3); } .etat-reference strong { margin-left: 6px; color: var(--sb-ink); font-weight: 600; }
 .mt-16 { margin-top: 16px; }
 
 /* ---------- 16. Bandeau d'erreur (§7) ---------- */

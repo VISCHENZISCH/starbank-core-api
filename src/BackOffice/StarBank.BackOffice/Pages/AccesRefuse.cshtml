@@ -3,9 +3,11 @@
 @{
     ViewData["Title"] = "Accès refusé";
 }
-<div class="sb-entete">
-    <p class="sb-caption">Accès refusé</p>
-    <h1 class="sb-h1">Ce module n'est pas ouvert à votre rôle</h1>
-    <p class="sb-texte-2">Chaque employé ne voit que les modules de son rôle. La tentative est journalisée.</p>
-</div>
-<sb-bouton variante="Secondaire" href="/" class="self-start">Retour au tableau de bord</sb-bouton>
+<section class="sb-carte etat-carte">
+    <span class="etat-icone etat-icone--err"><sb-icone nom="cadenas" taille="22" /></span>
+    <div class="etat-texte">
+        <h1 class="sb-h1">Ce module n'est pas ouvert à votre rôle</h1>
+        <p class="sb-texte-2">Chaque employé ne voit que les modules de son rôle. La tentative est journalisée.</p>
+    </div>
+    <sb-bouton variante="Secondaire" href="/">Retour à l'accueil</sb-bouton>
+</section>
