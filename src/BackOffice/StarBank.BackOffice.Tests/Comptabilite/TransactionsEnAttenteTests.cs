@@ -322,6 +322,20 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
     }
 
     [Fact]
+    public async Task La_fenetre_montre_le_libelle_et_le_motif_de_saisie_qui_expliquent_l_attente()
+    {
+        using var u = new UsineBackOffice(); // base factice neuve : aucun autre test n'a encore traité ces opérations
+        var client = u.Client(RolesApi.Comptable);
+
+        var cumul = await PageAsync(client, Fenetre(Tossou, "valider"));
+        Assert.Contains("Libellé : Retrait d'espèces · cumul du jour au-delà du seuil", cumul);
+
+        var motif = await PageAsync(client, Fenetre(FakeTransactionsEnAttenteApi.IdDe(88213), "valider"));
+        Assert.Contains("Motif de saisie : « Remise de fin de mois des recettes de la succursale, bordereau joint. »", motif);
+        Assert.DoesNotContain("Motif de saisie", await PageAsync(client, Fenetre(Tossou, "valider")));
+    }
+
+    [Fact]
     public async Task Etat_vide()
     {
         using var u = new UsineBackOffice();

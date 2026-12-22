@@ -5,9 +5,11 @@ using StarBank.BackOffice.Comptabilite.ApiCore;
 namespace StarBank.BackOffice.Comptabilite.Transactions;
 
 /// <param name="Beneficiaire">« Vers CPT-… · Titulaire » pour un virement ; null sinon.</param>
+/// <param name="Libelle">« Libellé : … » ; null sans libellé.</param>
+/// <param name="MotifSaisie">« Motif de saisie : « … » » ; null sans motif.</param>
 public sealed record LigneTransactionVue(
     Guid Id, string Reference, string Compte, string Client, string Operation, string Montant, string Saisie,
-    string UrlValider, string UrlRejeter, string? Beneficiaire = null);
+    string UrlValider, string UrlRejeter, string? Beneficiaire = null, string? Libelle = null, string? MotifSaisie = null);
 
 /// <summary>Libellés de la fenêtre de décision, selon la décision choisie (Action-sensible.dc.html).</summary>
 public sealed record FenetreDecisionVue(
@@ -46,7 +48,9 @@ public static class VueTransactionsEnAttente
     public static LigneTransactionVue Ligne(TransactionEnAttente t) => new(
         t.Id, t.Reference, t.Compte, t.Client, t.Operation, Format.Francs(t.Montant),
         $"Saisie par {t.SaisiePar} · {Format.EnAgence(t.SaisieLe).ToString("HH\\:mm", CultureInfo.InvariantCulture)}",
-        Adresse(t.Id, DecisionTransaction.Valider), Adresse(t.Id, DecisionTransaction.Rejeter), Beneficiaire(t));
+        Adresse(t.Id, DecisionTransaction.Valider), Adresse(t.Id, DecisionTransaction.Rejeter), Beneficiaire(t),
+        string.IsNullOrWhiteSpace(t.Libelle) ? null : $"Libellé : {t.Libelle}",
+        string.IsNullOrWhiteSpace(t.MotifSaisie) ? null : $"Motif de saisie : « {t.MotifSaisie} »");
 
     /// <summary>Le bénéficiaire d'un virement, pour que le comptable sache où va l'argent avant de valider.</summary>
     public static string? Beneficiaire(TransactionEnAttente t) => t.CompteDestination switch

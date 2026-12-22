@@ -18,15 +18,17 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
     public static Guid IdDe(int n) => Guid.Parse($"7a1e0c55-0000-4000-8000-{n:D12}");
 
     private sealed record Modele(int N, string Compte, string Client, string Operation, decimal Montant, string SaisiePar, int Heure, int Minute,
-        string? CompteDestination = null, string? ClientDestination = null);
+        string? CompteDestination = null, string? ClientDestination = null, string? Libelle = null, string? MotifSaisie = null);
 
     private static readonly Modele[] Maquette =
     [
         new(88213, "CPT-0074", "Établissements Commerciaux et Agricoles Houngbédji-Adjovi & Fils SARL (succursale de Porto-Novo)",
-            "Remise de chèques multiples", 3_480_000m, "conseiller.02", 11, 15),
+            "Remise de chèques multiples", 3_480_000m, "conseiller.02", 11, 15,
+            MotifSaisie: "Remise de fin de mois des recettes de la succursale, bordereau joint."),
         new(88207, "CPT-0126", "Koffi Dossou", "Ouverture de compte épargne", 250_000m, "conseiller.02", 12, 41),
         new(88199, "CPT-0127", "Ghislain Zinsou", "Virement sortant", 1_200_000m, "conseiller.02", 10, 8, "CPT-0203", "Rosine Agbo"),
-        new(88190, "CPT-0118", "Mireille Tossou", "Retrait au guichet", 95_000m, "guichet.01", 9, 12),
+        new(88190, "CPT-0118", "Mireille Tossou", "Retrait au guichet", 95_000m, "guichet.01", 9, 12,
+            Libelle: "Retrait d'espèces · cumul du jour au-delà du seuil"),
     ];
 
     private readonly IOptions<DemoOptions> _demo;
@@ -55,7 +57,8 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
     {
         var jour = Format.EnAgence(_horloge.GetUtcNow());
         return new TransactionEnAttente(IdDe(m.N), "TRX-" + m.N, m.Compte, m.Client, m.Operation, m.Montant, m.SaisiePar,
-            new DateTimeOffset(jour.Year, jour.Month, jour.Day, m.Heure, m.Minute, 0, jour.Offset), m.CompteDestination, m.ClientDestination);
+            new DateTimeOffset(jour.Year, jour.Month, jour.Day, m.Heure, m.Minute, 0, jour.Offset), m.CompteDestination, m.ClientDestination,
+            m.Libelle, m.MotifSaisie);
     }
 
     public Task<IReadOnlyList<TransactionEnAttente>> ListerAsync(Validateur comptable, CancellationToken ct)

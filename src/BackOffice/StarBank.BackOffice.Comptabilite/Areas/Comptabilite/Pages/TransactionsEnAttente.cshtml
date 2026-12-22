@@ -84,6 +84,14 @@
             {
                 <p class="sb-meta fw-600 c-ink">@beneficiaire</p>
             }
+            @if (l.Libelle is { } libelle)
+            {
+                <p class="sb-meta">@libelle</p>
+            }
+            @if (l.MotifSaisie is { } motifSaisie)
+            {
+                <p class="sb-meta">@motifSaisie</p>
+            }
             <p class="sb-meta">@l.Saisie</p>
         </div>
         @if (Model.ErreurAction is not null)

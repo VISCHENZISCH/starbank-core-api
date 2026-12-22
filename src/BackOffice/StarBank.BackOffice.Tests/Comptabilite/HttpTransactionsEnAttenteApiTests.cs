@@ -113,6 +113,30 @@ public class HttpTransactionsEnAttenteApiTests
     }
 
     [Fact]
+    public async Task Lister_lit_le_libelle_et_le_motif_de_saisie()
+    {
+        var operation = EnAttente().Replace("<SaisiePar>",
+            "<Libelle>Retrait d'espèces · cumul du jour au-delà du seuil</Libelle><MotifSaisie>  Retrait exceptionnel, pièces vérifiées.  </MotifSaisie><SaisiePar>");
+        var (api, _) = Creer(_ => (HttpStatusCode.OK, "<TransactionsEnAttente>" + operation + "</TransactionsEnAttente>"));
+
+        var t = (await api.ListerAsync(Comptable, CancellationToken.None)).Single();
+
+        Assert.Equal("Retrait d'espèces · cumul du jour au-delà du seuil", t.Libelle);
+        Assert.Equal("Retrait exceptionnel, pièces vérifiées.", t.MotifSaisie);
+    }
+
+    [Fact]
+    public async Task Lister_sans_libelle_ni_motif_donne_null()
+    {
+        var (api, _) = Creer(_ => (HttpStatusCode.OK, "<TransactionsEnAttente>" + EnAttente() + "</TransactionsEnAttente>"));
+
+        var t = (await api.ListerAsync(Comptable, CancellationToken.None)).Single();
+
+        Assert.Null(t.Libelle);
+        Assert.Null(t.MotifSaisie);
+    }
+
+    [Fact]
     public async Task Lister_une_liste_vide_donne_une_liste_vide()
     {
         var (api, _) = Creer(_ => (HttpStatusCode.OK, "<TransactionsEnAttente />"));

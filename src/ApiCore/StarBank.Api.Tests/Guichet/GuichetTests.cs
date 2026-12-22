@@ -232,6 +232,8 @@ public class GuichetTests
         Assert.Equal(reference, UsineApi.Valeur(ligne, "Reference"));
         Assert.Equal("Retrait", UsineApi.Valeur(ligne, "Type"));
         Assert.Equal("guichet.01", UsineApi.Valeur(ligne, "SaisiePar"));
+        Assert.Equal(OutilsGuichet.MotifLong, UsineApi.Valeur(ligne, "MotifSaisie")); // le comptable lit le motif du guichetier
+        Assert.Equal("Retrait d'espèces", UsineApi.Valeur(ligne, "Libelle"));
 
         var id = UsineApi.Valeur(ligne, "Id");
         var validation = await c.Comptable.PostAsync($"api/transactions/{id}/valider", null);

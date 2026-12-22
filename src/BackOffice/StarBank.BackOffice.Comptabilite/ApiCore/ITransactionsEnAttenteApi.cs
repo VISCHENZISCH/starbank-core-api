@@ -105,6 +105,8 @@ public enum IssueDecision
 /// <param name="SaisiePar">Identifiant de connexion de l'employé qui a saisi l'opération.</param>
 /// <param name="CompteDestination">Compte bénéficiaire d'un virement ; null pour un dépôt ou un retrait.</param>
 /// <param name="ClientDestination">Titulaire du compte bénéficiaire d'un virement ; null sinon.</param>
+/// <param name="Libelle">Libellé saisi ; au guichet, il dit si c'est le cumul du jour qui a dépassé le seuil.</param>
+/// <param name="MotifSaisie">Motif donné à la saisie ; null sinon.</param>
 public sealed record TransactionEnAttente(
     Guid Id,
     string Reference,
@@ -115,4 +117,6 @@ public sealed record TransactionEnAttente(
     string SaisiePar,
     DateTimeOffset SaisieLe,
     string? CompteDestination = null,
-    string? ClientDestination = null);
+    string? ClientDestination = null,
+    string? Libelle = null,
+    string? MotifSaisie = null);

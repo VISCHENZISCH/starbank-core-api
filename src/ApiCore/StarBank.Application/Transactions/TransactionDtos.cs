@@ -99,6 +99,10 @@ public class TransactionEnAttenteDto
     public string? NumeroCompteDestination { get; set; }
     /// <summary>Titulaire du compte bénéficiaire d'un virement (raison sociale pour un professionnel) ; absent sinon.</summary>
     public string? ClientDestination { get; set; }
+    /// <summary>Libellé de l'opération ; au guichet, il dit si c'est le cumul du jour qui a dépassé le seuil.</summary>
+    public string Libelle { get; set; } = string.Empty;
+    /// <summary>Motif donné à la saisie (obligatoire au guichet au-delà du seuil) ; absent sinon.</summary>
+    public string? MotifSaisie { get; set; }
     /// <summary>Identifiant de connexion de l'employé qui a saisi l'opération.</summary>
     public string SaisiePar { get; set; } = string.Empty;
     public DateTime SaisieLe { get; set; }

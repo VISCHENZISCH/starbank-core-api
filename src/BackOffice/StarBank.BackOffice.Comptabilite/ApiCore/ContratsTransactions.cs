@@ -26,6 +26,12 @@ public class TransactionEnAttenteXml
     /// <summary>Titulaire du compte bénéficiaire d'un virement ; absent sinon.</summary>
     public string? ClientDestination { get; set; }
 
+    /// <summary>Libellé de l'opération (« Retrait d'espèces · cumul du jour au-delà du seuil »…).</summary>
+    public string? Libelle { get; set; }
+
+    /// <summary>Motif donné à la saisie ; absent sinon.</summary>
+    public string? MotifSaisie { get; set; }
+
     public string SaisiePar { get; set; } = string.Empty;
     public DateTime SaisieLe { get; set; }
 }

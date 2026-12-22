@@ -151,7 +151,9 @@ public sealed class HttpTransactionsEnAttenteApi(HttpClient http, TimeProvider h
 
     private static TransactionEnAttente Convertir(TransactionEnAttenteXml t) =>
         new(t.Id, t.Reference, t.NumeroCompte, t.Client, Operation(t.Type), t.Montant, t.SaisiePar, Instant(t.SaisieLe),
-            t.NumeroCompteDestination, t.ClientDestination);
+            t.NumeroCompteDestination, t.ClientDestination, Texte(t.Libelle), Texte(t.MotifSaisie));
+
+    private static string? Texte(string? valeur) => string.IsNullOrWhiteSpace(valeur) ? null : valeur.Trim();
 
     private static OperationExecutee Convertir(OperationExecuteeXml o) =>
         new(o.Reference, o.NumeroCompte, o.Client, Operation(o.Type), o.Montant, o.SaisiePar, Instant(o.SaisieLe));

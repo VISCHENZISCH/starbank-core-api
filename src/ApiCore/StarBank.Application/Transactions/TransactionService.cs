@@ -154,6 +154,8 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
                     : t.CompteDestination.Client!.Type == TypeClient.Professionnel
                         ? t.CompteDestination.Client.Nom
                         : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
+                Libelle = t.Libelle,
+                MotifSaisie = t.MotifSaisie,
                 SaisiePar = t.Employe!.Login,
                 SaisieLe = t.DateOperation
             })
@@ -184,6 +186,8 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
                     : t.CompteDestination.Client!.Type == TypeClient.Professionnel
                         ? t.CompteDestination.Client.Nom
                         : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
+                Libelle = t.Libelle,
+                MotifSaisie = t.MotifSaisie,
                 SaisiePar = t.Employe!.Login,
                 SaisieLe = t.DateOperation,
                 Statut = t.Statut,
@@ -272,6 +276,8 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
                     : t.CompteDestination.Client!.Type == TypeClient.Professionnel
                         ? t.CompteDestination.Client.Nom
                         : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
+                Libelle = t.Libelle,
+                MotifSaisie = t.MotifSaisie,
                 SaisiePar = t.Employe!.Login,
                 SaisieLe = t.DateOperation,
                 Statut = t.Statut,
