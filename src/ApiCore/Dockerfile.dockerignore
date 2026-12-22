@@ -1,0 +1,25 @@
+# Exclusions pour src/ApiCore/Dockerfile (BuildKit lit <Dockerfile>.dockerignore). Contexte : la racine du dépôt.
+**/bin/
+**/obj/
+**/TestResults/
+**/logs/
+**/*.user
+.git/
+.vs/
+.vscode/
+.idea/
+docs/
+d.mf
+
+# Tests et back-office : hors de l'image de l'API.
+src/ApiCore/StarBank.Api.Tests/
+src/BackOffice/
+
+# Secrets et configuration locale : jamais dans une image.
+**/.env
+**/.env.*
+**/secrets.json
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/appsettings.Production.json
+**/*.http
