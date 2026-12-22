@@ -98,7 +98,7 @@
                             <div class="cx-flottant cx-flottant--lecture">
                                 <span id="IdentifiantLu" class="cx-saisie cx-saisie--mono">@Model.LoginEnAttente</span>
                                 <span class="cx-libelle" aria-hidden="true">Identifiant employé</span>
-                                <button type="submit" class="cx-modifier" asp-page-handler="Annuler" asp-route-retour="@Model.Retour" aria-describedby="IdentifiantLu" formnovalidate>Modifier</button>
+                                <button type="submit" class="cx-modifier" form="annuler-code" aria-describedby="IdentifiantLu">Modifier</button>
                             </div>
 
                             <div class="cx-flottant">
@@ -113,6 +113,8 @@
 
                             <button type="submit" class="bp cx-continuer tr">Continuer</button>
                         </form>
+                        @* « Modifier » a son propre formulaire : la touche Entrée actionne le premier bouton d'envoi du formulaire, qui doit être « Continuer ». *@
+                        <form id="annuler-code" method="post" asp-page-handler="Annuler" asp-route-retour="@Model.Retour" hidden></form>
 
                         <p class="cx-separateur">ou</p>
                         <sb-bouton variante="Secondaire" href="#aide">Code indisponible ?</sb-bouton>

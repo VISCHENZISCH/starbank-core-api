@@ -235,6 +235,23 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         Assert.DoesNotContain("__Host-starbank=", Cookies(reponse));
     }
 
+    /// <summary>La touche Entrée actionne le premier bouton d'envoi du formulaire : ce doit être « Continuer », pas « Modifier ».</summary>
+    [Fact]
+    public async Task La_touche_Entree_valide_le_code_et_n_annule_pas()
+    {
+        var client = usine.Client();
+        await MotDePasseAsync(client, "conseiller.02", UsineBackOffice.MotDePasseDemo);
+        var html = Html(await (await client.GetAsync(Page)).Content.ReadAsStringAsync());
+
+        var formulaire = System.Text.RegularExpressions.Regex.Matches(html, "<form.*?</form>", System.Text.RegularExpressions.RegexOptions.Singleline)
+            .Single(f => f.Value.Contains("name=\"Code\"")).Value;
+        var envois = System.Text.RegularExpressions.Regex.Matches(formulaire, "<button[^>]*type=\"submit\"[^>]*>")
+            .Select(b => b.Value).Where(b => !b.Contains(" form=")).ToList();
+        Assert.Contains("cx-continuer", Assert.Single(envois));
+        Assert.Contains("form=\"annuler-code\"", html);
+        Assert.Matches("<form[^>]*id=\"annuler-code\"[^>]*action=\"/Connexion\\?handler=Annuler\"", html);
+    }
+
     [Fact]
     public async Task Changer_revient_a_l_etape_1()
     {
