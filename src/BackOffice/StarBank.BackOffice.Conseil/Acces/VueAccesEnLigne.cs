@@ -156,12 +156,12 @@ public sealed class VueAccesEnLigne
         return action == ActionAcces.Activer
             ? new(action, id, d.Nom, d.Numero, "Activer l'accès en ligne",
                 d.Identite.Statut == StatutPastille.Info
-                    ? "Un code d'activation à usage unique part par SMS au numéro de la fiche. Le client choisit ensuite son mot de passe."
+                    ? "Un code d'activation à usage unique part par e-mail à l'adresse de la fiche. Le client choisit ensuite son mot de passe."
                     : "L'identité de ce client n'est pas encore vérifiée : vérifiez sa pièce en agence avant d'activer l'accès.",
                 $"Je confirme l'activation de l'accès en ligne de {d.Nom}", "Activer l'accès", false,
                 "Ex. demande faite depuis l'application, identité vérifiée en agence", "Demande", "demande", Code(action))
             : new(action, id, d.Nom, d.Numero, "Refuser la demande",
-                "Le client est prévenu par SMS que sa demande est refusée ; il pourra en refaire une en agence.",
+                "La demande est refusée ; le client pourra en refaire une en agence.",
                 $"Je confirme le refus de la demande de {d.Nom}", "Refuser la demande", true,
                 "Ex. le client ne s'est pas présenté pour la vérification d'identité", "Demande", "demande", Code(action));
     }
@@ -188,7 +188,7 @@ public sealed class VueAccesEnLigne
             : "Aucun changement : l'accès en ligne avait déjà été modifié."
         : a switch
         {
-            ActionAcces.Activer => "Accès en ligne activé · code envoyé par SMS, motif enregistré dans le journal d'audit",
+            ActionAcces.Activer => "Accès en ligne activé · code envoyé par e-mail, motif enregistré dans le journal d'audit",
             ActionAcces.Refuser => "Demande refusée · motif enregistré dans le journal d'audit",
             ActionAcces.Geler => "Accès en ligne gelé · motif enregistré dans le journal d'audit",
             _ => "Accès en ligne réactivé · motif enregistré dans le journal d'audit"

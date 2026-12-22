@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Conseil;
 using StarBank.Domain.Common;
@@ -10,11 +11,14 @@ using StarBank.Domain.Exceptions;
 namespace StarBank.Application.Clients;
 
 public class ClientService(
-    IStarBankDbContext db, IEmpreintePiece empreintes, ResumeurClients resumeur, IEnvoiSms sms, TimeProvider horloge)
+    IStarBankDbContext db, IEmpreintePiece empreintes, ResumeurClients resumeur, IEnvoiCourriel courriels,
+    ILogger<ClientService> journal, TimeProvider horloge)
 {
-    /// <summary>SMS envoyé à l'ancien numéro quand le téléphone d'un client change : le vrai client peut réagir.</summary>
-    public const string MessageAlerteTelephone =
-        "StarBank : le numéro de téléphone de votre dossier vient d'être modifié. Si vous n'êtes pas à l'origine de ce changement, contactez votre agence sans attendre.";
+    /// <summary>E-mail envoyé à l'ancienne adresse quand l'e-mail d'un client change : le vrai client peut réagir.</summary>
+    public const string SujetAlerteCourriel = "StarBank : adresse e-mail modifiée";
+
+    public const string MessageAlerteCourriel =
+        "L'adresse e-mail de votre dossier StarBank vient d'être modifiée. Si vous n'êtes pas à l'origine de ce changement, contactez votre agence sans attendre.";
 
     public const string CodeCleUtilisee = "CleUtilisee";
     public const string CodeDoublon = "Doublon";
@@ -215,13 +219,13 @@ public class ClientService(
 
         client.Nom = req.Nom;
         client.Prenom = req.Prenom;
-        client.Email = req.Email ?? string.Empty;
-        var ancienTelephone = client.ChangerTelephone(req.Telephone ?? string.Empty, horloge.GetUtcNow().UtcDateTime);
+        var ancienCourriel = client.ChangerCourriel(req.Email ?? string.Empty, horloge.GetUtcNow().UtcDateTime);
+        client.Telephone = req.Telephone ?? string.Empty;
         client.ConseillerId = req.ConseillerId;
         client.Actif = req.Actif;
 
         await db.SaveChangesAsync(ct);
-        await AlerterAncienTelephoneAsync(ancienTelephone, ct);
+        await AlerterAncienCourrielAsync(client.Id, ancienCourriel, ct);
         return ClientDto.From(client, avecComptes: true);
     }
 
@@ -247,11 +251,11 @@ public class ClientService(
         if (champs.Count == 0)
             throw new ConflitMetierException(CodeCoordonneesInchangees, "Les coordonnées sont identiques : rien à modifier.");
 
-        var ancienTelephone = client.ChangerTelephone(telephone, horloge.GetUtcNow().UtcDateTime);
-        client.Email = email;
+        var ancienCourriel = client.ChangerCourriel(email, horloge.GetUtcNow().UtcDateTime);
+        client.Telephone = telephone;
         client.Adresse = adresse;
         await db.SaveChangesAsync(ct);
-        await AlerterAncienTelephoneAsync(ancienTelephone, ct);
+        await AlerterAncienCourrielAsync(client.Id, ancienCourriel, ct);
 
         return new CoordonneesModifieesDto
         {
@@ -264,9 +268,23 @@ public class ClientService(
         };
     }
 
-    /// <summary>Après l'enregistrement : prévient l'ancien numéro, s'il y en avait un, que le téléphone a changé.</summary>
-    private Task AlerterAncienTelephoneAsync(string? ancien, CancellationToken ct) =>
-        ancien is null ? Task.CompletedTask : sms.EnvoyerAsync(ancien, MessageAlerteTelephone, ct);
+    /// <summary>
+    /// Après l'enregistrement : prévient l'ancienne adresse, s'il y en avait une, que l'e-mail a changé. Un échec d'envoi
+    /// n'annule pas la modification déjà enregistrée : il est journalisé, et la réponse reste un succès (le délai de 24 h
+    /// sans code d'accès protège le client de toute façon).
+    /// </summary>
+    private async Task AlerterAncienCourrielAsync(Guid clientId, string? ancien, CancellationToken ct)
+    {
+        if (ancien is null) return;
+        try
+        {
+            await courriels.EnvoyerAsync(ancien, SujetAlerteCourriel, MessageAlerteCourriel, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            journal.LogError(e, "Alerte de changement d'e-mail non envoyée pour le client {ClientId}", clientId);
+        }
+    }
 
     /// <summary>Renseigne ou remplace la pièce d'un client existant (empreinte et 4 derniers caractères seulement).</summary>
     public async Task DefinirPieceAsync(Portee portee, Guid id, PieceClientRequest req, CancellationToken ct)

@@ -41,7 +41,7 @@ public static class DependencyInjection
         services.AddOptions<GuichetOptions>().Bind(configuration.GetSection(GuichetOptions.Section));
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ISecondFacteurService, SecondFacteurService>();
-        services.AddSingleton<IEnvoiSms, EnvoiSmsJournalise>();
+        services.AddSingleton<IEnvoiCourriel, EnvoiCourrielJournalise>();
 
         return services;
     }

@@ -17,7 +17,7 @@ public class AccesEnLigne
     public DateTime? DerniereConnexion { get; set; }
     public bool DoubleAuthentification { get; set; }
 
-    /// <summary>Empreinte (HMAC) du dernier code d'activation envoyé par SMS ; jamais le code.</summary>
+    /// <summary>Empreinte (HMAC) du dernier code d'activation envoyé par e-mail ; jamais le code.</summary>
     public string? CodeEmpreinte { get; set; }
     public DateTime? CodeEnvoyeLe { get; set; }
 }

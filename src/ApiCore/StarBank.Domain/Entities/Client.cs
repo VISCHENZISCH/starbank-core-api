@@ -27,22 +27,22 @@ public class Client
     public string TelephoneChiffres { get; set; } = string.Empty;
 
     /// <summary>
-    /// Dernier changement du numéro de téléphone (pas la création) : pendant un délai, aucun code d'accès en ligne n'est
-    /// envoyé au nouveau numéro, et l'ancien est averti. Null si le numéro n'a jamais changé.
+    /// Dernier changement de l'adresse e-mail (pas la création) : pendant un délai, aucun code d'accès en ligne n'est
+    /// envoyé à la nouvelle adresse, et l'ancienne est avertie. Null si l'adresse n'a jamais changé.
     /// </summary>
-    public DateTime? TelephoneModifieLe { get; set; }
+    public DateTime? CourrielModifieLe { get; set; }
 
     /// <summary>
-    /// Remplace le numéro. S'il change vraiment (chiffres différents), note le moment et renvoie l'ancien numéro à avertir,
-    /// ou null s'il était vide ; null aussi si les chiffres sont les mêmes.
+    /// Remplace l'adresse e-mail. Si elle change vraiment (casse et espaces de bord mis à part), note le moment et renvoie
+    /// l'ancienne adresse à avertir, ou null si elle était vide ; null aussi si c'est la même adresse.
     /// </summary>
-    public string? ChangerTelephone(string nouveau, DateTime maintenant)
+    public string? ChangerCourriel(string nouveau, DateTime maintenant)
     {
-        var ancien = Telephone;
-        Telephone = nouveau;
-        if (Texte.Chiffres(nouveau) == Texte.Chiffres(ancien)) return null;
-        TelephoneModifieLe = maintenant;
-        return Texte.Chiffres(ancien).Length > 0 ? ancien : null;
+        var ancien = Email;
+        Email = nouveau;
+        if (Texte.MemeCourriel(nouveau, ancien)) return null;
+        CourrielModifieLe = maintenant;
+        return string.IsNullOrWhiteSpace(ancien) ? null : ancien.Trim();
     }
 
     /// <summary>Clé d'idempotence de la création : un second envoi avec la même clé renvoie ce client au lieu d'en créer un autre.</summary>

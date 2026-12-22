@@ -78,7 +78,7 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
         return Page();
     }
 
-    /// <summary>Nouveau code d'accès en ligne, envoyé par SMS après confirmation (PRG).</summary>
+    /// <summary>Nouveau code d'accès en ligne, envoyé par e-mail après confirmation (PRG).</summary>
     public async Task<IActionResult> OnPostCodeAsync(Guid id)
     {
         var filtre = VueFicheClient.LireFiltre(Ops);
@@ -92,7 +92,7 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
                 journal.LogInformation("Accès en ligne : nouveau code pour le client {ClientId} par {Login} ({Resultat})", id, User.Login(), resultat);
                 TempData[Toast.Cle] = resultat == ResultatAcces.SansEffet
                     ? "Aucun envoi : l'accès en ligne n'est plus actif."
-                    : "Nouveau code envoyé par SMS · enregistré dans le journal d'audit";
+                    : "Nouveau code envoyé par e-mail · enregistré dans le journal d'audit";
                 return Redirect(VueFicheClient.Adresse(id, filtre));
             }
             catch (ApiCoreException e)

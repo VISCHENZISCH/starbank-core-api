@@ -133,6 +133,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ConseillerId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CourrielModifieLe")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp with time zone");
 
@@ -188,9 +191,6 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
-
-                    b.Property<DateTime?>("TelephoneModifieLe")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Type")
                         .IsRequired()

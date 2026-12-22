@@ -15,7 +15,7 @@ namespace StarBank.Application.Conseil;
 /// l'administrateur voit tous les portefeuilles. Le code d'activation n'est jamais conservé : seule son empreinte l'est.
 /// </summary>
 public partial class ConseilService(
-    IStarBankDbContext db, ResumeurClients resumeur, MouvementsPortefeuille mouvements, IEmpreintePiece empreintes, IEnvoiSms sms, TimeProvider horloge)
+    IStarBankDbContext db, ResumeurClients resumeur, MouvementsPortefeuille mouvements, IEmpreintePiece empreintes, IEnvoiCourriel courriels, TimeProvider horloge)
 {
     public const string CodeAccesInexistant = "AccesInexistant";
     public const string CodeAccesDejaGele = "AccesDejaGele";
@@ -24,14 +24,17 @@ public partial class ConseilService(
     public const string CodeAccesExistant = "AccesExistant";
     public const string CodeDemandeEnCours = "DemandeEnCours";
     public const string CodeDemandeDejaTraitee = DemandeAccesEnLigne.CodeDejaTraitee;
-    public const string CodeTelephoneManquant = "TelephoneManquant";
-    public const string CodeTelephoneRecent = "TelephoneRecent";
+    public const string CodeCourrielManquant = "CourrielManquant";
+    public const string CodeCourrielRecent = "CourrielRecent";
 
     /// <summary>
-    /// Après un changement de numéro, aucun code d'accès en ligne n'est envoyé pendant ce délai : un employé qui remplace le
-    /// numéro d'un client par le sien n'obtient pas aussitôt l'accès, et l'ancien numéro, averti, laisse au client le temps de réagir.
+    /// Après un changement d'adresse e-mail, aucun code d'accès en ligne n'est envoyé pendant ce délai : un employé qui
+    /// remplace l'adresse d'un client par la sienne n'obtient pas aussitôt l'accès, et l'ancienne adresse, avertie, laisse
+    /// au client le temps de réagir.
     /// </summary>
-    public static readonly TimeSpan DelaiCodeApresChangementTelephone = TimeSpan.FromHours(24);
+    public static readonly TimeSpan DelaiCodeApresChangementCourriel = TimeSpan.FromHours(24);
+
+    public const string SujetCode = "StarBank : votre code d'activation";
 
     public const string CanalAgence = "Agence";
 
@@ -422,11 +425,11 @@ public partial class ConseilService(
         var acces = client.Acces;
         if (acces is null || acces.Etat != EtatAcces.Actif)
             throw new ConflitMetierException(CodeAccesNonActif, "Un nouveau code ne peut être envoyé que pour un accès en ligne actif.");
-        VerifierTelephone(client);
+        VerifierCourriel(client);
 
         var code = await EmettreCodeAsync(client, acces, ct);
-        await sms.EnvoyerAsync(client.Telephone, MessageCode(code), ct);
-        return new NouveauCodeEnvoyeDto { EnvoyeLe = Utc(acces.CodeEnvoyeLe!.Value), Telephone = Texte.MasquerTelephone(client.Telephone) };
+        await courriels.EnvoyerAsync(client.Email.Trim(), SujetCode, MessageCode(code), ct);
+        return new NouveauCodeEnvoyeDto { EnvoyeLe = Utc(acces.CodeEnvoyeLe!.Value), Courriel = Texte.MasquerCourriel(client.Email) };
     }
 
     /// <summary>Tire un code à 6 chiffres, n'en garde que l'empreinte (l'ancien code cesse de fonctionner) et enregistre.</summary>
@@ -441,17 +444,17 @@ public partial class ConseilService(
 
     private static string MessageCode(string code) => $"StarBank : votre code d'activation est {code}. Ne le communiquez à personne.";
 
-    private void VerifierTelephone(Client client)
+    private void VerifierCourriel(Client client)
     {
-        if (Texte.Chiffres(client.Telephone).Length == 0)
-            throw new DomainException("Ce client n'a pas de numéro de téléphone pour recevoir le code.", CodeTelephoneManquant);
-        if (client.TelephoneModifieLe is { } modifie && Maintenant() < modifie + DelaiCodeApresChangementTelephone)
+        if (string.IsNullOrWhiteSpace(client.Email))
+            throw new DomainException("Ce client n'a pas d'adresse e-mail pour recevoir le code.", CodeCourrielManquant);
+        if (client.CourrielModifieLe is { } modifie && Maintenant() < modifie + DelaiCodeApresChangementCourriel)
         {
-            var possible = DateTime.SpecifyKind(modifie + DelaiCodeApresChangementTelephone, DateTimeKind.Utc).Add(Agence.DecalageUtc)
+            var possible = DateTime.SpecifyKind(modifie + DelaiCodeApresChangementCourriel, DateTimeKind.Utc).Add(Agence.DecalageUtc)
                 .ToString("dd/MM/yyyy 'à' HH'h'mm", System.Globalization.CultureInfo.InvariantCulture);
             throw new DomainException(
-                $"Numéro de téléphone modifié il y a moins de 24 h : aucun code n'est envoyé avant le {possible}. L'ancien numéro a été averti du changement.",
-                CodeTelephoneRecent);
+                $"Adresse e-mail modifiée il y a moins de 24 h : aucun code n'est envoyé avant le {possible}. L'ancienne adresse a été avertie du changement.",
+                CodeCourrielRecent);
         }
     }
 
@@ -486,7 +489,7 @@ public partial class ConseilService(
         };
     }
 
-    /// <summary>Active (accès créé, code envoyé par SMS) ou refuse une demande en attente ; le motif va à l'audit, pas en base du code.</summary>
+    /// <summary>Active (accès créé, code envoyé par e-mail) ou refuse une demande en attente ; le motif va à l'audit, pas en base du code.</summary>
     public async Task<DemandeTraiteeDto> TraiterDemandeAsync(Portee portee, Guid demandeId, bool activer, string motif, Guid employeId, CancellationToken ct)
     {
         var tous = portee.ToutLeMonde;
@@ -503,7 +506,7 @@ public partial class ConseilService(
         {
             if (client.Acces is not null)
                 throw new ConflitMetierException(CodeAccesExistant, "Ce client a déjà un accès en ligne.");
-            VerifierTelephone(client);
+            VerifierCourriel(client);
             acces = new AccesEnLigne { ClientId = client.Id, Etat = EtatAcces.Actif, ActiveLe = Maintenant() };
             db.AccesEnLigne.Add(acces);
         }
@@ -526,7 +529,7 @@ public partial class ConseilService(
             // Accès créé entre-temps pour ce client (index unique sur ClientId) : rien n'est enregistré, aucun code ne part.
             throw new ConflitMetierException(CodeAccesExistant, "Ce client a déjà un accès en ligne.");
         }
-        if (code is not null) await sms.EnvoyerAsync(client.Telephone, MessageCode(code), ct);
+        if (code is not null) await courriels.EnvoyerAsync(client.Email.Trim(), SujetCode, MessageCode(code), ct);
 
         return new DemandeTraiteeDto { Id = demande.Id, ClientId = client.Id, Statut = demande.Statut, TraiteeLe = Utc(maintenant) };
     }

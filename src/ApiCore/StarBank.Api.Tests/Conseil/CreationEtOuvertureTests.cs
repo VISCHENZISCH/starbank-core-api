@@ -425,6 +425,9 @@ public class CreationEtOuvertureTests
         Assert.Equal("**** 45 12", Texte.MasquerTelephone("+229 01 97 45 45 12"));
         Assert.Equal("****", Texte.MasquerTelephone("12"));
         Assert.Equal("****", Texte.MasquerTelephone(null));
+        Assert.Equal("e****@test.bj", Texte.MasquerCourriel(" elodie@test.bj "));
+        Assert.Equal("****", Texte.MasquerCourriel("@test.bj"));
+        Assert.Equal("****", Texte.MasquerCourriel(null));
         Assert.Equal("2290197454512", Texte.Chiffres("+229 01 97 45 45 12"));
     }
 

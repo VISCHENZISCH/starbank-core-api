@@ -290,7 +290,7 @@ public class HttpClientsApiTests
     }
 
     [Fact]
-    public async Task Traiter_une_demande_deja_traitee_est_sans_effet_et_inconnue_introuvable_et_sans_telephone_est_un_refus_de_l_api()
+    public async Task Traiter_une_demande_deja_traitee_est_sans_effet_et_inconnue_introuvable_et_sans_e_mail_est_un_refus_de_l_api()
     {
         var id = Guid.NewGuid();
         var (deja, _) = Creer(HttpStatusCode.Conflict, Probleme(409, "DemandeDejaTraitee", "Déjà traitée."));
@@ -299,16 +299,16 @@ public class HttpClientsApiTests
         var (inconnue, _) = Creer(HttpStatusCode.NotFound, Probleme(404, null, "Demande introuvable."));
         Assert.Equal(ResultatAcces.Introuvable, await inconnue.TraiterDemandeAccesAsync(Moi, id, DecisionDemande.Activer, Motif, CancellationToken.None));
 
-        var (sansTelephone, _) = Creer(HttpStatusCode.UnprocessableEntity, Probleme(422, "TelephoneManquant", "Ce client n'a pas de numéro de téléphone."));
-        var e = await Assert.ThrowsAsync<ApiCoreException>(() => sansTelephone.TraiterDemandeAccesAsync(Moi, id, DecisionDemande.Activer, Motif, CancellationToken.None));
+        var (sansCourriel, _) = Creer(HttpStatusCode.UnprocessableEntity, Probleme(422, "CourrielManquant", "Ce client n'a pas d'adresse e-mail pour recevoir le code."));
+        var e = await Assert.ThrowsAsync<ApiCoreException>(() => sansCourriel.TraiterDemandeAccesAsync(Moi, id, DecisionDemande.Activer, Motif, CancellationToken.None));
         Assert.True(e.EstRefusMetier);
-        Assert.Equal("Ce client n'a pas de numéro de téléphone.", e.Probleme!.Detail);
+        Assert.Equal("Ce client n'a pas d'adresse e-mail pour recevoir le code.", e.Probleme!.Detail);
     }
 
     [Fact]
     public async Task Nouveau_code_sans_corps_et_409_acces_non_actif_sans_effet()
     {
-        var (api, serveur) = Creer(HttpStatusCode.OK, "<NouveauCodeEnvoye><EnvoyeLe>2026-12-19T10:00:00Z</EnvoyeLe><Telephone>+229 01 •• •• •• 12</Telephone></NouveauCodeEnvoye>");
+        var (api, serveur) = Creer(HttpStatusCode.OK, "<NouveauCodeEnvoye><EnvoyeLe>2026-12-19T10:00:00Z</EnvoyeLe><Courriel>e****@test.bj</Courriel></NouveauCodeEnvoye>");
         Assert.Equal(ResultatAcces.Fait, await api.EnvoyerNouveauCodeAsync(Moi, Client, CancellationToken.None));
         Assert.Equal($"/api/clients/{Client}/acces-en-ligne/nouveau-code", serveur.Dernier.Chemin);
         Assert.Equal("", serveur.Dernier.Corps);

@@ -82,18 +82,19 @@ public class AccesEnLigneTests
     public async Task Un_nouveau_code_part_par_sms_et_n_est_stocke_ni_journalise_en_clair()
     {
         await using var c = await ContexteConseil.CreerAsync();
-        var (client, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", telephone: "+229 01 97 45 45 12");
+        var (client, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", email: "elodie.dossou@test.bj");
         await c.AjouterAccesAsync(client);
 
         var reponse = await c.ConseilA.PostAsync(Acces(client.Id, "nouveau-code"), null);
         var xml = await ContexteConseil.XmlAsync(reponse);
 
-        var (telephone, message) = Assert.Single(c.Sms.Envoyes);
-        var code = c.Sms.DernierCode();
+        var (adresse, sujet, message) = Assert.Single(c.Courriels.Envoyes);
+        var code = c.Courriels.DernierCode();
         Assert.Equal(6, code.Length);
-        Assert.Equal(client.Telephone, telephone);
+        Assert.Equal("elodie.dossou@test.bj", adresse);
+        Assert.DoesNotContain(code, sujet);
         Assert.DoesNotContain(code, await reponse.Content.ReadAsStringAsync());
-        Assert.Equal("**** 45 12", xml.Element("Telephone")!.Value);
+        Assert.Equal("e****@test.bj", xml.Element("Courriel")!.Value);
         var acces = await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync());
         Assert.NotEqual("ancienne-empreinte", acces.CodeEmpreinte); // l'ancien code est remplacé
         Assert.DoesNotContain(code, acces.CodeEmpreinte);
@@ -104,7 +105,7 @@ public class AccesEnLigneTests
         var premiereEmpreinte = acces.CodeEmpreinte;
         await c.ConseilA.PostAsync(Acces(client.Id, "nouveau-code"), null);
         Assert.NotEqual(premiereEmpreinte, (await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync())).CodeEmpreinte);
-        Assert.Equal(2, c.Sms.Envoyes.Count);
+        Assert.Equal(2, c.Courriels.Envoyes.Count);
         var journal = (await c.JournalAsync()).Where(l => l.Action.EndsWith("nouveau-code")).ToList();
         Assert.All(journal, l => Assert.True(l.Sensible));
         _ = message;
@@ -123,7 +124,7 @@ public class AccesEnLigneTests
         Assert.Equal((HttpStatusCode.Conflict, "AccesNonActif"), Reduit(await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync(Acces(gele.Id, "nouveau-code"), null))));
         Assert.Equal((HttpStatusCode.Conflict, "AccesNonActif"), Reduit(await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync(Acces(sans.Id, "nouveau-code"), null))));
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync(Acces(etranger.Id, "nouveau-code"), null)).StatusCode);
-        Assert.Empty(c.Sms.Envoyes);
+        Assert.Empty(c.Courriels.Envoyes);
     }
 
     // ---------- Demandes ----------
@@ -165,7 +166,7 @@ public class AccesEnLigneTests
         var acces = await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync());
         Assert.Equal(EtatAcces.Actif, acces.Etat);
         Assert.Equal(client.Id, acces.ClientId);
-        var code = c.Sms.DernierCode();
+        var code = c.Courriels.DernierCode();
         Assert.Equal(6, code.Length);
         Assert.DoesNotContain(code, acces.CodeEmpreinte);
         var enBase = await c.Usine.BaseAsync(db => db.DemandesAcces.AsNoTracking().SingleAsync());
@@ -175,12 +176,12 @@ public class AccesEnLigneTests
         Assert.Equal(client.Id, (await c.JournalAsync()).Single(l => l.Action.EndsWith("/activation")).ClientId);
         Assert.DoesNotContain(code, string.Join(' ', (await c.JournalAsync()).Select(l => l.Ressource + l.Motif + l.Recherche)));
 
-        // Déjà traitée : distinguable, rien ne change, un seul SMS.
+        // Déjà traitée : distinguable, rien ne change, un seul e-mail.
         var encore = await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync($"api/demandes-acces/{demande.Id}/activation", ContexteConseil.Decision()));
         Assert.Equal((HttpStatusCode.Conflict, "DemandeDejaTraitee"), Reduit(encore));
         var refus = await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync($"api/demandes-acces/{demande.Id}/refus", ContexteConseil.Decision()));
         Assert.Equal((HttpStatusCode.Conflict, "DemandeDejaTraitee"), Reduit(refus));
-        Assert.Single(c.Sms.Envoyes);
+        Assert.Single(c.Courriels.Envoyes);
         Assert.Equal(1, await c.Usine.BaseAsync(db => db.AccesEnLigne.CountAsync()));
     }
 
@@ -195,18 +196,18 @@ public class AccesEnLigneTests
 
         Assert.Equal("Refusee", xml.Element("Statut")!.Value);
         Assert.Equal(0, await c.Usine.BaseAsync(db => db.AccesEnLigne.CountAsync()));
-        Assert.Empty(c.Sms.Envoyes);
+        Assert.Empty(c.Courriels.Envoyes);
         var ligne = (await c.JournalAsync()).Single(l => l.Action.EndsWith("/refus"));
         Assert.True(ligne.Sensible);
         Assert.Equal("Pièce illisible, client invité à revenir.", ligne.Motif);
     }
 
     [Fact]
-    public async Task Une_demande_hors_portefeuille_est_introuvable_et_le_motif_et_le_telephone_sont_controles()
+    public async Task Une_demande_hors_portefeuille_est_introuvable_et_le_motif_et_l_adresse_e_mail_sont_controles()
     {
         await using var c = await ContexteConseil.CreerAsync();
         var (etranger, _) = await c.AjouterClientAsync(c.B, "Awa", "Houénou");
-        var (sansTel, _) = await c.AjouterClientAsync(c.A, "Koffi", "Zinsou", telephone: "");
+        var (sansTel, _) = await c.AjouterClientAsync(c.A, "Koffi", "Zinsou", email: "");
         var (dejaAcces, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou");
         var demandeEtrangere = await c.AjouterDemandeAsync(etranger);
         var demandeSansTel = await c.AjouterDemandeAsync(sansTel);
@@ -217,7 +218,7 @@ public class AccesEnLigneTests
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync($"api/demandes-acces/{Guid.NewGuid()}/refus", ContexteConseil.Decision())).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.ConseilA.PostAsync($"api/demandes-acces/{demandeSansTel.Id}/refus", ContexteConseil.Decision("court"))).StatusCode);
         var refus = await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync($"api/demandes-acces/{demandeSansTel.Id}/activation", ContexteConseil.Decision()));
-        Assert.Equal((HttpStatusCode.UnprocessableEntity, "TelephoneManquant"), Reduit(refus));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "CourrielManquant"), Reduit(refus));
         Assert.Equal((HttpStatusCode.Conflict, "AccesExistant"), Reduit(await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync($"api/demandes-acces/{demandeDouble.Id}/activation", ContexteConseil.Decision()))));
         // L'administrateur traite n'importe quelle demande.
         Assert.Equal(HttpStatusCode.OK, (await c.AdminHttp.PostAsync($"api/demandes-acces/{demandeEtrangere.Id}/refus", ContexteConseil.Decision())).StatusCode);

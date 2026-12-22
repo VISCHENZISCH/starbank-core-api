@@ -12,18 +12,26 @@ using StarBank.Domain.Enums;
 
 namespace StarBank.Api.Tests.Conseil;
 
-/// <summary>SMS de test : garde ce qui serait parti, pour vérifier que le code n'est nulle part ailleurs.</summary>
-internal sealed class SmsCapture : IEnvoiSms
+/// <summary>E-mails de test : garde ce qui serait parti, pour vérifier que le code n'est nulle part ailleurs.</summary>
+internal sealed class CourrielCapture : IEnvoiCourriel
 {
-    public List<(string Telephone, string Message)> Envoyes { get; } = [];
+    public List<(string Adresse, string Sujet, string Message)> Envoyes { get; } = [];
 
-    public Task EnvoyerAsync(string telephone, string message, CancellationToken ct)
+    /// <summary>Vrai : le prochain envoi échoue (serveur d'e-mails indisponible), puis les envois reprennent.</summary>
+    public bool EchouerAuProchainEnvoi { get; set; }
+
+    public Task EnvoyerAsync(string adresse, string sujet, string message, CancellationToken ct)
     {
-        lock (Envoyes) Envoyes.Add((telephone, message));
+        if (EchouerAuProchainEnvoi)
+        {
+            EchouerAuProchainEnvoi = false;
+            throw new InvalidOperationException("Serveur d'e-mails indisponible (test).");
+        }
+        lock (Envoyes) Envoyes.Add((adresse, sujet, message));
         return Task.CompletedTask;
     }
 
-    /// <summary>Les 6 chiffres du dernier SMS.</summary>
+    /// <summary>Les 6 chiffres du dernier e-mail.</summary>
     public string DernierCode()
     {
         lock (Envoyes)
@@ -37,7 +45,7 @@ internal sealed class ContexteConseil : IAsyncDisposable
     private static int _numero;
 
     public required UsineApi Usine { get; init; }
-    public required SmsCapture Sms { get; init; }
+    public required CourrielCapture Courriels { get; init; }
     public required Employe A { get; init; }
     public required Employe B { get; init; }
     public required Employe Admin { get; init; }
@@ -51,13 +59,13 @@ internal sealed class ContexteConseil : IAsyncDisposable
 
     public static async Task<ContexteConseil> CreerAsync(Action<UsineApi>? reglage = null)
     {
-        var sms = new SmsCapture();
+        var courriels = new CourrielCapture();
         var usine = new UsineApi
         {
             ServicesSupplementaires = s =>
             {
-                s.RemoveAll<IEnvoiSms>();
-                s.AddSingleton<IEnvoiSms>(sms);
+                s.RemoveAll<IEnvoiCourriel>();
+                s.AddSingleton<IEnvoiCourriel>(courriels);
             }
         };
         reglage?.Invoke(usine);
@@ -68,7 +76,7 @@ internal sealed class ContexteConseil : IAsyncDisposable
         var comptable = await usine.AjouterEmployeAsync("compta.01", Role.Comptable);
         return new ContexteConseil
         {
-            Usine = usine, Sms = sms, A = a, B = b, Admin = admin, Guichetier = guichetier, Comptable = comptable,
+            Usine = usine, Courriels = courriels, A = a, B = b, Admin = admin, Guichetier = guichetier, Comptable = comptable,
             ConseilA = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "conseil.a")),
             ConseilB = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "conseil.b")),
             AdminHttp = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "admin.01")),

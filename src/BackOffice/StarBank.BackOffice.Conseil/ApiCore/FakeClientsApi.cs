@@ -567,7 +567,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
             if (decision == DecisionDemande.Activer) etat.Acces = AccesEnLigne.Actif;
             etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login,
                 decision == DecisionDemande.Activer
-                    ? "Activation de l'accès en ligne · code envoyé par SMS"
+                    ? "Activation de l'accès en ligne · code envoyé par e-mail"
                     : "Refus de la demande d'accès en ligne", false));
         }
         return Task.FromResult(ResultatAcces.Fait);
@@ -582,7 +582,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         lock (etat)
         {
             if ((etat.Acces ?? modele.Acces) != AccesEnLigne.Actif) return Task.FromResult(ResultatAcces.SansEffet);
-            etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login, "Nouveau code d'accès envoyé par SMS", true));
+            etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login, "Nouveau code d'accès envoyé par e-mail", true));
         }
         return Task.FromResult(ResultatAcces.Fait);
     }

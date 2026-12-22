@@ -76,15 +76,15 @@ public interface IClientsApi
     Task<PortefeuilleAcces> ListerAccesAsync(Guid conseillerId, RechercheAcces recherche, CancellationToken ct);
 
     /// <summary>
-    /// Active l'accès demandé (code d'activation envoyé par SMS) ou refuse la demande ; motif et auteur au journal d'audit.
-    /// Routes : POST /api/demandes-acces/{id}/activation (et /refus), corps DecisionAcces (Motif). Une activation sans téléphone
-    /// enregistré est refusée par l'API (422 TelephoneManquant) : l'erreur reste une <see cref="Commun.ApiCore.ApiCoreException"/>.
+    /// Active l'accès demandé (code d'activation envoyé par e-mail) ou refuse la demande ; motif et auteur au journal d'audit.
+    /// Routes : POST /api/demandes-acces/{id}/activation (et /refus), corps DecisionAcces (Motif). Une activation sans adresse e-mail,
+    /// ou moins de 24 h après son changement, est refusée par l'API (422 CourrielManquant, CourrielRecent) : l'erreur reste une <see cref="Commun.ApiCore.ApiCoreException"/>.
     /// </summary>
     /// <returns><see cref="ResultatAcces.Introuvable"/> hors du portefeuille ; <see cref="ResultatAcces.SansEffet"/> si déjà traitée.</returns>
     Task<ResultatAcces> TraiterDemandeAccesAsync(Acteur conseiller, Guid demandeId, DecisionDemande decision, string motif, CancellationToken ct);
 
     /// <summary>
-    /// Envoie un nouveau code d'activation par SMS (l'ancien cesse de fonctionner) ; inscrit au journal de la fiche.
+    /// Envoie un nouveau code d'activation par e-mail (l'ancien cesse de fonctionner) ; inscrit au journal de la fiche.
     /// Route : POST /api/clients/{clientId}/acces-en-ligne/nouveau-code (sans corps).
     /// </summary>
     /// <returns><see cref="ResultatAcces.SansEffet"/> si l'accès n'est pas actif.</returns>

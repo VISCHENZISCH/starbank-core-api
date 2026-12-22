@@ -12,7 +12,7 @@ namespace StarBank.Api.Controllers;
 /// ou compte hors portefeuille : 404). L'administrateur voit tous les portefeuilles : {id} égal à son propre identifiant ou à
 /// 00000000-0000-0000-0000-000000000000 pour tous les clients, ou l'identifiant d'un conseiller pour le sien.
 /// Actions sans effet ou déjà faites : 409 avec l'extension « code » (AccesInexistant, AccesDejaGele, AccesDejaActif, AccesNonActif,
-/// AccesExistant, DemandeEnCours, DemandeDejaTraitee). Refus métier : 422 avec « code » (TelephoneManquant…).
+/// AccesExistant, DemandeEnCours, DemandeDejaTraitee). Refus métier : 422 avec « code » (CourrielManquant, CourrielRecent…).
 /// </summary>
 [ApiController]
 [Route("api")]
@@ -101,7 +101,7 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
         return acces;
     }
 
-    /// <summary>Envoie un nouveau code d'activation par SMS (l'ancien cesse de fonctionner) ; sans corps. 409 AccesNonActif si l'accès n'est pas actif.</summary>
+    /// <summary>Envoie un nouveau code d'activation par e-mail (l'ancien cesse de fonctionner) ; sans corps. 409 AccesNonActif si l'accès n'est pas actif ; 422 CourrielManquant ou CourrielRecent.</summary>
     [HttpPost("clients/{id:guid}/acces-en-ligne/nouveau-code")]
     public async Task<NouveauCodeEnvoyeDto> NouveauCode(Guid id, CancellationToken ct)
     {
@@ -119,7 +119,7 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
         return StatusCode(StatusCodes.Status201Created, demande);
     }
 
-    /// <summary>Active l'accès demandé : l'accès est créé et le code envoyé par SMS. 409 DemandeDejaTraitee ou AccesExistant ; 422 TelephoneManquant.</summary>
+    /// <summary>Active l'accès demandé : l'accès est créé et le code envoyé par e-mail. 409 DemandeDejaTraitee ou AccesExistant ; 422 CourrielManquant ou CourrielRecent.</summary>
     [HttpPost("demandes-acces/{id:guid}/activation")]
     [Consumes("application/xml")]
     public Task<DemandeTraiteeDto> Activer(Guid id, DecisionAccesRequest req, CancellationToken ct) => Traiter(id, req, true, ct);

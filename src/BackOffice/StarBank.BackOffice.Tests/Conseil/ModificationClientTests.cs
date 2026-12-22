@@ -81,6 +81,8 @@ public class ModificationClientTests(UsineBackOffice usine) : IClassFixture<Usin
         var c = u.Client(RolesApi.Conseiller);
         var html = await (await c.GetAsync(Fiche + "?fenetre=code")).Content.ReadAsStringAsync();
         Assert.Contains("nouveau code", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("part par e-mail à", html);
+        Assert.DoesNotContain("SMS", html);
         var jeton = await Formulaires.JetonAsync(c, Fiche);
         var r = await c.PostAsync(Fiche + "?handler=Code", Formulaires.Champs(jeton, ("Confirme", "true")));
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);

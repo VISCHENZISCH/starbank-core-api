@@ -58,6 +58,9 @@ public sealed class VueFicheClient
 
     /// <summary>Téléphone masqué (« +229 01 •• •• •• 12 ») : destinataire du nouveau code.</summary>
     public required string TelephoneMasque { get; init; }
+
+    /// <summary>Adresse e-mail masquée, celle qui reçoit le code d'accès en ligne.</summary>
+    public required string CourrielMasque { get; init; }
     public required IReadOnlyList<EvenementVue> Journal { get; init; }
 
     public string Url => Adresse(Id, Filtre);
@@ -200,6 +203,7 @@ public sealed class VueFicheClient
                 new("Conseiller référent", f.ConseillerReferent),
             ],
             TelephoneMasque = Masquage.Telephone(f.Coordonnees.Telephone),
+            CourrielMasque = Masquage.Email(f.Coordonnees.Email),
             Journal = f.Journal.Take(EvenementsAffiches)
                 .Select(j => new EvenementVue(j.Action, $"{Format.JourEtHeure(j.Quand, maintenant)} · {j.Auteur}", j.Sensible))
                 .ToList(),

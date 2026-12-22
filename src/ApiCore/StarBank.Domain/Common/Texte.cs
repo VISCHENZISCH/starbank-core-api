@@ -28,6 +28,18 @@ public static class Texte
         return chiffres.Length <= 4 ? new string('*', 4) : $"**** {chiffres[^4..^2]} {chiffres[^2..]}";
     }
 
+    /// <summary>Adresse e-mail masquée pour un journal ou une réponse : première lettre et domaine (« e****@test.bj »).</summary>
+    public static string MasquerCourriel(string? adresse)
+    {
+        var a = adresse?.Trim() ?? string.Empty;
+        var arobase = a.IndexOf('@');
+        return arobase < 1 ? new string('*', 4) : $"{a[0]}****{a[arobase..]}";
+    }
+
+    /// <summary>Même adresse e-mail, aux espaces de bord et à la casse près.</summary>
+    public static bool MemeCourriel(string? a, string? b) =>
+        string.Equals(a?.Trim() ?? string.Empty, b?.Trim() ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Longueur d'un numéro de pièce, après normalisation.</summary>
     public const int PieceMin = 5;
     public const int PieceMax = 30;

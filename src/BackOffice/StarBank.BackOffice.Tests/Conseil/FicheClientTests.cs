@@ -105,9 +105,9 @@ public class MessageErreurTests
     public void Un_refus_metier_montre_le_detail_de_l_api()
     {
         var e = new ApiCoreException(HttpStatusCode.UnprocessableEntity, "refus", probleme: Probleme(
-            "Numéro de téléphone modifié il y a moins de 24 h : aucun code n'est envoyé avant le 23/12/2026 à 10h00."));
+            "Adresse e-mail modifiée il y a moins de 24 h : aucun code n'est envoyé avant le 23/12/2026 à 10h00."));
 
-        Assert.Equal("Numéro de téléphone modifié il y a moins de 24 h : aucun code n'est envoyé avant le 23/12/2026 à 10h00. (422)",
+        Assert.Equal("Adresse e-mail modifiée il y a moins de 24 h : aucun code n'est envoyé avant le 23/12/2026 à 10h00. (422)",
             VueFicheClient.MessageErreur(e));
     }
 

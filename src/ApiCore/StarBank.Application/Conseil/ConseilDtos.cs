@@ -332,8 +332,8 @@ public class NouveauCodeEnvoyeDto
 {
     public DateTime EnvoyeLe { get; set; }
 
-    /// <summary>Téléphone masqué ; le code n'est jamais renvoyé.</summary>
-    public string Telephone { get; set; } = string.Empty;
+    /// <summary>Adresse e-mail masquée (« e****@test.bj ») ; le code n'est jamais renvoyé.</summary>
+    public string Courriel { get; set; } = string.Empty;
 }
 
 [XmlRoot("DemandeAccesCreee")]
