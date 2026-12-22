@@ -24,7 +24,7 @@ commit épinglé : rien à cloner, et aucun secret dans l'image.
 
 | Étape | Qui | Pourquoi |
 |---|---|---|
-| 1. Route de retour de `db-core` et `db-portail` | Jules | Sans elle, l'API ne joint pas la base (voir plus bas) |
+| 1. Réseau et volume : `db-core`, `db-portail`, `intranet-rh` | Jules | **À faire avant l'étape 2** : le volume nommé repart d'une base vide |
 | 2. Rôles PostgreSQL | felix | `docker exec db-core` lui est permis |
 | 3. Fichiers sur le VPS : variables, certificat, config nginx | felix | Dans `/opt/starlab/db/starbank/`, à lui : les secrets ne passent par personne d'autre |
 | 4. Compose et premier lancement | Jules | `docker compose` et le fichier compose sont à lui |
@@ -57,13 +57,27 @@ force brute se compte ainsi par poste, et le journal d'audit note le bon poste.
 
 `bank_admin` reste le superutilisateur de `db-core` ; StarBank ne l'utilise jamais.
 
-## 1. Route de retour de db-core (Jules)
+## 1. Réseau et volume (Jules, avant tout le reste)
+
+### db-core : route de retour et volume nommé
 
 Constat : depuis `api-bancaire`, `nc -zv 10.10.40.10 5432` expire, alors que les routes de `api-bancaire` et la
 règle `10.10.20.20 → 10.10.40.10:5432` de `fw-banque` sont en place. `db-core` n'a pas de route vers
-10.10.20.0/24 : sa réponse part par la passerelle Docker au lieu de `fw-banque`, et se perd.
+10.10.20.0/24 dans le compose : sa réponse ne repasse pas par `fw-banque`, et se perd. À confirmer avant de
+modifier quoi que ce soit :
 
-Correction proposée, sur le modèle de `api-bancaire` (seuls `cap_add` et `entrypoint` sont ajoutés) :
+```sh
+sudo docker exec db-core ip route               # attendu : aucune ligne 10.10.20.0/24
+cat /proc/sys/net/bridge/bridge-nf-call-iptables   # attendu : 0, ou fichier absent
+```
+
+Si la seconde commande répond `1`, les règles d'isolation de Docker peuvent aussi bloquer ce trafic : une route
+ne suffirait alors pas.
+
+De plus, les données de `db-core` sont dans un volume **anonyme** : un `docker compose down` suivi d'un `up`
+repart d'une base vide. La base est vide aujourd'hui, c'est le moment de passer à un volume nommé.
+
+Bloc proposé (ajouts : `cap_add`, `entrypoint`, `volumes`) :
 
 ```yaml
   db-core:
@@ -83,19 +97,42 @@ Correction proposée, sur le modèle de `api-bancaire` (seuls `cap_add` et `entr
       - postgres
       - -c
       - listen_addresses=*
+    volumes:
+      - db-core-data:/var/lib/postgresql/data
     networks:
       data-net:
         ipv4_address: 10.10.40.10
+
+# en bas du fichier, au premier niveau
+volumes:
+  db-core-data:
 ```
+
+Puis `sudo docker compose up -d db-core`. Au premier démarrage, PostgreSQL recrée `bank_admin` et la base
+`starbank` à partir de `core.env`. Des rôles créés avant ce changement sont à recréer (étape 2).
 
 PostgreSQL lui-même tourne ensuite sous l'utilisateur `postgres`, sans cette capacité. Autre solution, sans
 toucher `db-core` : une ligne dans `fw-banque`,
 `iptables -t nat -A POSTROUTING -s 10.10.20.20 -d 10.10.40.10 -p tcp --dport 5432 -j MASQUERADE` ; mais la base
 voit alors toutes les connexions venir de 10.10.40.254, et ne peut plus filtrer par adresse.
 
-`db-portail` (10.10.40.20) a le même besoin, pour 10.10.60.0/24 (flux 6) et pour 10.10.20.0/24 (flux 5).
+`db-portail` (10.10.40.20) a le même besoin, pour 10.10.60.0/24 (flux 6) et pour 10.10.20.0/24 (flux 5), et sans
+doute le même volume anonyme.
 
-## 2. Rôles PostgreSQL (felix)
+### intranet-rh : route vers l'API
+
+`fw-banque` autorise 10.10.30.10 → 10.10.20.20:443, mais `intranet-rh` ne pose aucune route vers 10.10.20.0/24,
+contrairement aux postes. Sans elle, le back-office ne joindra pas l'API. À ajouter à son bloc :
+
+```yaml
+    cap_add:
+      - NET_ADMIN
+    command: >
+      sh -c "ip route replace 10.10.20.0/24 via 10.10.30.254 &&
+      exec nginx -g 'daemon off;'"
+```
+
+## 2. Rôles PostgreSQL (felix, une fois l'étape 1 faite)
 
 ```sh
 curl -fsSL -o /tmp/db-core-roles.sql \
@@ -157,15 +194,15 @@ les commentaires du modèle). Le certificat serveur vaut 825 jours, l'autorité 
 ## 4. Compose et premier lancement (Jules)
 
 Remplacer le bloc `api-bancaire:` de `/opt/starlab/docker-compose.yml` par les trois services de
-`compose.api-bancaire.yml`, et mettre l'ancre `x-starbank-api` en haut du fichier. Puis :
+`compose.api-bancaire.yml`, et mettre l'ancre `x-starbank-api` en haut du fichier. Puis, avec `sudo` (Compose lit
+les fichiers de `/opt/starlab/db/`, fermé à tous sauf felix et root) :
 
 ```sh
 cd /opt/starlab
-docker compose up -d db-core                      # applique la route de retour (étape 1)
-docker compose rm -sf api-bancaire                # retire l'ancien nginx, qui tient encore 10.10.20.20
-docker compose up -d api-bancaire-tls
-docker compose run --rm api-bancaire-migrations
-docker compose up -d --build api-bancaire
+sudo docker compose rm -sf api-bancaire                # retire l'ancien nginx, qui tient encore 10.10.20.20
+sudo docker compose up -d api-bancaire-tls
+sudo docker compose run --rm api-bancaire-migrations
+sudo docker compose up -d --build api-bancaire
 ```
 
 Avec la v2, les flux `10.10.10.10 → 10.10.20.20:80` et `10.10.30.0/24 → 10.10.20.20:80` de `fw-banque` ne
@@ -182,7 +219,7 @@ sudo docker cp /opt/starlab/db/starbank/ca/ca.crt intranet-rh:/tmp/starlab-ca.cr
 sudo docker exec intranet-rh curl -sS --cacert /tmp/starlab-ca.crt https://10.10.20.20/health
 ```
 
-La dernière commande doit répondre `Healthy`. Si `intranet-rh` n'a pas `curl`, la variante
+La dernière commande doit répondre `Healthy`. Attention : `/health` ne teste pas la base. Si `intranet-rh` n'a pas `curl`, la variante
 `sudo docker exec intranet-rh wget -qO- --no-check-certificate https://10.10.20.20/health` prouve le chemin
 réseau, mais pas le certificat.
 
@@ -190,17 +227,17 @@ Le back-office, une fois sur `intranet-rh`, devra reconnaître `ca/ca.crt` (maga
 ou de son conteneur).
 
 **Administrateur initial** : une fois connecté au back-office avec `admin` et le mot de passe provisoire
-(changement imposé à la première connexion), retirer les deux lignes `Amorcage__…` de `api-bancaire.env`, puis
-`sudo docker restart api-bancaire`.
+(changement imposé à la première connexion), felix retire les deux lignes `Amorcage__…` de `api-bancaire.env`, puis
+Jules lance `sudo docker compose up -d api-bancaire`. Un simple `docker restart` ne relit pas ce fichier.
 
 ## Mettre à jour (Jules)
 
 Changer le commit dans `x-starbank-api` (`#<nouveau sha>`), puis :
 
 ```sh
-docker compose build api-bancaire api-bancaire-migrations
-docker compose run --rm api-bancaire-migrations
-docker compose up -d api-bancaire
+sudo docker compose build api-bancaire api-bancaire-migrations
+sudo docker compose run --rm api-bancaire-migrations
+sudo docker compose up -d api-bancaire
 ```
 
 Revenir en arrière : remettre l'ancien commit et relancer les deux dernières commandes. Les migrations ne
