@@ -134,6 +134,10 @@ public class GuichetSuiteTests
         var ouverte = VueCaisse.Depuis(new CaisseDuJour(Jour, StatutCaisse.Ouverte, 5_000_000m, operations, A(8)), Maintenant, null);
         Assert.Equal(6_550_000m, ouverte.EspecesAttenduesMontant);
         Assert.NotEmpty(ouverte.Especes);
+        // L'histogramme part du fonds et finit au montant attendu ; une caisse clôturée n'en a pas.
+        Assert.Equal(("5\u00A0000\u00A0000\u00A0F", "6\u00A0550\u00A0000\u00A0F"), (N(ouverte.Mouvements!.Colonnes[0].Valeur), N(ouverte.Mouvements.Colonnes[^1].Valeur)));
+        Assert.Null(VueCaisse.Depuis(Cloturee(null, operations), Maintenant, null).Mouvements);
+        static string N(string v) => v.Replace(' ', '\u00A0').Replace('\u202F', '\u00A0');
         Assert.Empty(ouverte.ApresCloture);
 
         // Ancienne clôture sans chiffre figé : repli sur le calcul courant.

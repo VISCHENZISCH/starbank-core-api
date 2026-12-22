@@ -1,0 +1,28 @@
+@model StarBank.BackOffice.Commun.Composants.HistogrammeVue
+<div class="hg-defil">
+    <div class="hg">
+        <div class="hg-echelle" aria-hidden="true">
+            @foreach (var g in Model.Graduations)
+            {
+                <span>@g</span>
+            }
+        </div>
+        <div class="hg-zone">
+            <svg class="hg-pentes" viewBox="@Model.Cadre" preserveAspectRatio="none" aria-hidden="true"><path d="@Model.Pentes" /></svg>
+            <div class="hg-cols" role="list" aria-label="@Model.Titre">
+                @foreach (var c in Model.Colonnes)
+                {
+                    <div class="hg-col@(c.Active ? " hg-col--active" : "")@(c.Niveau > 62 ? " hg-col--haute" : "")" role="listitem" tabindex="0" aria-label="@c.LibelleComplet : @c.Valeur@(Model.Unite)@(c.Evolution is null ? "" : ", " + c.Evolution)">
+                        <p class="hg-libelle" aria-hidden="true">@c.Libelle</p>
+                        <p class="hg-valeur" aria-hidden="true">@c.Valeur</p>
+                        <div class="hg-fosse" aria-hidden="true">
+                            <div class="hg-barre h-@c.Niveau">
+                                <p class="hg-bulle"><strong>@c.Valeur@(Model.Unite)</strong><span>@(c.Evolution ?? c.LibelleComplet)</span></p>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

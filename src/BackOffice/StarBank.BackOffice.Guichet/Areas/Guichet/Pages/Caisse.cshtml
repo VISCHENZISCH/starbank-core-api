@@ -41,6 +41,17 @@
 
 <div class="sb-grid2 sb-grid2--haut">
     <div class="sb-col">
+        @if (vue.Mouvements is { } mouvements)
+        {
+            <section aria-labelledby="t-mouvements" class="sb-carte">
+                <div class="sb-titre-bloc">
+                    <h2 id="t-mouvements" class="sb-titre-carte">Espèces en caisse</h2>
+                    <p class="sb-meta">Du fonds d'ouverture au montant attendu à la clôture</p>
+                </div>
+                <partial name="_Histogramme" model="mouvements" />
+            </section>
+        }
+
         @if (vue.PeutOuvrir)
         {
             <section aria-labelledby="t-ouvrir" class="sb-carte">

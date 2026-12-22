@@ -38,6 +38,9 @@ public sealed class VueCaisse
     public IReadOnlyList<LigneOperationVue> Lignes { get; init; } = [];
     public IReadOnlyList<LigneEspecesVue> Especes { get; init; } = [];
     public LigneEspecesVue? EspecesAttendues { get; init; }
+
+    /// <summary>Espèces en caisse après chaque type de mouvement, du fonds d'ouverture au montant attendu ; nul si la caisse n'est pas ouverte.</summary>
+    public HistogrammeVue? Mouvements { get; init; }
     public IReadOnlyList<FiltreJournalVue> Filtres { get; init; } = [];
     public string Decompte { get; init; } = string.Empty;
     public string TitreVide { get; init; } = string.Empty;
@@ -236,6 +239,15 @@ public sealed class VueCaisse
                     attente.Count > 0 ? TendanceKpi.Alerte : TendanceKpi.Neutre),
             ],
             Lignes = lignes,
+            Mouvements = c.Statut != StatutCaisse.Ouverte ? null : HistogrammeVue.Depuis("Espèces en caisse, mouvement par mouvement", "",
+                [
+                    new("Fonds", "Fonds d'ouverture", c.FondsOuverture),
+                    new("Après dépôts", "Après les dépôts exécutés", c.FondsOuverture + entrees),
+                    new("Après retraits", "Après les retraits payés", c.FondsOuverture + entrees - sorties),
+                    new("Attendu", "Avec les dépôts en attente", attendues),
+                ],
+                Format.Francs, v => (v / 1_000_000m).ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + "\u00A0M",
+                (avant, apres) => MontantSigne(apres.Valeur < avant.Valeur ? SensGuichet.Retrait : SensGuichet.Depot, Math.Abs(apres.Valeur - avant.Valeur)), plusPetitPas: 10_000),
             Especes = !ouverte || figee is not null ? [] :
             [
                 new("Fonds d'ouverture", Format.Francs(c.FondsOuverture)),

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Html;
 namespace StarBank.BackOffice.Commun.Composants;
 
 /// <summary>
-/// Champ de saisie de DESIGN.md §6 (.fld : hauteur 44, rayon 12, anneau or au focus),
+/// Champ de saisie de DESIGN.md §6 (.fld : hauteur 54, rayon 10, anneau or au focus),
 /// avec libellé, aide, message de validation serveur et aria-invalid.
 /// <c>&lt;sb-champ for="Identifiant" libelle="Identifiant employé" mono placeholder="ex. conseiller.02" /&gt;</c>
 /// </summary>

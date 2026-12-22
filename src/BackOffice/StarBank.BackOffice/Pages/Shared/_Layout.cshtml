@@ -12,7 +12,7 @@
     <div class="sb-shell">
         <aside class="sb-side" aria-label="Menu">
             <div class="sb-marque">
-                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="132" height="34">
+                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="232" height="60">
             </div>
             <nav class="sb-nav" aria-label="Modules">
                 @foreach (var g in menu.Groupes)
@@ -56,7 +56,7 @@
         </aside>
         <main class="sb-main">
             <div class="sb-top">
-                <p class="sb-crumb">@fil <span aria-hidden="true">/</span> <span class="sb-crumb-courant">@ViewData["Title"]</span></p>
+                <nav class="sb-crumb" aria-label="Fil d'Ariane"><a href="/">StarBank</a><sb-icone nom="suivant" taille="16" /><span>@fil</span><sb-icone nom="suivant" taille="16" /><span class="sb-crumb-courant">@ViewData["Title"]</span></nav>
                 @if (menu.UrlRecherche is not null)
                 {
                     <form method="get" action="@menu.UrlRecherche" role="search" class="sb-recherche">

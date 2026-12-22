@@ -48,6 +48,24 @@ public class EtatDuJourVueTests
     }
 
     [Fact]
+    public void Histogramme_des_validations_a_partir_de_trois_operations()
+    {
+        List<DecisionPassee> decisions =
+        [
+            Decision("Retrait", 1_000_000m, DecisionTransaction.Valider),
+            Decision("Virement sortant", 3_000_000m, DecisionTransaction.Valider),
+            Decision("Chèque", 9_000_000m, DecisionTransaction.Rejeter, "compta.02", "Signature différente du spécimen."),
+        ];
+        // Deux opérations validées seulement : une décision rejetée ne compte pas.
+        Assert.Null(VueEtatDuJour.Depuis(new EtatDuJour(Jour, decisions, []), Maintenant).Validations);
+
+        decisions.Add(Decision("Dépôt d'espèces", 2_000_000m, DecisionTransaction.Valider));
+        var histo = VueEtatDuJour.Depuis(new EtatDuJour(Jour, decisions, []), Maintenant).Validations!;
+        Assert.Equal(["Virement sortant", "Dépôt d'espèces", "Retrait"], histo.Colonnes.Select(c => c.Libelle));
+        Assert.Equal("50 % du total validé", histo.Colonnes[0].Evolution);
+    }
+
+    [Fact]
     public void Syntheses_et_chiffres_cles()
     {
         var vue = VueEtatDuJour.Depuis(new EtatDuJour(Jour,

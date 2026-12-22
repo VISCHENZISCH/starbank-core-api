@@ -70,6 +70,14 @@
     return;
 }
 
+@if (vue.Validations is { } validations)
+{
+    <section aria-labelledby="t-validations" class="sb-carte">
+        <h2 id="t-validations" class="sb-titre-carte">Montant validé par opération</h2>
+        <partial name="_Histogramme" model="validations" />
+    </section>
+}
+
 <div class="etat-grille">
     <section aria-labelledby="t-operations" class="sb-carte">
         <h2 id="t-operations" class="sb-titre-carte">Par opération</h2>

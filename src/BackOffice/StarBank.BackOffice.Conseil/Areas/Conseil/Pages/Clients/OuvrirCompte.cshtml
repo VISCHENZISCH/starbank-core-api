@@ -16,7 +16,7 @@
     <div class="sb-entete-id">
         <a href="@retour" class="ib tr" aria-label="@(vue is null ? "Retour à mes clients" : "Retour à la fiche client")"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}Nouveau compte</p>
+            <p class="sb-caption fil">Nouveau compte @if (vue is not null){<sb-icone nom="suivant" taille="14" /><span class="mono">@vue.Numero</span>}</p>
             <h1 class="sb-h1">Ouvrir un compte</h1>
         </div>
     </div>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using StarBank.BackOffice.Administration.ApiCore;
+using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 
 namespace StarBank.BackOffice.Administration.Supervision;
@@ -15,6 +16,12 @@ public sealed record JourChaleurVue(string Libelle, string LibelleComplet, IRead
 /// </summary>
 public sealed record ChaleurVue(string SousTitre, string Resume, IReadOnlyList<string> Heures, IReadOnlyList<JourChaleurVue> Jours)
 {
+    /// <summary>Les mêmes actions, additionnées par jour.</summary>
+    public HistogrammeVue? ParJour => HistogrammeVue.Depuis("Actions sensibles par jour", "",
+        Jours.Select(j => new MesureHisto(char.ToUpperInvariant(j.LibelleComplet[0]) + j.LibelleComplet[1..].Split(' ')[0], j.LibelleComplet, j.Creneaux.Sum(c => c.Nombre))).ToList(),
+        v => Format.Entier((int)v), v => Format.Entier((int)v),
+        (veille, jour) => (jour.Valeur - veille.Valeur) switch { 0 => "comme la veille", > 0 and var e => $"{Format.Entier((int)e)} de plus que la veille", var e => $"{Format.Entier((int)-e)} de moins que la veille" });
+
     public const int Jours7 = 7;
     private const int HeuresParCreneau = 2;
     private static readonly string[] NomsJours = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];

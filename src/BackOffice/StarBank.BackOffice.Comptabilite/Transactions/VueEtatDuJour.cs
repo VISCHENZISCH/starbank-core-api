@@ -41,6 +41,9 @@ public sealed class VueEtatDuJour
     public IReadOnlyList<KpiEtatVue> Kpis { get; init; } = [];
     public IReadOnlyList<SyntheseVue> ParOperation { get; init; } = [];
     public SyntheseVue? Total { get; init; }
+
+    /// <summary>Montant validé par opération, du plus grand au plus petit ; nul avec moins de trois opérations (le tableau suffit).</summary>
+    public HistogrammeVue? Validations { get; init; }
     public IReadOnlyList<SyntheseVue> ParComptable { get; init; } = [];
     public IReadOnlyList<RejetVue> Rejets { get; init; } = [];
 
@@ -135,6 +138,7 @@ public sealed class VueEtatDuJour
             ],
             ParOperation = e.Decisions.GroupBy(d => d.Operation).OrderBy(g => g.Key, StringComparer.Create(CultureInfo.GetCultureInfo("fr-FR"), false))
                 .Select(g => Synthese(g.Key, g)).ToList(),
+            Validations = Repartition(e.Decisions),
             Total = e.Decisions.Count == 0 ? null : Synthese("Total", e.Decisions),
             ParComptable = e.Decisions.GroupBy(d => d.DecidePar).OrderBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => Synthese(g.Key, g)).ToList(),
@@ -148,6 +152,18 @@ public sealed class VueEtatDuJour
                         Format.Francs(o.Montant), o.Operation == "Dépôt", o.SaisiePar)).ToList())
                 : null,
         };
+    }
+
+    private static HistogrammeVue? Repartition(IReadOnlyList<DecisionPassee> decisions)
+    {
+        var montants = decisions.Where(d => d.Decision == DecisionTransaction.Valider).GroupBy(d => d.Operation)
+            .Select(g => new MesureHisto(g.Key, g.Key, g.Sum(d => d.Montant))).OrderByDescending(m => m.Valeur).ToList();
+        var total = montants.Sum(m => m.Valeur);
+        if (montants.Count < 3 || total <= 0) return null;
+        string Part(MesureHisto m) => $"{Math.Round(m.Valeur * 100m / total, MidpointRounding.AwayFromZero)} % du total validé";
+        return HistogrammeVue.Depuis("Montant validé par opération", "", montants, Format.Francs,
+            v => (v / 1_000_000m).ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + "\u00A0M",
+            (_, m) => Part(m), plusPetitPas: 10_000, active: 0, premiere: Part(montants[0]));
     }
 
     public static VueEtatDuJour Erreur(ApiCoreException e, string reference, DateOnly jour, DateTimeOffset maintenant)

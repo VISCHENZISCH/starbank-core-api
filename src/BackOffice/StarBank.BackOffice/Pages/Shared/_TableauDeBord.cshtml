@@ -63,37 +63,10 @@
             </form>
         </div>
 
-        @if (donnees && Model.Courbe is { } courbe)
+        @if (donnees && Model.Histogramme is { } histogramme)
         {
-            <div class="courbe">
-                <div class="courbe-echelle" aria-hidden="true">
-                    @foreach (var g in courbe.Graduations)
-                    {
-                        <span>@g</span>
-                    }
-                </div>
-                <div class="courbe-zone">
-                    <svg viewBox="@courbe.Cadre" preserveAspectRatio="none" aria-hidden="true">
-                        <defs><linearGradient id="@p-aire" x1="0" y1="0" x2="0" y2="1"><stop class="courbe-haut" offset="0" /><stop class="courbe-bas" offset="1" /></linearGradient></defs>
-                        <path d="@courbe.Aire" fill="url(#@p-aire)" />
-                        <path class="courbe-trait" d="@courbe.Trait" vector-effect="non-scaling-stroke" />
-                    </svg>
-                    <div class="courbe-cols" role="list" aria-label="Encours du portefeuille, @(Model.Echelle == StarBank.BackOffice.Commun.ApiCore.TableauDeBord.EchelleEncours.Annuel ? "par année" : "par mois")">
-                        @foreach (var b in courbe.Points)
-                        {
-                            <div class="courbe-col@(b.Actif ? " courbe-col--actif" : "")@(b.Niveau < 40 ? " courbe-col--bas" : "")" role="listitem" tabindex="0" aria-label="@b.LibelleComplet : @b.Valeur FCFA">
-                                <div class="courbe-point h-@b.Niveau" aria-hidden="true">
-                                    <div class="courbe-bulle">
-                                        <p>@b.LibelleComplet</p>
-                                        <p class="courbe-bulle-val">@b.Valeur FCFA</p>
-                                    </div>
-                                </div>
-                                <span class="courbe-label" aria-hidden="true">@b.Libelle</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-            </div>
+            <partial name="_Histogramme" model="histogramme" />
+            <p class="sb-meta">L'échelle va de @histogramme.Graduations[^1] à @histogramme.Graduations[0] : elle ne part pas de zéro.</p>
         }
         else if (chargement)
         {

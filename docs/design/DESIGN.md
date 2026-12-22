@@ -28,20 +28,22 @@ La plateforme interne n'a qu'un thème, sombre, dans l'esprit de l'éditeur VS C
 | Fond | `#0F0F0F` | fond de page |
 | Panneau | `#181818` | menu, recherche |
 | Carte | `#1C1C1C` vers `#171717`, de haut en bas | cartes, bande de chiffres clés |
-| Relevé | `#222222` / `#2A2A2A` / `#303030` | en-tête de tableau / survol et menu actif / onglet choisi |
+| Relevé | `#252525` / `#2A2A2A` | en-tête de tableau / survol |
+| Plein | blanc `#FFFFFF` vers `#E3E3E3`, texte `#141414` | option choisie : menu, onglet, filtre, étape, carte de choix, page |
 | Filet | blanc à 7,5 % | contour des cartes, séparateurs |
 | Contour | `#383838` | champs, boutons secondaires |
 | Orange | `#FF6A1F` (survol `#FF8443`, texte `#FF7A35`) | action principale, élément actif, données |
-| Encre | `#F2F2F2` / `#BDBDBD` / `#939393` | texte principal, secondaire, discret |
+| Encre | `#F7F7F7` / `#D0D0D0` / `#A8A8A8` | texte principal, secondaire, discret |
 
 - **Une seule** action en orange plein par zone visible, avec un texte `#141414` (6,4:1). Du blanc sur l'orange ne passe pas (2,9:1).
-- Élément actif du menu : fond gris, icône et texte orange. Filtre choisi : voile orange à 12 %. Onglet choisi : fond gris.
+- **Une option choisie est toujours pleine** (blanc, texte sombre), jamais une teinte légère. Les fonds légers sont réservés aux statuts.
+- Fond de page : `wwwroot/img/fond.webp`, nappes graphite et orange sombres. Un texte posé directement dessus est en encre principale ou secondaire (5:1 au moins), jamais en encre discrète.
 - Les teintes d'état (vert, ambre, rouge) ne servent qu'aux statuts, aux alertes et aux résultats, en fond très léger.
 - Une action négative répétée à chaque ligne d'un tableau garde un contour neutre.
 
 ### Logo
 
-`wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (132 × 34) et de la connexion (466 × 120). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
+`wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (toute sa largeur, 236 px environ) et de la connexion (466 × 120). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
 
 `wwwroot/img/etoile.webp` : l'étoile de la page de connexion, en métal, avec son anneau et sa bille orange. Image de synthèse 3D à fond transparent (1453 × 987), à poser seule sur le fond sombre, sans contour ni ornement autour.
 
@@ -49,26 +51,33 @@ La plateforme interne n'a qu'un thème, sombre, dans l'esprit de l'éditeur VS C
 
 Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`. Entre deux cartes : **16**. Dans une carte : **20**.
 
-- Contrôles : champs 40 · boutons, recherche et menu 38 · filtres et boutons compacts 32 · ligne de tableau 52 au minimum.
-- Menu : 256 px, en panneau à 12 px du bord de la fenêtre.
+- Contrôles : champs 54 · boutons, recherche et menu 44 · filtres 40 · boutons compacts 38 · ligne de tableau 62 au minimum.
+- Formulaires : titre à gauche (200 px au plus), champs à droite sur 560 px au plus, deux par ligne. Un champ n'occupe jamais toute la page.
+- Menu : 284 px, en panneau à 12 px du bord de la fenêtre.
 - Écrans de 2400 px et 3200 px de large ou plus (2K et 4K à 100 %) : tout est agrandi de 1,2 et 1,6.
 
 ## 4. Échelle typographique
 
 | Niveau | Taille | Graisse |
 |---|---|---|
-| H1 de page | 24 | Sora 600 |
-| Chiffre principal / chiffre clé | 32 / 28 | Sora 600 |
-| Titre de carte | 15 | Sora 600 |
-| Texte, cellules, menu | 14 | Figtree 500 / 600 |
-| Libellés, détails | 12 à 13,5 | Figtree 500 / 600 |
+| `--sb-t7` chiffre clé | 34 | Sora 600 |
+| `--sb-t6` titre de page | 28 | Sora 600 |
+| `--sb-t5` chiffre moyen | 22 | Sora 600 |
+| `--sb-t4` titre de carte | 18 | Sora 600 |
+| `--sb-t3` texte, cellules, menu, champs, boutons | 15 | Figtree 500 / 600 |
+| `--sb-t2` détail, aide | 14 | Figtree 500 / 600 |
+| `--sb-t1` repère, statut, en-tête de tableau | 13 | Figtree 500 / 600 |
+
+Aucune autre taille, sauf le grand chiffre et l'accroche de la connexion. Rien sous 13 px.
 
 Les libellés s'écrivent en casse normale, jamais en capitales. Pas de surtitre qui répète le fil d'Ariane.
 
 ## 5. Formes et ombres
 
-- Rayons : menu **16** · carte **14** · bloc interne **10** · champ, bouton, élément de menu **9** · statut **6** · filtres et recherche en pilule.
+- **Trois rayons :** carte et panneau **14** · tout contrôle **10** (bouton, champ, filtre, avatar, bouton-icône) · élément posé dans un contrôle **7** (onglet, statut). Aucune pilule ; un rond seulement pour un point ou un bouton radio.
 - **Tout contour et tout séparateur fait 1 px**, champs de connexion compris (`--sb-trait`).
+- **Boutons :** plaque en relief éclairée par le haut (`--sb-relief`) ; orange pour l'action principale, graphite pour les autres.
+- **Verre** (`--sb-verre`, flou et arête de 1 px éclairée aux angles) : menu, barre du haut, formulaires, fenêtres, infobulles, notifications. Les cartes de données restent opaques.
 - Aucune ombre sur les cartes. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
 ## 6. Inventaire des composants existants
@@ -80,21 +89,21 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Composant | Source | Classes / « props » clés |
 |---|---|---|
 | Bouton principal | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · fond orange · texte `#141414` 600 |
-| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · contour 1 px · transparent |
-| Bouton-icône rond | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 38×38 · `aria-label` obligatoire |
-| Chevron en cercle (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 30×30 · chevron orange au survol |
-| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 40 · rayon 9 · contour orange au focus |
+| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · plaque graphite en relief |
+| Bouton-icône | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 44×44 · `aria-label` obligatoire |
+| Chevron (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 36×36 |
+| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 54 · rayon 10 · contour orange au focus |
 | Champ avec icône / suffixe | `project/Liste-clients.dc.html` (recherche), `project/Ouvrir-compte.dc.html` (montant) | `.fld` ou `.fw` (focus-within) |
 | Code à 6 chiffres | `project/Main.dc.html` | grille de 6 `.fld` |
 | Interrupteur | `project/Main.dc.html` | `role="switch"`, `aria-checked` |
-| Filtres en pilule | `project/Liste-clients.dc.html` | `.fp .tr` · actif = voile et contour orange |
-| Onglets segmentés | `project/Fiche-client.dc.html` | `role="tablist"` · rail sombre `.seg` · onglet choisi en gris |
+| Filtres | `project/Liste-clients.dc.html` | `.fp .tr` · choisi = plein |
+| Onglets segmentés | `project/Fiche-client.dc.html` | `role="tablist"` · rail sombre `.seg` · onglet choisi plein |
 | Puce de statut | `project/Liste-clients.dc.html` | Actif = ok · Gelé = err · Sans accès = contour |
 | Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · une seule carte, filets de 1 px entre les chiffres |
 | Tableau de données | `project/Liste-clients.dc.html` | `.t` · en-tête en bande grise · séparateurs 1 px |
 | Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
-| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` |
-| Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>` en pilule, étape courante en gris, numéro orange |
+| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · tuiles côte à côte, la choisie pleine |
+| Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>`, étape courante pleine, numéro orange |
 | Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` |
 | Barre latérale + barre supérieure | `project/Tableau-de-bord.dc.html` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |
 
@@ -108,10 +117,10 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 | Barre supérieure (`.sb-top`) | Fil d'Ariane, actions globales et utilisateur. |
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône cerclée et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
-| Courbe (`.courbe`) | Évolution. Échelle ronde ; curseur, point et infobulle au survol ou au clavier, sans script. |
+| Histogramme (`_Histogramme`, `.hg`) | Évolution ou répartition : barres hachurées, pente vers la suivante, valeur en tête de colonne, bulle en verre au survol ou au clavier, sans script. L'échelle part de zéro ; sinon la page l'écrit. Trois colonnes au moins. |
 | Carte de chaleur (`.chaleur`) | Volume par jour et par créneau de 2 h. C'est un vrai tableau. Une seule teinte, du brun à l'orange. |
 | Anneau (`.anneau`) | Répartition d'un total en 4 parts au plus, dans l'ordre orange, blanc, gris, ambre ; la légende donne les chiffres. |
-| Jauge segmentée (`.jauge`) et repères (`.unites`) | Part d'un total ; un repère par personne quand elles sont 16 au plus. |
+| Jauge hachurée (`.jauge`) et repères (`.unites`) | Part d'un total ; un repère par personne quand elles sont 16 au plus. |
 | Squelette de chargement (`.sk`) | État de chargement. |
 | Bandeau d'erreur | État d'erreur, avec référence d'incident et bouton Réessayer. |
 | Bouton danger | Défini dans `project/Action-sensible.dc.html` : uniquement pour une décision irréversible et négative (rejeter, désactiver). |
@@ -125,6 +134,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Les emoji comme icônes (seulement des SVG au trait).
 - Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, contour seul, trait arrondi de **1,5 px à l'écran** quelle que soit la taille, aucun aplat ni ornement.
 - Un contour ou un séparateur de plus de 1 px.
+- Un fond léger pour montrer une option choisie.
 - Un graphique sur des chiffres inventés, ou tronqué sans le dire.
 
 ## 9. Écarts connus dans les écrans existants

@@ -110,45 +110,47 @@ public class FormatTableauTests
     }
 
     [Fact]
-    public void Courbe_mensuelle_sur_une_echelle_ronde_le_dernier_point_selectionne()
+    public void Histogramme_mensuel_sur_une_echelle_ronde_la_derniere_colonne_active()
     {
         var serie = new[] { 352.4m, 366.1m, 361.0m, 378.5m, 389.2m, 396.2m, 412.8m }
             .Select((v, i) => new PointEncours(new DateOnly(2026, 6 + i, 1), v * 1_000_000m, i == 6)).ToList();
-        var courbe = FormatTableau.Courbe(serie, EchelleEncours.Mensuel)!;
-        var points = courbe.Points;
+        var histo = FormatTableau.Histogramme(serie, EchelleEncours.Mensuel)!;
+        var points = histo.Colonnes;
 
         Assert.Equal(["Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."], points.Select(b => b.Libelle));
         Assert.Equal("Juin 2026", points[0].LibelleComplet);
-        Assert.Equal(["420", "400", "380", "360", "340"], courbe.Graduations);
+        Assert.Equal(["420\u00A0M", "400\u00A0M", "380\u00A0M", "360\u00A0M", "340\u00A0M"], histo.Graduations);
         Assert.Equal(16, points[0].Niveau);   // (352,4 − 340) / 80, arrondi
         Assert.Equal(91, points[^1].Niveau);  // (412,8 − 340) / 80
         Assert.Equal("412,8 M", points[^1].Valeur);
-        Assert.Equal([false, false, false, false, false, false, true], points.Select(b => b.Actif));
-        Assert.Equal("0 0 700 100", courbe.Cadre);
-        Assert.StartsWith("M50 84C100 84 100 ", courbe.Trait);
-        Assert.EndsWith("L650 100L50 100Z", courbe.Aire);
+        Assert.Equal([false, false, false, false, false, false, true], points.Select(b => b.Active));
+        Assert.Equal("0 0 700 100", histo.Cadre);
+        Assert.StartsWith("M88 84L100 67V100H88Z", histo.Pentes); // du haut de juin au haut de juillet
+        Assert.Null(points[0].Evolution);
+        Assert.Equal("+3,9 % sur juin", points[1].Evolution);
+        Assert.Equal("−1,4 % sur juil.", points[2].Evolution);
     }
 
     [Fact]
-    public void Courbe_annuelle_fin_d_annee_puis_mois_en_cours()
+    public void Histogramme_annuel_fin_d_annee_puis_mois_en_cours()
     {
         var serie = new List<PointEncours>
         {
             new(new DateOnly(2025, 12, 31), 388_100_000m, false),
             new(new DateOnly(2026, 12, 15), 412_800_000m, true),
         };
-        var points = FormatTableau.Courbe(serie, EchelleEncours.Annuel)!.Points;
+        var points = FormatTableau.Histogramme(serie, EchelleEncours.Annuel)!.Colonnes;
         Assert.Equal(["2025", "2026"], points.Select(b => b.Libelle));
         Assert.Equal(["Fin 2025", "Décembre 2026"], points.Select(b => b.LibelleComplet));
     }
 
     [Fact]
-    public void Courbe_sans_donnees_ou_a_zero()
+    public void Histogramme_sans_donnees_ou_a_zero()
     {
-        Assert.Null(FormatTableau.Courbe([], EchelleEncours.Mensuel));
-        var zero = FormatTableau.Courbe([new PointEncours(new DateOnly(2026, 12, 1), 0, true)], EchelleEncours.Mensuel)!;
-        Assert.Equal(0, Assert.Single(zero.Points).Niveau);
-        Assert.Equal("0", zero.Graduations[^1]);
+        Assert.Null(FormatTableau.Histogramme([], EchelleEncours.Mensuel));
+        var zero = FormatTableau.Histogramme([new PointEncours(new DateOnly(2026, 12, 1), 0, true)], EchelleEncours.Mensuel)!;
+        Assert.Equal(0, Assert.Single(zero.Colonnes).Niveau);
+        Assert.Equal("0\u00A0M", zero.Graduations[^1]);
     }
 
     [Fact]
@@ -232,7 +234,7 @@ public class TableauDeBordIntegrationTests(UsineBackOffice usine) : IClassFixtur
             Assert.Contains(libelle, html);
         Assert.Contains("+4,2 % ce mois", html);
         Assert.Contains("Encours du portefeuille", html);
-        Assert.Contains("courbe-col courbe-col--actif", html);
+        Assert.Contains("hg-col hg-col--active", html);
         Assert.Contains("À traiter aujourd'hui", html);
         Assert.Contains("3 demandes d'accès en ligne", html);
         Assert.Contains("Activité récente", html);
@@ -348,7 +350,7 @@ public class TableauDeBordIntegrationTests(UsineBackOffice usine) : IClassFixtur
         Assert.Contains("href=\"/Conseil/Clients/OuvrirCompte\"", html);
         Assert.Contains("Rien à traiter", html);
         Assert.Contains("Aucune activité pour l'instant", html);
-        Assert.DoesNotContain("courbe-col", html);
+        Assert.DoesNotContain("hg-col", html);
         Assert.DoesNotContain("<table", html);
     }
 

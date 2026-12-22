@@ -170,6 +170,17 @@ public class AdministrationTests
     }
 
     [Fact]
+    public void Actions_sensibles_additionnees_par_jour_a_partir_de_zero()
+    {
+        var histo = ChaleurVue.Depuis(Sensibles(4, Mardi.AddHours(-3.5), Mardi.AddHours(-3.4), Mardi.AddHours(-3.3), Mardi.AddDays(-1)), Mardi)!.ParJour!;
+        Assert.Equal(7, histo.Colonnes.Count);
+        Assert.Equal(["4", "3", "2", "1", "0"], histo.Graduations);
+        Assert.Equal(("Mardi", "3", 75, true, "2 de plus que la veille"),
+            (histo.Colonnes[^1].Libelle, histo.Colonnes[^1].Valeur, histo.Colonnes[^1].Niveau, histo.Colonnes[^1].Active, histo.Colonnes[^1].Evolution));
+        Assert.Equal("comme la veille", histo.Colonnes[1].Evolution);
+    }
+
+    [Fact]
     public void Carte_de_chaleur_ne_montre_que_les_jours_lus_en_entier()
     {
         // 900 actions dans la période, une page seulement : elle remonte à dimanche, qui est peut-être incomplet.
