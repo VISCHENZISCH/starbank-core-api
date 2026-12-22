@@ -42,7 +42,8 @@ public static class AmorcageAdministrateur
             Nom = config["Nom"] ?? "Administrateur",
             Login = login,
             MotDePasseHash = hasher.Hasher(motDePasse),
-            Role = Role.Administrateur
+            Role = Role.Administrateur,
+            DoitChangerMotDePasse = true // mot de passe lu dans la configuration : provisoire, comme tout mot de passe choisi pour autrui
         });
         await db.SaveChangesAsync(ct);
         logger.LogWarning("Administrateur initial '{Login}' créé. Changez son mot de passe et retirez la section Amorcage.", login);
