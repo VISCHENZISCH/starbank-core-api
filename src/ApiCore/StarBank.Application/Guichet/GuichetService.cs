@@ -13,6 +13,8 @@ namespace StarBank.Application.Guichet;
 /// <summary>
 /// Caisse du guichetier et opérations d'espèces. Sous le seuil de validation, le mouvement est immédiat (Executee) ;
 /// au-delà, l'opération attend un comptable (EnAttente, aucun mouvement) et suit le circuit des quatre yeux.
+/// Le seuil s'applique aussi au cumul du jour par compte et par sens, tous guichetiers confondus : fractionner un gros
+/// retrait (ou dépôt) en plusieurs opérations sous le seuil ne l'évite pas.
 /// </summary>
 public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, IOptions<GuichetOptions> options, TimeProvider horloge)
 {
@@ -260,15 +262,20 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
                 throw new DomainException($"Solde insuffisant sur le compte {compte.NumeroCompte}.", CodeSoldeInsuffisant);
         }
 
-        // 7. Exécution immédiate sous le seuil ; au-delà, en attente sans mouvement.
+        // 7. Exécution immédiate sous le seuil, montant seul et cumul du jour sur ce compte dans ce sens ; au-delà, en attente
+        // sans mouvement. Deux opérations simultanées sous le seuil sur le même compte touchent toutes deux sa ligne (jeton
+        // xmin) : la seconde échoue (409) et, renvoyée, voit le cumul de la première.
         var maintenant = Maintenant();
         var motif = Nettoyer(req.Motif);
+        var cumulJour = await CumulDuJourAsync(compte.Id, sens, jour, ct);
+        var parCumul = req.Montant <= Regles.SeuilValidation && cumulJour + req.Montant > Regles.SeuilValidation;
+        var libelle = sens == TypeTransaction.Depot ? "Dépôt d'espèces" : "Retrait d'espèces";
         var transaction = new Transaction
         {
             Reference = Generateur.ReferenceTransaction(),
             Type = sens,
             Montant = req.Montant,
-            Libelle = sens == TypeTransaction.Depot ? "Dépôt d'espèces" : "Retrait d'espèces",
+            Libelle = parCumul ? $"{libelle} · {LibelleCumul}" : libelle,
             DateOperation = maintenant,
             CompteSourceId = compte.Id,
             EmployeId = guichetierId,
@@ -276,7 +283,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
             CaisseId = caisse.Id,
             MotifSaisie = motif
         };
-        if (req.Montant <= Regles.SeuilValidation)
+        if (req.Montant <= Regles.SeuilValidation && !parCumul)
         {
             transaction.Executer(maintenant);
             if (sens == TypeTransaction.Depot)
@@ -310,6 +317,23 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         }
 
         return (new ResultatOperationDto { Reference = transaction.Reference, Statut = transaction.Statut, NouveauSolde = compte.Solde }, true);
+    }
+
+    /// <summary>Complément du libellé quand c'est le cumul du jour, et non le montant seul, qui dépasse le seuil (montré au comptable).</summary>
+    public const string LibelleCumul = "cumul du jour au-delà du seuil";
+
+    /// <summary>
+    /// Espèces déjà remises ou retirées aujourd'hui (jour de l'agence) sur ce compte dans ce sens, par tous les guichetiers :
+    /// opérations exécutées, validées ou en attente. Une opération rejetée ne compte pas.
+    /// </summary>
+    private async Task<decimal> CumulDuJourAsync(Guid compteId, TypeTransaction sens, DateOnly jour, CancellationToken ct)
+    {
+        var (debut, fin) = Bornes(jour);
+        return await db.Transactions.AsNoTracking()
+            .Where(t => t.CompteSourceId == compteId && t.Type == sens && t.DateOperation >= debut && t.DateOperation < fin
+                        && (t.Statut == StatutTransaction.Executee || t.Statut == StatutTransaction.Validee
+                            || t.Statut == StatutTransaction.EnAttente))
+            .SumAsync(t => t.Montant, ct);
     }
 
     private Task<Transaction?> TrouverParCleAsync(Guid cle, CancellationToken ct) =>
