@@ -1,16 +1,20 @@
 # Déployer l'API Core StarBank sur StarLab
 
 Proposition pour Jules. L'API Core (`api-bancaire`) est l'API interne des employés : connexion du back-office,
-clientèle, guichet, comptabilité, RH, administration et audit. Elle parle XML, tourne en HTTP sur le port 80 et
-écoute en 10.10.20.20. Sa base est la base `starbank` de `db-core` (PostgreSQL 16, 10.10.40.10), vide aujourd'hui.
+clientèle, guichet, comptabilité, RH, administration et audit. Elle parle XML. Conformément à la topologie v2,
+elle est servie en **HTTPS sur 10.10.20.20:443 par nginx + ASP.NET Core**, et seul le back-office
+(`intranet-rh`, 10.10.30.10) la joint (flux 3). Sa base est la base `starbank` de `db-core` (PostgreSQL 16,
+10.10.40.10), vide aujourd'hui (flux 4).
 
 ## Ce que contient ce dossier
 
 | Fichier | Rôle |
 |---|---|
 | `compose.api-bancaire.yml` | Trois services qui **remplacent** le bloc `api-bancaire` (nginx) de `/opt/starlab/docker-compose.yml` |
-| `db-core-roles.sql` | Crée les deux rôles StarBank dans `db-core` |
-| `api-bancaire.env.exemple` | Modèle des variables de l'API (clés, connexion, compte d'amorçage) |
+| `nginx-api-bancaire.conf` | Config du nginx TLS devant l'API |
+| `creer-certificat.sh` | Crée l'autorité interne StarLab et le certificat de 10.10.20.20 |
+| `db-core-roles.sql` | Crée les trois rôles StarBank dans `db-core` |
+| `api-bancaire.env.exemple` | Modèle des variables de l'API (clés, connexion, proxy de confiance, compte d'amorçage) |
 | `migrations.env.exemple` | Modèle de la connexion des migrations (rôle propriétaire) |
 
 L'image est construite par Docker directement depuis le dépôt public GitHub (`src/ApiCore/Dockerfile`), à un
@@ -20,31 +24,38 @@ commit épinglé : rien à cloner, et aucun secret dans l'image.
 
 | Étape | Qui | Pourquoi |
 |---|---|---|
-| 1. Route de retour de `db-core` | Jules | Sans elle, l'API ne joint pas la base (voir plus bas) |
+| 1. Route de retour de `db-core` et `db-portail` | Jules | Sans elle, l'API ne joint pas la base (voir plus bas) |
 | 2. Rôles PostgreSQL | felix | `docker exec db-core` lui est permis |
-| 3. Fichiers de variables | felix | Dans `/opt/starlab/db/`, à lui : les secrets ne passent par personne d'autre |
+| 3. Fichiers sur le VPS : variables, certificat, config nginx | felix | Dans `/opt/starlab/db/starbank/`, à lui : les secrets ne passent par personne d'autre |
 | 4. Compose et premier lancement | Jules | `docker compose` et le fichier compose sont à lui |
-| 5. Vérification, compte admin | felix | `docker logs`, `exec`, `restart api-bancaire` |
+| 5. Vérification, compte admin | felix | `docker logs`, `exec intranet-rh`, `restart api-bancaire` |
 
 ## Les conteneurs
 
-- `api-bancaire-reseau` (alpine) porte l'adresse 10.10.20.20 et pose les routes vers `fw-banque`, comme le fait le
-  bloc nginx actuel. C'est le seul à avoir `NET_ADMIN` et il ne fait rien d'autre.
-- `api-bancaire` partage son réseau (`network_mode: service:…`). Il tourne sans root, sans aucune capacité, en
-  lecture seule. Il garde le nom `api-bancaire` : les droits sudo de felix restent valables.
+- `api-bancaire-tls` (nginx) porte l'adresse 10.10.20.20, pose les routes vers `fw-banque` comme le fait le bloc
+  nginx actuel, termine le TLS sur 443 et relaie vers l'API. Il n'accepte que 10.10.30.10.
+- `api-bancaire` (ASP.NET Core) partage son espace réseau (`network_mode: service:…`) et n'écoute que sur
+  `127.0.0.1:8080` : rien en clair sur le réseau. Il tourne sans root, sans aucune capacité, en lecture seule.
+  Il garde le nom `api-bancaire` : les droits sudo de felix restent valables.
 - `api-bancaire-migrations` se lance à la demande, met la base à jour et s'arrête. Il sort lui aussi en
-  10.10.20.20, donc par le flux déjà ouvert vers 10.10.40.10:5432.
+  10.10.20.20, donc par le flux 4 vers 10.10.40.10:5432.
 
-Si `api-bancaire-reseau` redémarre, il faut relancer `api-bancaire` ensuite (son réseau disparaît avec lui).
+Si `api-bancaire-tls` redémarre, il faut relancer `api-bancaire` ensuite (son réseau disparaît avec lui).
 
-## Deux rôles PostgreSQL
+L'adresse du poste arrive jusqu'à l'API : le back-office la met dans `X-Forwarded-For`, nginx y ajoute
+10.10.30.10, et l'API lit ces deux sauts (loopback et `Reseau__ProxysDeConfiance__0=10.10.30.10`). Le quota anti
+force brute se compte ainsi par poste, et le journal d'audit note le bon poste.
+
+## Trois rôles PostgreSQL
 
 - `starbank_proprietaire` possède la base et les tables. Il ne sert qu'aux migrations. Pas superutilisateur.
 - `starbank_api` est le rôle de l'API. Il lit et écrit les données, mais ne possède aucune table : il ne peut
   donc pas retirer les déclencheurs qui rendent le journal d'audit en ajout seul (refus de `UPDATE`, `DELETE` et
   `TRUNCATE` sur `JournauxAudit`).
+- `starbank_sauvegarde` lit seulement, pour le `pg_dump` du serveur de sauvegarde (flux 9). Sans mot de passe
+  tant que ce serveur n'existe pas.
 
-`bank_admin` reste le superutilisateur de `db-core` ; l'API ne l'utilise jamais.
+`bank_admin` reste le superutilisateur de `db-core` ; StarBank ne l'utilise jamais.
 
 ## 1. Route de retour de db-core (Jules)
 
@@ -82,8 +93,7 @@ toucher `db-core` : une ligne dans `fw-banque`,
 `iptables -t nat -A POSTROUTING -s 10.10.20.20 -d 10.10.40.10 -p tcp --dport 5432 -j MASQUERADE` ; mais la base
 voit alors toutes les connexions venir de 10.10.40.254, et ne peut plus filtrer par adresse.
 
-`db-portail` (10.10.40.20) n'a pas non plus de route vers 10.10.60.0/24 : le flux `svc-portail → db-portail`
-a sans doute le même problème.
+`db-portail` (10.10.40.20) a le même besoin, pour 10.10.60.0/24 (flux 6) et pour 10.10.20.0/24 (flux 5).
 
 ## 2. Rôles PostgreSQL (felix)
 
@@ -95,7 +105,8 @@ sudo docker exec db-core sh -c 'psql -U "$POSTGRES_USER" -d starbank -v ON_ERROR
 rm /tmp/db-core-roles.sql
 ```
 
-(`docker cp` puis `docker exec db-core …` : ce sont les formes que les droits sudo de felix autorisent.)
+(`docker cp` puis `docker exec db-core …` : ce sont les formes que les droits sudo de felix autorisent ;
+`docker exec -i db-core` ne l'est pas.)
 
 Puis les mots de passe, saisis au clavier (ni dans l'historique du shell, ni dans la liste des processus) :
 
@@ -109,20 +120,39 @@ sudo docker exec -it db-core sh -c 'psql -U "$POSTGRES_USER" -d starbank'
 
 `-hex` plutôt que `-base64` : pas de `=`, `+` ni `/` dans la chaîne de connexion.
 
-## 3. Fichiers de variables (felix)
+## 3. Fichiers sur le VPS (felix)
 
-Dans `/opt/starlab/db/`, à côté de `core.env` :
+Tout dans `/opt/starlab/db/starbank/`, sous `/opt/starlab/db/` (à felix, mode 700, à côté de `core.env`) :
 
 ```sh
-cd /opt/starlab/db
+mkdir -p /opt/starlab/db/starbank && cd /opt/starlab/db/starbank
 umask 077
-nano starbank-migrations.env    # modèle : migrations.env.exemple
-nano starbank-api.env           # modèle : api-bancaire.env.exemple
+depot=https://raw.githubusercontent.com/VISCHENZISCH/starbank-core-api/main/deploy/starlab
+
+# Config nginx et certificat
+curl -fsSL -o nginx-api-bancaire.conf "$depot/nginx-api-bancaire.conf"
+curl -fsSL -o /tmp/creer-certificat.sh "$depot/creer-certificat.sh"
+sh /tmp/creer-certificat.sh /opt/starlab/db/starbank && rm /tmp/creer-certificat.sh
+
+# Variables
+nano migrations.env        # modèle : migrations.env.exemple
+nano api-bancaire.env      # modèle : api-bancaire.env.exemple
 ```
 
-Les quatre clés de `starbank-api.env` se génèrent chacune avec `openssl rand -base64 32`. Elles ne vont ni dans
-Git ni dans la base, et doivent être sauvegardées à part : en changer une a des effets (voir les commentaires
-du modèle).
+Résultat :
+
+```
+/opt/starlab/db/starbank/
+├── api-bancaire.env          secrets de l'API
+├── migrations.env            connexion du rôle propriétaire
+├── nginx-api-bancaire.conf
+├── ca/ca.key, ca/ca.crt      autorité interne : jamais montée dans un conteneur
+└── tls/api-bancaire.crt, .key   montés dans api-bancaire-tls
+```
+
+Les quatre clés de `api-bancaire.env` se génèrent chacune avec `openssl rand -base64 32`. Elles ne vont ni dans
+Git ni dans la base, et doivent être sauvegardées à part, avec `ca/ca.key` : en changer une a des effets (voir
+les commentaires du modèle). Le certificat serveur vaut 825 jours, l'autorité 5 ans.
 
 ## 4. Compose et premier lancement (Jules)
 
@@ -132,23 +162,35 @@ Remplacer le bloc `api-bancaire:` de `/opt/starlab/docker-compose.yml` par les t
 ```sh
 cd /opt/starlab
 docker compose up -d db-core                      # applique la route de retour (étape 1)
-docker compose up -d api-bancaire-reseau          # remplace l'ancien conteneur nginx
+docker compose rm -sf api-bancaire                # retire l'ancien nginx, qui tient encore 10.10.20.20
+docker compose up -d api-bancaire-tls
 docker compose run --rm api-bancaire-migrations
 docker compose up -d --build api-bancaire
 ```
 
+Avec la v2, les flux `10.10.10.10 → 10.10.20.20:80` et `10.10.30.0/24 → 10.10.20.20:80` de `fw-banque` ne
+servent plus : seul `10.10.30.10 → 10.10.20.20:443` reste.
+
 ## 5. Vérifier (felix)
 
 ```sh
-sudo docker exec api-bancaire-reseau nc -zv -w 3 10.10.40.10 5432   # si Jules l'ajoute aux droits sudo
-sudo docker logs --tail 30 api-bancaire        # doit finir par « Now listening on: http://[::]:80 »
-sudo docker exec server-web wget -qO- http://10.10.20.20/health   # doit répondre Healthy
+sudo docker logs --tail 20 api-bancaire-tls    # aucune ligne [emerg]
+sudo docker logs --tail 30 api-bancaire        # doit finir par « Now listening on: http://127.0.0.1:8080 »
+
+# Depuis le back-office, par le flux 3, en vérifiant le certificat avec l'autorité interne
+sudo docker cp /opt/starlab/db/starbank/ca/ca.crt intranet-rh:/tmp/starlab-ca.crt
+sudo docker exec intranet-rh curl -sS --cacert /tmp/starlab-ca.crt https://10.10.20.20/health
 ```
 
-La dernière commande passe par le flux 10.10.10.10 → 10.10.20.20:80 déjà ouvert dans `fw-banque`.
+La dernière commande doit répondre `Healthy`. Si `intranet-rh` n'a pas `curl`, la variante
+`sudo docker exec intranet-rh wget -qO- --no-check-certificate https://10.10.20.20/health` prouve le chemin
+réseau, mais pas le certificat.
+
+Le back-office, une fois sur `intranet-rh`, devra reconnaître `ca/ca.crt` (magasin de certificats du système
+ou de son conteneur).
 
 **Administrateur initial** : une fois connecté au back-office avec `admin` et le mot de passe provisoire
-(changement imposé à la première connexion), retirer les deux lignes `Amorcage__…` de `starbank-api.env`, puis
+(changement imposé à la première connexion), retirer les deux lignes `Amorcage__…` de `api-bancaire.env`, puis
 `sudo docker restart api-bancaire`.
 
 ## Mettre à jour (Jules)
@@ -165,14 +207,14 @@ Revenir en arrière : remettre l'ancien commit et relancer les deux dernières c
 s'annulent pas toutes seules ; une version plus ancienne fonctionne tant qu'aucune migration n'a supprimé de
 colonne dont elle a besoin.
 
-## Deux points d'attention
+## Points d'attention
 
 1. **Ne pas exposer l'API sur Internet.** Le bloc `location /api/` commenté dans la config nginx du site public
    (`starbank-web/deploy/nginx/starbank.conf`) enverrait `/api/` du site vers `api-bancaire` : la connexion des
    employés, l'administration et l'export du journal d'audit deviendraient accessibles depuis Internet. Il ne
-   faut pas l'activer. Seul le serveur du back-office doit pouvoir joindre 10.10.20.20:80, et le flux
-   10.10.10.10 → 10.10.20.20:80 de `fw-banque` peut être refermé une fois la vérification faite.
-2. **HTTP ou HTTPS.** L'API parle HTTP sur le port 80. Le back-office est configuré aujourd'hui pour
-   `https://10.10.20.20/`, et `fw-banque` ouvre déjà 10.10.30.10 → 10.10.20.20:443. Quand le back-office sera
-   déployé, il faudra choisir : un nginx avec certificat interne devant l'API, ou le back-office en HTTP sur le
-   réseau interne. À décider ensemble à ce moment-là.
+   faut pas l'activer : la topologie v2 n'a aucun flux de la DMZ vers le Core.
+2. **`core_sync` (flux 5) n'existe pas encore.** La topologie prévoit que l'API pousse une projection vers
+   `db-portail`. Rien de tel n'est écrit aujourd'hui : c'est une fonction à concevoir (données, fréquence, rôle
+   sur `db-portail`).
+3. **Journaux (flux 8).** L'API écrit ses journaux sur la sortie standard. L'envoi vers `logs` (10.10.50.30:514)
+   se fera plutôt par le pilote de journaux de Docker (`logging: driver: syslog`), une fois MGMT en place.
