@@ -65,6 +65,8 @@ cd src/ApiCore/StarBank.Api
 dotnet user-secrets set "ConnectionStrings:StarBank" "Host=localhost;Database=starbank;Username=starbank_api;Password=..."
 dotnet user-secrets set "Jwt:Cle" "<base64, 32 octets minimum>"
 dotnet user-secrets set "SecondFacteur:Cle" "<base64, 32 octets>"
+dotnet user-secrets set "Pieces:Cle" "<base64, 32 octets minimum>"
+dotnet user-secrets set "Audit:CleEmpreinte" "<base64, 32 octets minimum>"
 dotnet user-secrets set "Amorcage:Administrateur:Login" "admin"
 dotnet user-secrets set "Amorcage:Administrateur:MotDePasse" "..."
 
@@ -102,6 +104,13 @@ Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) con
 ## Production
 
 - **Secrets :** passés en variables d'environnement, par exemple `ConnectionStrings__StarBank` et `Jwt__Cle`.
+- **Clé des exports d'audit (`Audit__CleEmpreinte`) :** signe (HMAC-SHA256) chaque export du journal d'audit. Gardez-la hors de la base et de ses sauvegardes : qui écrit en base sans la détenir ne peut pas fabriquer un export reconnu authentique. La changer rend invérifiables les exports déjà produits ; les exports SHA-256 d'avant cette clé restent vérifiables, mais seul le journal en base fait foi pour eux.
+- **Rôles PostgreSQL :** appliquez les migrations avec un rôle propriétaire des tables, et faites tourner l'API avec un autre rôle, qui n'en est pas propriétaire. Le journal d'audit est en ajout seul (déclencheurs refusant `UPDATE`, `DELETE` et `TRUNCATE` sur `JournauxAudit`) ; seul le propriétaire peut retirer ces déclencheurs. Droits du rôle de l'API : `SELECT, INSERT, UPDATE, DELETE` sur les autres tables, mais seulement `SELECT, INSERT` sur `JournauxAudit` :
+
+  ```sql
+  GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO starbank_api;
+  REVOKE UPDATE, DELETE, TRUNCATE ON "JournauxAudit" FROM starbank_api;
+  ```
 - **Administrateur initial :** son mot de passe, lu dans la configuration, est provisoire : il doit le changer à sa première connexion. Une fois le compte créé, retirez la section `Amorcage`.
 - **nginx :** placé sur le même hôte que l'API, pour qu'elle connaisse l'adresse IP réelle des clients.
 - **Adresse du poste :** le back-office transmet l'adresse du poste dans `X-Forwarded-For`. Chaîne attendue : poste (10.10.30.x), back-office, nginx (qui ajoute l'adresse du back-office, `$proxy_add_x_forwarded_for`), API ; l'API lit deux sauts. Elle ne fait confiance à cet en-tête que s'il vient du loopback ou d'une adresse de `Reseau:ProxysDeConfiance` (liste d'adresses IP, par exemple `Reseau__ProxysDeConfiance__0`) ; `Reseau:ReseauxDeConfiance` accepte des réseaux CIDR. **Mettez-y l'adresse du serveur du back-office.** Sans elle, l'en-tête est ignoré : toute l'agence partage alors les 10 essais par minute de la connexion et le journal d'audit enregistre l'adresse du serveur au lieu de celle du poste. Une adresse illisible empêche le démarrage.
