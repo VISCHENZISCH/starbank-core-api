@@ -128,10 +128,13 @@ public sealed class HttpAdministrationApi(HttpClient http, TimeProvider horloge)
             string.IsNullOrWhiteSpace(x.Filtres) ? null : x.Filtres);
     }
 
-    /// <summary>Nom proposé par l'API Core, nettoyé (jamais de chemin) ; à défaut, un nom daté.</summary>
+    /// <summary>
+    /// Nom proposé par l'API Core, nettoyé (jamais de chemin) ; à défaut, un nom daté. « / » et « \ » séparent tous deux
+    /// les dossiers, quel que soit le système du serveur : Path.GetFileName ne reconnaît « \ » que sous Windows.
+    /// </summary>
     private static string NomFichierSur(string? nom, DateTimeOffset maintenant)
     {
-        var simple = Path.GetFileName(nom ?? "");
+        var simple = (nom ?? "").Split('/', '\\')[^1];
         var valide = simple.Length is > 0 and <= 100 && simple.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)
                      && simple.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
         return valide ? simple : $"journal-audit-{maintenant.UtcDateTime:yyyyMMdd-HHmm}.xml";
