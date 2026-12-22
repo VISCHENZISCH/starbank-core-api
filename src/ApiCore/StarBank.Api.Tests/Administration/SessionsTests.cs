@@ -22,7 +22,7 @@ public class SessionsTests
         Assert.Equal("10.10.30.21", session.AdresseIp);
         Assert.Equal(usine.Horloge.GetUtcNow().UtcDateTime, session.OuverteLe);
         Assert.Equal(session.OuverteLe, session.DerniereActivite);
-        Assert.Equal(session.OuverteLe.AddMinutes(60), session.ExpireLe);
+        Assert.Equal(session.OuverteLe.AddMinutes(StarBank.Api.Securite.JwtOptions.DureeParDefautMinutes), session.ExpireLe);
         Assert.Null(session.FermeeLe);
         Assert.Null(session.Fermeture);
         Assert.Equal(HttpStatusCode.OK, await BaseAdministration.StatutMoiAsync(usine, jeton));

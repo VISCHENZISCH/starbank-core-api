@@ -10,7 +10,13 @@ public sealed class JwtOptions
     [Required] public string Cle { get; set; } = string.Empty;
     public string Emetteur { get; set; } = "starbank-core";
     public string Audience { get; set; } = "starbank-core";
-    [Range(5, 720)] public int DureeMinutes { get; set; } = 60;
+    /// <summary>
+    /// Durée d'une journée d'agence, alignée sur la session de 8 h du back-office (qui plafonne son cookie à l'expiration du jeton).
+    /// Un jeton long reste révocable : chaque requête vérifie sa session en base.
+    /// </summary>
+    public const int DureeParDefautMinutes = 480;
+
+    [Range(5, 720)] public int DureeMinutes { get; set; } = DureeParDefautMinutes;
 
     public byte[] CleOctets() => Convert.FromBase64String(Cle);
 

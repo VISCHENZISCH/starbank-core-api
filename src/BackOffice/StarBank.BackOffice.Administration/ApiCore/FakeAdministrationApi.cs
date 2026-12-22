@@ -238,7 +238,7 @@ public sealed class FakeAdministrationApi : IAdministrationApi
             new("Guichet", "Guichet:MontantMinimum", "Montant minimum", "1000", OrigineParametre.ApiCore, "Montant le plus bas accepté pour une opération de guichet.", SourceParametre.Configuration),
             new("Guichet", "Guichet:MontantMaximum", "Montant maximum", "50000000", OrigineParametre.ApiCore, "Montant le plus haut accepté pour une opération de guichet.", SourceParametre.Configuration),
             new("Guichet", "Guichet:FondsMaximum", "Fonds maximum", "100000000", OrigineParametre.ApiCore, "Plafond des fonds d'ouverture déclarés pour une caisse.", SourceParametre.Configuration),
-            new("Jeton d'accès", "Jwt:DureeMinutes", "Durée de vie du jeton", "60", OrigineParametre.ApiCore, "Minutes de validité d'un jeton d'accès, donc d'une session.", SourceParametre.Configuration),
+            new("Jeton d'accès", "Jwt:DureeMinutes", "Durée de vie du jeton", "480", OrigineParametre.ApiCore, "Minutes de validité d'un jeton d'accès, donc d'une session.", SourceParametre.Configuration),
             new("Second facteur", "Code:SecondFacteur:EchecsMax", "Codes erronés avant blocage", "5", OrigineParametre.ApiCore,
                 "Au-delà, le second facteur reste bloqué jusqu'à sa réinitialisation par la RH.", SourceParametre.Code),
             new("Quotas de connexion", "Code:Connexion:Tentatives", "Tentatives par fenêtre", "10", OrigineParametre.ApiCore,
