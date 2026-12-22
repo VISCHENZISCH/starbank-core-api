@@ -40,9 +40,12 @@ public sealed partial class VueNouvelEmploye
         (RolesApi.Administrateur, "admin", "Administration", "Tous les modules. Réservé aux administrateurs.", "ADM"),
     ];
 
-    /// <summary>Rôles qu'un employé peut attribuer : l'administrateur seul attribue le rôle Administrateur.</summary>
+    /// <summary>Rôles que seul un administrateur attribue (règle de l'API Core) : le comptable valide les opérations.</summary>
+    public static readonly IReadOnlySet<string> RolesReservesAdministrateur = new HashSet<string> { RolesApi.Administrateur, RolesApi.Comptable };
+
+    /// <summary>Rôles qu'un employé peut attribuer : l'administrateur seul attribue les rôles Administrateur et Comptable.</summary>
     public static IEnumerable<string> RolesPermis(bool administrateur) =>
-        Definitions.Select(d => d.Role).Where(r => administrateur || r != RolesApi.Administrateur);
+        Definitions.Select(d => d.Role).Where(r => administrateur || !RolesReservesAdministrateur.Contains(r));
 
     public static string? LireRole(string? code, bool administrateur) =>
         Definitions.Where(d => d.Code == code && RolesPermis(administrateur).Contains(d.Role)).Select(d => d.Role).FirstOrDefault();

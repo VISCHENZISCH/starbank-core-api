@@ -11,11 +11,26 @@ namespace StarBank.Application.Employes;
 /// <summary>
 /// Règles de gestion des comptes employés :
 /// seul un administrateur crée, modifie ou promeut un administrateur ;
+/// seul un administrateur crée un comptable ou attribue ce rôle (le comptable valide les opérations : la RH ne doit pas
+/// pouvoir tenir les deux côtés du contrôle à quatre yeux) ;
+/// seul un administrateur réinitialise un second facteur, et la RH ne réinitialise le mot de passe que d'un compte au second
+/// facteur actif (sinon, connaissant le nouveau mot de passe, elle pourrait enrôler sa propre application à la place de l'employé) ;
 /// personne n'agit sur son propre compte (rôle, désactivation, réinitialisation) ;
 /// le dernier administrateur actif ne peut être ni désactivé ni rétrogradé.
 /// </summary>
 public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, TimeProvider horloge)
 {
+    /// <summary>Rôles que seul un administrateur crée ou attribue.</summary>
+    public static readonly IReadOnlySet<Role> RolesReservesAdministrateur = new HashSet<Role> { Role.Administrateur, Role.Comptable };
+
+    private static void VerifierRoleAttribuable(Role role, Employe acteur)
+    {
+        if (acteur.Role == Role.Administrateur || !RolesReservesAdministrateur.Contains(role)) return;
+        throw new AccesRefuseException(role == Role.Administrateur
+            ? "Seul un administrateur peut attribuer le rôle Administrateur."
+            : "Seul un administrateur peut attribuer le rôle Comptable.");
+    }
+
     public async Task<EmployeListeDto> ListerAsync(CancellationToken ct) => new()
     {
         Elements = (await db.Employes.AsNoTracking().OrderBy(e => e.Matricule).ToListAsync(ct))
@@ -37,8 +52,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
             return (EmployeDto.From(existant), false);
 
         var acteur = await ChargerAsync(acteurId, ct);
-        if (req.Role == Role.Administrateur && acteur.Role != Role.Administrateur)
-            throw new AccesRefuseException("Seul un administrateur peut créer un administrateur.");
+        VerifierRoleAttribuable(req.Role, acteur);
 
         if (await db.Employes.AnyAsync(e => e.Matricule == req.Matricule, ct))
             throw new DoublonException("Matricule", "Un employé avec ce matricule existe déjà.");
@@ -139,6 +153,8 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
     public async Task<EmployeDto> ReinitialiserSecondFacteurAsync(Guid id, Guid acteurId, CancellationToken ct)
     {
         var cible = await ChargerCibleAsync(id, acteurId, "réinitialiser le second facteur de", ct);
+        if ((await ChargerAsync(acteurId, ct)).Role != Role.Administrateur)
+            throw new AccesRefuseException("Seul un administrateur peut réinitialiser le second facteur d'un employé.");
         cible.SecondFacteurSecret = null;
         cible.SecondFacteurActif = false;
         cible.EchecsSecondFacteur = 0;
@@ -153,8 +169,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
     {
         var cible = await ChargerCibleAsync(id, acteurId, "changer le rôle de", ct);
         var acteur = await ChargerAsync(acteurId, ct);
-        if (req.Role == Role.Administrateur && acteur.Role != Role.Administrateur)
-            throw new AccesRefuseException("Seul un administrateur peut attribuer le rôle Administrateur.");
+        if (req.Role != cible.Role) VerifierRoleAttribuable(req.Role, acteur);
         if (cible.Role == Role.Administrateur && req.Role != Role.Administrateur)
             await VerifierPasDernierAdministrateurAsync(cible, ct);
 
@@ -171,6 +186,9 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         Guid id, ReinitialiserMotDePasseRequest req, Guid acteurId, CancellationToken ct)
     {
         var cible = await ChargerCibleAsync(id, acteurId, "réinitialiser le mot de passe de", ct);
+        if (!cible.SecondFacteurActif && (await ChargerAsync(acteurId, ct)).Role != Role.Administrateur)
+            throw new AccesRefuseException(
+                "Second facteur non enrôlé : seul un administrateur peut réinitialiser le mot de passe de ce compte.");
         cible.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         cible.DoitChangerMotDePasse = true; // mot de passe connu de la RH/l'admin : provisoire
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationMotDePasse, Maintenant(), ct);

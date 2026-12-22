@@ -39,6 +39,11 @@ public sealed class VueFicheEmploye
     /// <summary>Raison pour laquelle l'employé connecté ne peut pas agir sur ce compte ; null s'il le peut.</summary>
     public required string? Interdit { get; init; }
 
+    /// <summary>L'employé connecté est administrateur (seul à pouvoir réinitialiser un second facteur).</summary>
+    public required bool AuteurAdministrateur { get; init; }
+
+    public required EtatSecondFacteur EtatSecondFacteur { get; init; }
+
     public string Url => LiensRH.FicheEmploye(Id);
     public bool PeutDesactiver => Interdit is null && Actif;
     public bool PeutReactiver => Interdit is null && !Actif;
@@ -46,11 +51,27 @@ public sealed class VueFicheEmploye
     /// <summary>Les réinitialisations n'ont de sens que sur un compte actif (un compte désactivé ne se connecte pas).</summary>
     public bool PeutReinitialiser => Interdit is null && Actif;
 
+    /// <summary>
+    /// Hors administrateur, seulement si le second facteur est actif : sur un compte à enrôler, qui connaît le nouveau mot de passe
+    /// pourrait lier sa propre application à la place de l'employé (règle de l'API Core).
+    /// </summary>
+    public bool PeutReinitialiserMotDePasse => PeutReinitialiser && (AuteurAdministrateur || EtatSecondFacteur == EtatSecondFacteur.Actif);
+
+    /// <summary>Réservé à l'administrateur (règle de l'API Core) : la RH ne peut pas délier l'application d'un employé.</summary>
+    public bool PeutReinitialiserSecondFacteur => PeutReinitialiser && AuteurAdministrateur;
+
+    /// <summary>Pourquoi une réinitialisation n'est pas proposée à l'employé connecté ; null si les deux le sont.</summary>
+    public string? AideReinitialisation => !PeutReinitialiser || AuteurAdministrateur ? null
+        : PeutReinitialiserMotDePasse
+            ? "La réinitialisation du second facteur est réservée à un administrateur."
+            : "Second facteur non enrôlé : la réinitialisation du mot de passe et du second facteur est réservée à un administrateur.";
+
     public bool Autorise(ActionCompte a) => a switch
     {
         ActionCompte.Desactiver => PeutDesactiver,
         ActionCompte.Reactiver => PeutReactiver,
-        _ => PeutReinitialiser
+        ActionCompte.ReinitialiserMotDePasse => PeutReinitialiserMotDePasse,
+        _ => PeutReinitialiserSecondFacteur
     };
 
     public string Adresse(ActionCompte a) => $"{Url}?decision={Code(a)}";
@@ -138,6 +159,8 @@ public sealed class VueFicheEmploye
             Journal = f.Journal.Take(EvenementsAffiches)
                 .Select(j => new EvenementVue(j.Action, $"{Format.JourEtHeure(j.Quand, maintenant)} · {j.Auteur}", j.Sensible, j.Motif)).ToList(),
             Interdit = interdit,
+            AuteurAdministrateur = auteur.Administrateur,
+            EtatSecondFacteur = e.SecondFacteur,
         };
     }
 

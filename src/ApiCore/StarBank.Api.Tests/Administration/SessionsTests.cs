@@ -230,11 +230,12 @@ public class SessionsTests
     {
         await using var usine = new UsineApi();
         await usine.AjouterEmployeAsync("rh.01", Role.RH);
+        await usine.AjouterEmployeAsync("admin.02", Role.Administrateur);
         var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
-        var jetonRh = await usine.ConnexionCompleteAsync("rh.01");
+        var jetonAdmin = await usine.ConnexionCompleteAsync("admin.02"); // réservé à l'administrateur
         var jeton = await usine.ConnexionCompleteAsync("guichet.01");
 
-        var r = await usine.ClientXml(jetonRh).PostAsync($"api/employes/{cible.Id}/reinitialiser-second-facteur",
+        var r = await usine.ClientXml(jetonAdmin).PostAsync($"api/employes/{cible.Id}/reinitialiser-second-facteur",
             UsineApi.Xml($"<ChangementEtat><Motif>{Motif}</Motif></ChangementEtat>"));
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);

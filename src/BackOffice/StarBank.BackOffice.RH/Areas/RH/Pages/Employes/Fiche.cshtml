@@ -103,10 +103,23 @@
             }
             else if (vue.PeutReinitialiser)
             {
-                <div class="sb-rangee">
-                    <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.ReinitialiserMotDePasse)" compact>Réinitialiser le mot de passe</sb-bouton>
-                    <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.ReinitialiserSecondFacteur)" compact>Réinitialiser le second facteur</sb-bouton>
-                </div>
+                @if (vue.PeutReinitialiserMotDePasse || vue.PeutReinitialiserSecondFacteur)
+                {
+                    <div class="sb-rangee">
+                        @if (vue.PeutReinitialiserMotDePasse)
+                        {
+                            <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.ReinitialiserMotDePasse)" compact>Réinitialiser le mot de passe</sb-bouton>
+                        }
+                        @if (vue.PeutReinitialiserSecondFacteur)
+                        {
+                            <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.ReinitialiserSecondFacteur)" compact>Réinitialiser le second facteur</sb-bouton>
+                        }
+                    </div>
+                }
+                @if (vue.AideReinitialisation is { } aide)
+                {
+                    <p class="sb-aide">@aide</p>
+                }
             }
             else
             {

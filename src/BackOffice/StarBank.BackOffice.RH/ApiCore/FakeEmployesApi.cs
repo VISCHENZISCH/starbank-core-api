@@ -117,7 +117,9 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
             if (_creations.TryGetValue(d.Cle, out var deja))
                 return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.DejaCree, deja));
             if (d.Role == RolesApi.Administrateur && !auteur.Administrateur)
-                return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Seul un administrateur peut créer un administrateur."));
+                return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Seul un administrateur peut attribuer le rôle Administrateur."));
+            if (d.Role == RolesApi.Comptable && !auteur.Administrateur)
+                return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Seul un administrateur peut attribuer le rôle Comptable."));
             if (d.MotDePasseProvisoire.Length < 12)
                 return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Le mot de passe provisoire doit faire au moins 12 caractères."));
 
@@ -161,6 +163,8 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
     public Task<ResultatChangementEmploye> ReinitialiserMotDePasseAsync(AuteurRH auteur, Guid id, string motDePasseProvisoire, string motif, CancellationToken ct) =>
         Agir(auteur, id, motif, "réinitialiser le mot de passe de", (_, cible) =>
         {
+            if (!auteur.Administrateur && cible.Employe.SecondFacteur != EtatSecondFacteur.Actif)
+                return Refus("Second facteur non enrôlé : seul un administrateur peut réinitialiser le mot de passe de ce compte.");
             if (motDePasseProvisoire.Length < 12)
                 return Refus("Le mot de passe provisoire doit faire au moins 12 caractères.");
             cible.Employe = cible.Employe with { DoitChangerMotDePasse = true };
@@ -171,6 +175,8 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
     public Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
         Agir(auteur, id, motif, "réinitialiser le second facteur de", (_, cible) =>
         {
+            if (!auteur.Administrateur)
+                return Refus("Seul un administrateur peut réinitialiser le second facteur d'un employé.");
             cible.Employe = cible.Employe with { SecondFacteur = EtatSecondFacteur.AEnroler };
             Tracer(cible, auteur, "Réinitialisation du second facteur · sessions coupées", true, motif);
             return Fait;

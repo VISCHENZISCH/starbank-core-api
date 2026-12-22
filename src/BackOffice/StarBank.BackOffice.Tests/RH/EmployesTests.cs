@@ -179,11 +179,11 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
     }
 
     [Theory]
-    [InlineData("mot-de-passe", "Réinitialiser le mot de passe")]
-    [InlineData("second-facteur", "Réinitialiser le second facteur")]
-    public async Task Fenetre_de_reinitialisation_avec_motif_et_confirmation(string decision, string titre)
+    [InlineData("mot-de-passe", "Réinitialiser le mot de passe", RolesApi.RH)]
+    [InlineData("second-facteur", "Réinitialiser le second facteur", RolesApi.Administrateur)]
+    public async Task Fenetre_de_reinitialisation_avec_motif_et_confirmation(string decision, string titre, string role)
     {
-        var c = usine.Client(RolesApi.RH);
+        var c = usine.Client(role);
         var html = await (await c.GetAsync(Fiche(1001) + "?decision=" + decision)).Content.ReadAsStringAsync();
         Assert.Contains("fenetre-employe", html);
         Assert.Contains(titre, System.Net.WebUtility.HtmlDecode(html));
@@ -213,12 +213,12 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
     }
 
     [Theory]
-    [InlineData("mot-de-passe")]
-    [InlineData("second-facteur")]
-    public async Task Reinitialisation_exige_motif_et_confirmation(string decision)
+    [InlineData("mot-de-passe", RolesApi.RH)]
+    [InlineData("second-facteur", RolesApi.Administrateur)]
+    public async Task Reinitialisation_exige_motif_et_confirmation(string decision, string role)
     {
         await using var u = new UsineBackOffice();
-        var c = u.Client(RolesApi.RH);
+        var c = u.Client(role);
         var jeton = await Formulaires.JetonAsync(c, Fiche(1001));
 
         var court = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", decision), ("Motif", "court"), ("Confirme", "true")));
@@ -234,7 +234,7 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
     public async Task Reinitialisation_du_second_facteur_redirige_et_remet_le_compte_a_enroler()
     {
         await using var u = new UsineBackOffice();
-        var c = u.Client(RolesApi.RH);
+        var c = u.Client(RolesApi.Administrateur); // réservé à l'administrateur
         var jeton = await Formulaires.JetonAsync(c, Fiche(1011));
 
         var r = await c.PostAsync(Fiche(1011), Formulaires.Champs(jeton, ("decision", "second-facteur"), ("Motif", Motif), ("Confirme", "true")));
@@ -285,6 +285,56 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
         var r = await c.PostAsync(Fiche(1016), Formulaires.Champs(jeton, ("decision", "second-facteur"), ("Motif", Motif), ("Confirme", "true")));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Contains("seul un administrateur", System.Net.WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()).ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task La_rh_ne_voit_ni_ne_fait_la_reinitialisation_du_second_facteur()
+    {
+        await using var u = new UsineBackOffice();
+        var rh = u.Client(RolesApi.RH);
+        var fiche = System.Net.WebUtility.HtmlDecode(await (await rh.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+        Assert.Contains("Réinitialiser le mot de passe", fiche);
+        Assert.DoesNotContain("decision=second-facteur", fiche);
+        Assert.Contains("La réinitialisation du second facteur est réservée à un administrateur.", fiche);
+        Assert.DoesNotContain("fenetre-employe", await (await rh.GetAsync(Fiche(1001) + "?decision=second-facteur")).Content.ReadAsStringAsync());
+
+        var jeton = await Formulaires.JetonAsync(rh, Fiche(1001));
+        var r = await rh.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "second-facteur"), ("Motif", Motif), ("Confirme", "true")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("Seul un administrateur peut réinitialiser le second facteur", System.Net.WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+        Assert.Contains("Second facteur : actif", System.Net.WebUtility.HtmlDecode(await (await rh.GetAsync(Fiche(1001))).Content.ReadAsStringAsync()));
+
+        var admin = System.Net.WebUtility.HtmlDecode(await (await u.Client(RolesApi.Administrateur).GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+        Assert.Contains("decision=second-facteur", admin);
+    }
+
+    [Fact]
+    public async Task La_rh_ne_reinitialise_pas_le_mot_de_passe_d_un_compte_a_enroler()
+    {
+        await using var u = new UsineBackOffice();
+        var rh = u.Client(RolesApi.RH);
+        var fiche = System.Net.WebUtility.HtmlDecode(await (await rh.GetAsync(Fiche(1007))).Content.ReadAsStringAsync()); // guichet.04, à enrôler
+        Assert.DoesNotContain("decision=mot-de-passe", fiche);
+        Assert.Contains("Second facteur non enrôlé : la réinitialisation du mot de passe et du second facteur est réservée à un administrateur.", fiche);
+
+        var jeton = await Formulaires.JetonAsync(rh, Fiche(1007));
+        var r = await rh.PostAsync(Fiche(1007), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Motif", Motif), ("Confirme", "true")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var html = await r.Content.ReadAsStringAsync();
+        Assert.DoesNotContain("mot-de-passe-provisoire", html);
+        Assert.Contains("seul un administrateur peut réinitialiser le mot de passe", System.Net.WebUtility.HtmlDecode(html));
+
+        Assert.Contains("decision=mot-de-passe",
+            System.Net.WebUtility.HtmlDecode(await (await u.Client(RolesApi.Administrateur).GetAsync(Fiche(1007))).Content.ReadAsStringAsync()));
+    }
+
+    [Fact]
+    public void Le_role_comptable_n_est_propose_qu_a_l_administrateur()
+    {
+        Assert.DoesNotContain(RolesApi.Comptable, StarBank.BackOffice.RH.Employes.VueNouvelEmploye.RolesPermis(administrateur: false));
+        Assert.DoesNotContain(RolesApi.Administrateur, StarBank.BackOffice.RH.Employes.VueNouvelEmploye.RolesPermis(administrateur: false));
+        Assert.Contains(RolesApi.Comptable, StarBank.BackOffice.RH.Employes.VueNouvelEmploye.RolesPermis(administrateur: true));
+        Assert.Null(StarBank.BackOffice.RH.Employes.VueNouvelEmploye.LireRole("comptabilite", administrateur: false));
     }
 
     [Fact]

@@ -92,7 +92,7 @@ public class EmployesTests
     {
         var (usine, rh, _) = await PreparerAsync();
         await using var _ = usine;
-        var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+        var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier, e => e.SecondFacteurActif = true);
         var url = $"api/employes/{cible.Id}/reinitialiser-mot-de-passe";
 
         var sans = await rh.PostAsync(url, UsineApi.Xml("<Reinitialisation><NouveauMotDePasse>Nouveau-provisoire-1</NouveauMotDePasse></Reinitialisation>"));
@@ -127,7 +127,7 @@ public class EmployesTests
     [Fact]
     public async Task Reinitialiser_le_second_facteur_efface_l_enrolement_et_coupe_les_sessions()
     {
-        var (usine, rh, _) = await PreparerAsync();
+        var (usine, rh, _) = await PreparerAsync(Role.Administrateur);
         await using var _ = usine;
         var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier, e =>
         {
@@ -165,6 +165,62 @@ public class EmployesTests
 
         var introuvable = await rh.PostAsync($"api/employes/{Guid.NewGuid()}/reinitialiser-second-facteur", UsineApi.Xml(Corps()));
         Assert.Equal(HttpStatusCode.NotFound, introuvable.StatusCode);
+    }
+
+    // ---------- Séparation des tâches : ce que la RH ne fait pas seule ----------
+
+    [Fact]
+    public async Task La_rh_ne_reinitialise_pas_un_second_facteur()
+    {
+        var (usine, rh, _) = await PreparerAsync();
+        await using var _ = usine;
+        var cible = await usine.AjouterEmployeAsync("compta.01", Role.Comptable, e => { e.SecondFacteurSecret = [1, 2, 3]; e.SecondFacteurActif = true; });
+
+        var r = await rh.PostAsync($"api/employes/{cible.Id}/reinitialiser-second-facteur", UsineApi.Xml(Corps()));
+
+        Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+        var e = await usine.BaseAsync(db => db.Employes.SingleAsync(x => x.Id == cible.Id));
+        Assert.True(e.SecondFacteurActif); // enrôlement intact : la RH ne peut pas réenrôler le compte à son profit
+        Assert.NotNull(e.SecondFacteurSecret);
+    }
+
+    [Fact]
+    public async Task La_rh_ne_reinitialise_pas_le_mot_de_passe_d_un_compte_sans_second_facteur_l_administrateur_si()
+    {
+        var (usine, rh, _) = await PreparerAsync();
+        await using var _ = usine;
+        await usine.AjouterEmployeAsync("admin", Role.Administrateur);
+        var admin = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "admin"));
+        var neuf = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier); // jamais enrôlé
+        var corps = $"<Reinitialisation><NouveauMotDePasse>Nouveau-provisoire-1</NouveauMotDePasse><Motif>{Motif}</Motif></Reinitialisation>";
+        var hashAvant = neuf.MotDePasseHash;
+
+        var parRh = await rh.PostAsync($"api/employes/{neuf.Id}/reinitialiser-mot-de-passe", UsineApi.Xml(corps));
+        Assert.Equal(HttpStatusCode.Forbidden, parRh.StatusCode);
+        Assert.Equal(hashAvant, (await usine.BaseAsync(db => db.Employes.SingleAsync(x => x.Id == neuf.Id))).MotDePasseHash);
+
+        var parAdmin = await admin.PostAsync($"api/employes/{neuf.Id}/reinitialiser-mot-de-passe", UsineApi.Xml(corps));
+        Assert.Equal(HttpStatusCode.OK, parAdmin.StatusCode);
+    }
+
+    [Fact]
+    public async Task Seul_l_administrateur_cree_un_comptable_ou_attribue_ce_role()
+    {
+        var (usine, rh, _) = await PreparerAsync();
+        await using var _ = usine;
+        await usine.AjouterEmployeAsync("admin", Role.Administrateur);
+        var admin = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "admin"));
+        var guichetier = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+        var role = UsineApi.Xml("<ChangementRole><Role>Comptable</Role></ChangementRole>");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await rh.PostAsync("api/employes", UsineApi.Xml(Creation("CPT-010", "compta.10", "Comptable")))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await rh.PutAsync($"api/employes/{guichetier.Id}/role", role)).StatusCode);
+        Assert.Equal(Role.Guichetier, (await usine.BaseAsync(db => db.Employes.SingleAsync(x => x.Id == guichetier.Id))).Role);
+        Assert.False(await usine.BaseAsync(db => db.Employes.AnyAsync(x => x.Login == "compta.10")));
+
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsync("api/employes", UsineApi.Xml(Creation("CPT-010", "compta.10", "Comptable")))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await admin.PutAsync($"api/employes/{guichetier.Id}/role", UsineApi.Xml("<ChangementRole><Role>Comptable</Role></ChangementRole>"))).StatusCode);
     }
 
     // ---------- Règles existantes ----------
