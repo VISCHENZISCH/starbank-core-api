@@ -6,7 +6,7 @@
     var cible = StarBank.BackOffice.Conseil.Areas.Conseil.Pages.AccesEnLigne.IndexModel.Cible;
 }
 <div class="sb-entete">
-    <p class="sb-caption">MODULE CONSEILLER</p>
+    <p class="sb-caption">Module conseiller</p>
     <h1 class="sb-h1">Accès en ligne</h1>
     <p class="sb-texte-2">L'espace en ligne des clients de votre portefeuille : demandes, gels et réactivations.</p>
 </div>
@@ -82,7 +82,7 @@
 
 @if (Model.Fenetre is { } f)
 {
-    <sb-fenetre id="fenetre-acces" titre="@f.Titre" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(f.Danger ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+    <sb-fenetre id="fenetre-acces" titre="@f.Titre" sur-titre="Action sensible · journalisée" ton="@(f.Danger ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
         <div class="sb-bloc">
             <p class="sb-caption"><span class="mono">@f.Numero</span></p>
             <p class="compte-nom">@f.Nom</p>

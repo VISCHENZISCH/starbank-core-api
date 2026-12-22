@@ -58,7 +58,7 @@ public class FicheClientValidationTests
         Assert.Equal("CLI-000231", vue.Numero);
         Assert.Equal("Particulier · client depuis mars 2021", vue.SousTitre);
         Assert.Equal(["Accès en ligne actif", "Identité vérifiée"], vue.Pastilles.Select(p => p.Libelle));
-        Assert.Equal("ENCOURS TOTAL · 2 COMPTES", vue.TitreEncours);
+        Assert.Equal("Encours total · 2 comptes", vue.TitreEncours);
         Assert.Equal("4 734 300", vue.Encours);
         Assert.Equal(("Compte courant", "CPT-0091", "Actif · ouvert le 03/03/2021", "1 254 300 F"),
             (vue.Comptes[0].Libelle, vue.Comptes[0].Numero, vue.Comptes[0].Meta, vue.Comptes[0].Solde));
@@ -210,10 +210,10 @@ public class FicheClientIntegrationTests(UsineBackOffice usine) : IClassFixture<
         foreach (var t in new[]
         {
             "CLI-000231", "Particulier · client depuis mars 2021", "Accès en ligne actif", "Identité vérifiée",
-            "ENCOURS TOTAL · 2 COMPTES", "4 734 300", "CPT-0091", "CPT-0112", "1 254 300 F", "3 480 000 F",
+            "Encours total · 2 comptes", "4 734 300", "CPT-0091", "CPT-0112", "1 254 300 F", "3 480 000 F",
             "Opérations récentes", "Virement reçu", "+150 000 F", "Geler l'accès", "Envoyer un nouveau code",
             "+229 01 •• •• 45 12", "a.h•••••@mail.bj", "Cotonou, Fidjrossè", "Vérifiée le 14/03/2021",
-            "Journal de la fiche", "LECTURE SEULE · TOUTE ACTION EST TRACÉE", "A consulté la fiche",
+            "Journal de la fiche", "Lecture seule · toute action est tracée", "A consulté la fiche",
         })
             Assert.Contains(t, html);
         Assert.DoesNotContain("97 45 45 12", html);
@@ -295,7 +295,7 @@ public class FicheClientIntegrationTests(UsineBackOffice usine) : IClassFixture<
         var html = await PageAsync(Url(Houenou) + "?decision=geler");
         Assert.Contains("role=\"dialog\" aria-modal=\"true\"", html);
         Assert.Contains("Geler l'accès en ligne", html);
-        Assert.Contains("ACTION SENSIBLE · JOURNALISÉE", html);
+        Assert.Contains("Action sensible · journalisée", html);
         Assert.Contains($"action=\"/Conseil/Clients/{Houenou}?handler=Acces\"", html);
         Assert.Contains("name=\"decision\" value=\"geler\"", html);
         Assert.Contains("Je confirme le gel de l'accès en ligne de Akpédjé Houénou", html);

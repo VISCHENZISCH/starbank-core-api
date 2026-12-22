@@ -16,7 +16,7 @@
     <div class="sb-entete-id">
         <a href="@retour" class="ib tr" aria-label="@(vue is null ? "Retour à mes clients" : "Retour à la fiche client")"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}NOUVEAU COMPTE</p>
+            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}Nouveau compte</p>
             <h1 class="sb-h1">Ouvrir un compte</h1>
         </div>
     </div>
@@ -177,7 +177,7 @@ else if (vue is not null)
 
         <aside class="sb-col" aria-label="Récapitulatif">
             <section aria-labelledby="t-recap" class="sb-carte">
-                <h2 id="t-recap" class="sb-caption">RÉCAPITULATIF</h2>
+                <h2 id="t-recap" class="sb-caption">Récapitulatif</h2>
                 <div class="sb-pile">
                     <p class="sb-display" data-sb-recap="montant">@vue.RecapMontant</p>
                     <p class="sb-texte-2" data-sb-recap="type">@vue.RecapType</p>
@@ -202,7 +202,7 @@ else if (vue is not null)
 
     @if (Model.Etape == EtapeOuverture.Verification && Model.Demande is { } d)
     {
-        <sb-fenetre id="fenetre-verification" titre="Confirmer l'ouverture ?" sur-titre="VÉRIFICATION" ton="Accent" serree>
+        <sb-fenetre id="fenetre-verification" titre="Confirmer l'ouverture ?" sur-titre="Vérification" ton="Accent" serree>
             <div class="sb-bloc">
                 <p class="compte-nom">@vue.RecapType · @StarBank.BackOffice.Commun.Formatage.Format.Francs(d.DepotInitial)</p>
                 <p class="sb-meta">@vue.Nom · <span class="mono">@vue.Numero</span> · @vue.RecapOrigine</p>

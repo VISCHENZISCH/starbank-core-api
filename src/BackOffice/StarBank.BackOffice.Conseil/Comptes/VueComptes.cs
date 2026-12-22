@@ -207,7 +207,7 @@ public sealed class VueCompte
             Numero = c.Numero,
             Libelle = VueFicheClient.LibelleCompte(c.Type),
             Solde = c.Solde.ToString("#,0", Format.Nombres),
-            TitreSolde = $"SOLDE AU {jour.Day:00}/{jour.Month:00}/{jour.Year}",
+            TitreSolde = $"Solde au {jour.Day:00}/{jour.Month:00}/{jour.Year}",
             Statut = new(VueComptes.LibelleStatut(c.Statut), VueComptes.Pastille(c.Statut)),
             Informations =
             [

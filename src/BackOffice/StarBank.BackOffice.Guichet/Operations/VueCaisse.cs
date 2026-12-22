@@ -211,7 +211,7 @@ public sealed class VueCaisse
 
         return new VueCaisse
         {
-            SurTitre = "GUICHET · " + DateLongue(c.Jour).ToUpperInvariant(),
+            SurTitre = "Guichet · " + DateLongue(c.Jour),
             Etat = c.Statut,
             EspecesAttenduesMontant = attendues,
             ApresCloture = DecideesApresCloture(c),
@@ -268,7 +268,7 @@ public sealed class VueCaisse
 
     public static VueCaisse Erreur(ApiCoreException e, string reference, DateOnly jour, FiltreJournal? filtre) => new()
     {
-        SurTitre = "GUICHET · " + DateLongue(jour).ToUpperInvariant(),
+        SurTitre = "Guichet · " + DateLongue(jour),
         Kpis = LibellesKpi.Select(l => new KpiGuichetVue(l, "—", "", "indisponible", TendanceKpi.Vide)).ToList(),
         Filtres = DefinitionsFiltres.Select(d => new FiltreJournalVue(d.Libelle, AdresseJournal(d.Filtre), d.Filtre == (filtre ?? FiltreJournal.Toutes))).ToList(),
         MessageErreur = MessageErreurApi(e),

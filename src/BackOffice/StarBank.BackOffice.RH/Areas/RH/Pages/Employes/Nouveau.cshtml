@@ -9,7 +9,7 @@
     <div class="sb-entete-id">
         <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">EMPLOYÉS / NOUVEAU</p>
+            <p class="sb-caption">Employés / Nouveau</p>
             <h1 class="sb-h1">Nouvel employé</h1>
         </div>
     </div>
@@ -70,7 +70,7 @@
 
     <aside class="sb-col" aria-label="Aide">
         <section aria-labelledby="t-apres" class="sb-carte">
-            <h2 id="t-apres" class="sb-caption">APRÈS LA CRÉATION</h2>
+            <h2 id="t-apres" class="sb-caption">Après la création</h2>
             <ol class="numerotee">
                 <li><span class="numerotee-n">1</span><span class="numerotee-t">Un mot de passe provisoire est généré et affiché une seule fois.</span></li>
                 <li><span class="numerotee-n">2</span><span class="numerotee-t">Transmettez-le à l'employé de vive voix, jamais par e-mail.</span></li>
@@ -82,7 +82,7 @@
 
 @if (Model.Etape == EtapeNouvelEmploye.Verification && Model.Demande is { } d)
 {
-    <sb-fenetre id="fenetre-verification" titre="Créer ce compte ?" sur-titre="VÉRIFICATION" ton="Accent" serree>
+    <sb-fenetre id="fenetre-verification" titre="Créer ce compte ?" sur-titre="Vérification" ton="Accent" serree>
         <div class="sb-bloc">
             <p class="compte-nom">@d.Nom</p>
             <p class="sb-meta"><span class="mono">@d.Matricule</span> · <span class="mono">@d.Login</span></p>

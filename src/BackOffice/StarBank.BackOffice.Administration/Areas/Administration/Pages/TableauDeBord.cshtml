@@ -6,7 +6,7 @@
     var vue = Model.Vue;
 }
 <div class="sb-entete">
-    <p class="sb-caption">ADMINISTRATION</p>
+    <p class="sb-caption">Administration</p>
     <h1 class="sb-h1">Tableau de bord</h1>
     @if (!vue.EnErreur)
     {
@@ -221,7 +221,7 @@
 
 @if (Model.SessionAFermer is { } aFermer)
 {
-    <sb-fenetre id="fenetre-session" titre="Fermer la session" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="Danger" fermer-href="@LiensAdministration.TableauDeBord">
+    <sb-fenetre id="fenetre-session" titre="Fermer la session" sur-titre="Action sensible · journalisée" ton="Danger" fermer-href="@LiensAdministration.TableauDeBord">
         <div class="sb-bloc">
             <p class="compte-nom">@aFermer.Login</p>
             <p class="sb-caption">@aFermer.Role · <span class="mono">@aFermer.Adresse</span> · @aFermer.Poste</p>
@@ -245,7 +245,7 @@
 }
 else if (Model.EmployeARevoquer is { } aRevoquer)
 {
-    <sb-fenetre id="fenetre-revocation" titre="Révoquer toutes les sessions" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="Danger" fermer-href="@LiensAdministration.TableauDeBord">
+    <sb-fenetre id="fenetre-revocation" titre="Révoquer toutes les sessions" sur-titre="Action sensible · journalisée" ton="Danger" fermer-href="@LiensAdministration.TableauDeBord">
         <div class="sb-bloc">
             <p class="compte-nom">@aRevoquer.Login</p>
             <p class="sb-caption">@aRevoquer.Role</p>

@@ -57,7 +57,7 @@ public class EtatDuJourVueTests
             Decision("Dépôt d'espèces", 2_000_000m, DecisionTransaction.Valider, "compta.02"),
         ], []), Maintenant);
 
-        Assert.Equal("COMPTABILITÉ · VENDREDI 18 DÉCEMBRE 2026", vue.SurTitre);
+        Assert.Equal("Comptabilité · vendredi 18 décembre 2026", vue.SurTitre);
         Assert.Equal("Arrêté à 15:42 : les décisions de la journée et ce qui reste à valider.", vue.SousTitre);
         Assert.Equal(["3", "3,2", "0,8", "0"], vue.Kpis.Select(k => k.Valeur));
         Assert.Equal("2 validées · 1 rejetée", vue.Kpis[0].Sous);

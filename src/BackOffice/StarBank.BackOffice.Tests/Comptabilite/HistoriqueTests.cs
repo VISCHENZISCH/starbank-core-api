@@ -156,7 +156,7 @@ public class HistoriqueVueTests
         Assert.Equal("compta.02 · Aujourd'hui · 14:00", l.Par);
         Assert.Equal("1\u00A0200\u00A0000 F", l.Montant);
         var detail = VueHistorique.Detail(d, maintenant);
-        Assert.Equal("DÉCISION · REJETÉE", detail.SurTitre);
+        Assert.Equal("Décision · rejetée", detail.SurTitre);
         Assert.Equal("Rejetée par compta.02 · Aujourd'hui · 14:00", detail.Decision);
         Assert.Equal("guichet.01 · Aujourd'hui · 12:00", detail.Saisie);
     }
@@ -230,7 +230,7 @@ public class HistoriqueIntegrationTests(UsineBackOffice usine) : IClassFixture<U
 
         var html = await PageAsync(lien.Replace("&amp;", "&"));
         Assert.Contains("role=\"dialog\" aria-modal=\"true\"", html);
-        Assert.Contains("DÉCISION · REJETÉE", html);
+        Assert.Contains("Décision · rejetée", html);
         Assert.Contains("Rejetée par compta.0", html);
         Assert.Contains("class=\"motif-complet\"", html);
         // Fermer revient à la liste filtrée.

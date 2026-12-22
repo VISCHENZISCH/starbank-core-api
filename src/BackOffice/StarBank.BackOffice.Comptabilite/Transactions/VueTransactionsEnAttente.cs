@@ -30,7 +30,7 @@ public static class VueTransactionsEnAttente
     public const int MotifMin = 20;
     public const int MotifMax = 500;
 
-    public static string SurTitre(int n) => $"VALIDATION · {n} EN ATTENTE";
+    public static string SurTitre(int n) => $"Validation · {n} en attente";
 
     public static string CodeDecision(DecisionTransaction d) => d == DecisionTransaction.Rejeter ? "rejeter" : "valider";
 

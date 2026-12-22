@@ -175,7 +175,7 @@ public sealed class VueFicheClient
                 pastilleAcces,
                 f.IdentiteVerifieeLe is null ? new("Identité à vérifier", StatutPastille.Attente) : new("Identité vérifiée", StatutPastille.Info),
             ],
-            TitreEncours = $"ENCOURS TOTAL · {f.Comptes.Count} {(f.Comptes.Count == 1 ? "COMPTE" : "COMPTES")}",
+            TitreEncours = $"Encours total · {f.Comptes.Count} {(f.Comptes.Count == 1 ? "compte" : "comptes")}",
             Encours = f.Comptes.Sum(x => x.Solde).ToString("#,0", Format.Nombres),
             Comptes = f.Comptes.Select(x => new CompteVue(LibelleCompte(x.Type), x.Numero,
                 $"{Statut(x.Statut)} · ouvert le {Date(x.OuvertLe)}", Format.Francs(x.Solde),

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Razor.TagHelpers;
 
 namespace StarBank.BackOffice.Commun.Composants;
 
-/// <summary>Bande de chiffres clés (DESIGN.md §7) : une seule carte, cellules séparées par un trait.</summary>
+/// <summary>Chiffres clés (DESIGN.md §7) : une carte par chiffre ; la première, en ivoire et or, porte le chiffre principal de l'écran.</summary>
 [HtmlTargetElement("sb-kpis")]
 public sealed class KpisTagHelper : TagHelper
 {
@@ -31,6 +31,23 @@ public sealed class KpiTagHelper : TagHelper
     public string? Sous { get; set; }
     public TendanceKpi Tendance { get; set; } = TendanceKpi.Neutre;
     public bool Chargement { get; set; }
+    /// <summary>Icône de la carte ; par défaut, celle associée au libellé.</summary>
+    public string? Icone { get; set; }
+
+    /// <summary>Icône de chaque chiffre clé connu : le même chiffre garde la même icône d'un écran à l'autre.</summary>
+    private static readonly Dictionary<string, string> IconesParLibelle = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ENCOURS"] = "graphique", ["CLIENTS"] = "clients", ["NOUVEAUX CLIENTS"] = "nouveau-client",
+        ["COMPTES"] = "comptes", ["COMPTES OUVERTS"] = "comptes", ["COMPTES OUVERTS CE MOIS"] = "comptes",
+        ["ÉPARGNE"] = "epargne", ["BLOQUÉS"] = "cadenas",
+        ["ACCÈS EN LIGNE ACTIFS"] = "globe", ["ACCÈS ACTIFS"] = "globe", ["ACCÈS GELÉS"] = "cadenas", ["DEMANDES EN ATTENTE"] = "horloge",
+        ["OPÉRATIONS"] = "especes", ["ENTRÉES"] = "credit", ["SORTIES"] = "debit", ["EN ATTENTE"] = "horloge",
+        ["DÉCISIONS"] = "balance", ["VALIDÉES"] = "coche", ["REJETÉES"] = "fermer", ["MONTANT VALIDÉ"] = "coche", ["MONTANT REJETÉ"] = "fermer",
+        ["LIGNES DU RELEVÉ"] = "liste", ["RAPPROCHÉES"] = "balance", ["À EXPLIQUER"] = "alerte", ["JUSTIFIÉES"] = "document",
+        ["ÉVÉNEMENTS"] = "liste", ["ACTIONS SENSIBLES"] = "bouclier", ["REFUS ET ERREURS"] = "alerte",
+        ["EMPLOYÉS"] = "badge", ["EMPLOYÉS ACTIFS"] = "badge", ["DÉSACTIVÉS"] = "cadenas", ["MOTS DE PASSE PROVISOIRES"] = "cle",
+        ["CONNECTÉS AUJOURD'HUI"] = "personne", ["SESSIONS OUVERTES"] = "personne", ["CONNEXIONS 24 H"] = "cle", ["INCIDENTS 24 H"] = "alerte",
+    };
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
@@ -38,7 +55,9 @@ public sealed class KpiTagHelper : TagHelper
         output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("class", "sb-kpi");
 
-        var html = $"<p class=\"sb-caption\">{Html.E(Libelle)}</p>";
+        var icone = Icone ?? IconesParLibelle.GetValueOrDefault(Libelle);
+        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone)}</span>";
+        var html = $"<div class=\"sb-kpi-tete\"><p class=\"sb-caption\">{Html.E(Libelle)}</p>{pictogramme}</div>";
         if (Chargement)
         {
             html += "<div class=\"sk sk-kpi-val\"></div><div class=\"sk sk-kpi-sous\"></div>";

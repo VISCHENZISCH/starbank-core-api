@@ -75,7 +75,7 @@
 {
     var rejet = f.Decision == DecisionTransaction.Rejeter;
     var l = f.Ligne;
-    <sb-fenetre id="fenetre-decision" titre="@f.Titre" sur-titre="ACTION SENSIBLE · IRRÉVERSIBLE" ton="@(rejet ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@url">
+    <sb-fenetre id="fenetre-decision" titre="@f.Titre" sur-titre="Action sensible · irréversible" ton="@(rejet ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@url">
         <div class="sb-bloc">
             <p class="sb-caption"><span class="mono">@l.Reference · @l.Compte</span></p>
             <p class="compte-nom">@l.Client</p>

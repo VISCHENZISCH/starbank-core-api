@@ -117,7 +117,7 @@ public sealed class VueEtatDuJour
         {
             Jour = e.Jour,
             Titre = "État du jour",
-            SurTitre = "COMPTABILITÉ · " + DateLongue(e.Jour).ToUpperInvariant(),
+            SurTitre = "Comptabilité · " + DateLongue(e.Jour),
             SousTitre = estAujourdhui
                 ? $"Arrêté à {heure} : les décisions de la journée et ce qui reste à valider."
                 : "Journée close : les décisions prises ce jour-là, à l'heure de l'agence.",
@@ -157,7 +157,7 @@ public sealed class VueEtatDuJour
         {
             Jour = jour,
             Titre = "État du jour",
-            SurTitre = "COMPTABILITÉ · " + DateLongue(jour).ToUpperInvariant(),
+            SurTitre = "Comptabilité · " + DateLongue(jour),
             UrlPrecedent = precedent,
             UrlSuivant = suivant,
             Kpis = LibellesKpi.Select(l => new KpiEtatVue(l, "—", "", "indisponible", TendanceKpi.Vide)).ToList(),

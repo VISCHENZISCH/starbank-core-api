@@ -1,71 +1,77 @@
 namespace StarBank.BackOffice.Commun.Composants;
 
 /// <summary>
-/// Icônes sur mesure du back-office (DESIGN.md §8 : SVG uniquement, jamais d'emoji).
-/// Style : trait fin et arrondi de 1,75 sur une grille de 24, avec un aplat « duotone » discret
-/// (classe <c>ic-d</c>, même couleur à 22 % d'opacité). Trait et aplat suivent la couleur du texte
-/// (currentColor) : aucune couleur en dur dans les vues ; la feuille de style peut renforcer l'aplat.
+/// Icônes sur mesure du back-office (DESIGN.md §8 : SVG uniquement, jamais d'emoji), dans le style du site StarBank :
+/// trait arrondi de 1,6 sur une grille de 24, plus un accent plein, éclat d'étoile ou point (classe <c>ic-a</c>).
+/// Le trait suit la couleur du texte ; la feuille de style donne l'or à l'accent (variable <c>--sb-ic-accent</c>).
 /// </summary>
 public static class Icones
 {
-    /// <summary>Attributs de l'aplat duotone.</summary>
-    private const string D = """class="ic-d" fill="currentColor" stroke="none" opacity=".22" """;
+    private static string N(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Petit point plein (puces, chiffres d'un calendrier).</summary>
-    private const string Point = """stroke-width="2.4" """;
+    private static string Trace(string d) => $"""<path d="{d}"/>""";
+
+    private static string Accent(string d) => $"""<path class="ic-a" d="{d}" fill="currentColor" stroke="none"/>""";
+
+    /// <summary>Éclat à quatre branches : l'étoile de la marque, en petit.</summary>
+    private static string Eclat(double x, double y, double r) => Accent(
+        $"M{N(x)} {N(y - r)}Q{N(x)} {N(y)} {N(x + r)} {N(y)}Q{N(x)} {N(y)} {N(x)} {N(y + r)}Q{N(x)} {N(y)} {N(x - r)} {N(y)}Q{N(x)} {N(y)} {N(x)} {N(y - r)}Z");
+
+    /// <summary>Point plein : l'astre en orbite du logo.</summary>
+    private static string Point(double x, double y, double r) => Accent(
+        $"M{N(x - r)} {N(y)}a{N(r)} {N(r)} 0 1 0 {N(r * 2)} 0a{N(r)} {N(r)} 0 1 0 {N(-r * 2)} 0Z");
+
+    private const string Cercle = "M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17Z";
 
     private static readonly Dictionary<string, string> Formes = new(StringComparer.OrdinalIgnoreCase)
     {
-        // Tableau de bord : quatre tuiles, la grande pleine.
-        ["accueil"] = $"""<rect {D}x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/>""",
-        ["clients"] = $"""<circle {D}cx="9" cy="8" r="3.5"/><circle cx="9" cy="8" r="3.5"/><path d="M2.75 19.5c.75-3.3 3.1-5.25 6.25-5.25s5.5 1.95 6.25 5.25"/><path d="M15.25 4.6a3.5 3.5 0 0 1 0 6.8M17.6 14.6c1.9.7 3.15 2.4 3.6 4.9"/>""",
-        // Comptes : portefeuille et sa poche.
-        ["comptes"] = $"""<path d="M18.5 7V5.75A1.75 1.75 0 0 0 16.75 4H6a2.5 2.5 0 0 0 0 5h12.75c.97 0 1.75.78 1.75 1.75v7.5c0 .97-.78 1.75-1.75 1.75H6a2.5 2.5 0 0 1-2.5-2.5v-11"/><path {D}d="M16 12h4.5v5H16a2.5 2.5 0 0 1 0-5z"/><path d="M16 12h4.5v5H16a2.5 2.5 0 0 1 0-5z"/><path {Point}d="M16.25 14.5h.01"/>""",
-        ["globe"] = $"""<circle {D}cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="8.75"/><path d="M3.25 12h17.5M12 3.25c2.3 2.4 3.5 5.3 3.5 8.75s-1.2 6.35-3.5 8.75c-2.3-2.4-3.5-5.3-3.5-8.75S9.7 5.65 12 3.25z"/>""",
-        ["nouveau-client"] = $"""<circle cx="9.5" cy="8" r="3.5"/><path d="M3 19.5c.75-3.3 3.1-5.25 6.5-5.25 1.1 0 2.1.2 3 .6"/><circle {D}cx="17.5" cy="17" r="3.75"/><circle cx="17.5" cy="17" r="3.75"/><path d="M17.5 15.4v3.2M15.9 17h3.2"/>""",
-        // Ouvrir un compte : carte bancaire, bande pleine.
-        ["carte"] = $"""<path {D}d="M2.75 9h18.5v3H2.75z"/><rect x="2.75" y="5.25" width="18.5" height="13.5" rx="3"/><path d="M2.75 9.5h18.5M6.5 15h3.5"/>""",
-        ["liste"] = $"""<path d="M9 6.5h11M9 12h11M9 17.5h11"/><rect {D}x="3.25" y="4.75" width="3.5" height="3.5" rx="1"/><rect x="3.25" y="4.75" width="3.5" height="3.5" rx="1"/><path {Point}d="M5 12h.01M5 17.5h.01"/>""",
-        ["horloge"] = $"""<circle {D}cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="8.75"/><path d="M12 7.5V12l3 2"/>""",
-        ["balance"] = $"""<path d="M12 3.5v17M6 20.5h12M5 7h14"/><path {D}d="M2.5 14a2.75 2.75 0 0 0 5.5 0zM16 14a2.75 2.75 0 0 0 5.5 0z"/><path d="M5.25 7L2.5 14a2.75 2.75 0 0 0 5.5 0zM18.75 7L16 14a2.75 2.75 0 0 0 5.5 0z"/>""",
-        ["telecharger"] = $"""<path {D}d="M4 15.5v2.75c0 .97.78 1.75 1.75 1.75h12.5c.97 0 1.75-.78 1.75-1.75V15.5z"/><path d="M4 15.5v2.75c0 .97.78 1.75 1.75 1.75h12.5c.97 0 1.75-.78 1.75-1.75V15.5M12 4v10.5M7.5 10l4.5 4.5 4.5-4.5"/>""",
-        ["cadenas"] = $"""<rect {D}x="5" y="10.5" width="14" height="10" rx="2.5"/><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3M12 14.5v2"/>""",
-        ["recherche"] = $"""<circle {D}cx="11" cy="11" r="6.75"/><circle cx="11" cy="11" r="6.75"/><path d="M20 20l-4.2-4.2"/>""",
-        ["aide"] = $"""<circle {D}cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="8.75"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.85.85c0 1.65-2.45 2.25-2.45 3.75"/><path {Point}d="M12 16.9h.01"/>""",
-        ["cloche"] = $"""<path {D}d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5L19 18H5z"/><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5L19 18H5zM10.25 20.5a2 2 0 0 0 3.5 0"/>""",
-        ["plus"] = """<path d="M12 5v14M5 12h14"/>""",
-        ["fleche"] = """<path d="M7.5 16.5l9-9M9.5 7.5h7v7"/>""",
-        ["retour"] = """<path d="M15 6l-6 6 6 6"/>""",
-        ["suivant"] = """<path d="M9 6l6 6-6 6"/>""",
-        ["actualiser"] = """<path d="M19.5 12a7.5 7.5 0 0 1-12.9 5.2M4.5 12a7.5 7.5 0 0 1 12.9-5.2M17.75 3.75v3.5h-3.5M6.25 20.25v-3.5h3.5"/>""",
-        ["alerte"] = $"""<path {D}d="M10.3 4.3a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z"/><path d="M10.3 4.3a2 2 0 0 1 3.4 0l7.6 13.2a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3zM12 9.5v4"/><path {Point}d="M12 16.9h.01"/>""",
-        ["info"] = $"""<circle {D}cx="12" cy="12" r="8.75"/><circle cx="12" cy="12" r="8.75"/><path d="M12 11v5"/><path {Point}d="M12 7.6h.01"/>""",
-        ["oeil"] = """<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>""",
-        ["oeil-barre"] = """<path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 1 0 4.2 4.2"/><path d="M2 2l20 20"/>""",
-        ["coche"] = """<path d="M5 12.5l4.5 4.5L19 7.5"/>""",
-        ["fermer"] = """<path d="M6 6l12 12M18 6L6 18"/>""",
+        ["accueil"] = Trace("M4 11 12 4.5l8 6.5M6.25 9.5V20h11.5V9.5") + Eclat(12, 14.75, 2.9),
+        ["clients"] = Trace("M9 11.25a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.75 19.5c.75-3.4 3.1-5.25 6.25-5.25s5.5 1.85 6.25 5.25M15.25 4.6a3.5 3.5 0 0 1 0 6.3") + Eclat(19, 16, 2.8),
+        ["comptes"] = Trace("M17 5.5H6.5a2.5 2.5 0 0 0 0 5h13v8a1.5 1.5 0 0 1-1.5 1.5H6.5A2.5 2.5 0 0 1 4 17.5V8M17 5.5v5") + Point(16, 15.25, 1.6),
+        ["epargne"] = Trace("M8.5 4h7M8 7h8l-.8 2.4c1.9 1.2 2.8 3 2.8 4.9 0 3.4-2.7 5.7-6 5.7s-6-2.3-6-5.7c0-1.9.9-3.7 2.8-4.9L8 7Z") + Eclat(12, 14.25, 2.8),
+        ["graphique"] = Trace("M4 19.5h16M5.5 15.5l4-4.5 3.5 3 4.6-5.4") + Point(18.75, 7.25, 1.8),
+        ["globe"] = Trace(Cercle + "M3.5 12h17M12 3.5c2.2 2.3 3.4 5.2 3.4 8.5s-1.2 6.2-3.4 8.5c-2.2-2.3-3.4-5.2-3.4-8.5s1.2-6.2 3.4-8.5Z") + Point(12, 12, 1.7),
+        ["nouveau-client"] = Trace("M9.5 11.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5ZM2.75 20c.85-3.7 3.4-5.6 6.75-5.6 1.2 0 2.3.25 3.25.7M17.75 14v6M14.75 17h6") + Point(19.5, 6.5, 1.6),
+        ["carte"] = Trace("M5.5 5.5h13a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM3.5 9.5h17M6.5 14.5h4") + Eclat(16.5, 14.5, 2.2),
+        ["liste"] = Trace("M9.5 6.5H20M9.5 12H20M9.5 17.5h6.5") + Point(5, 6.5, 1.5) + Point(5, 12, 1.5) + Point(5, 17.5, 1.5),
+        ["horloge"] = Trace(Cercle + "M12 7.25V12l3.1 2") + Point(12, 12, 1.4),
+        ["balance"] = Trace("M12 6.5v13.75M7.5 20.25h9M5 7.75h14M5.25 7.75 2.75 14a2.6 2.6 0 0 0 5 0L5.25 7.75ZM18.75 7.75 16.25 14a2.6 2.6 0 0 0 5 0l-2.5-6.25Z") + Point(12, 4.75, 1.7),
+        ["telecharger"] = Trace("M4.5 15.5v2.75c0 .97.78 1.75 1.75 1.75h11.5c.97 0 1.75-.78 1.75-1.75V15.5M12 4v10.5M7.75 10.25 12 14.5l4.25-4.25"),
+        ["cadenas"] = Trace("M8.75 10.5V8.5a3.25 3.25 0 0 1 6.5 0v2M7 10.5h10a1.75 1.75 0 0 1 1.75 1.75v6A1.75 1.75 0 0 1 17 20H7a1.75 1.75 0 0 1-1.75-1.75v-6A1.75 1.75 0 0 1 7 10.5Z") + Accent("M12 13.4a1.3 1.3 0 0 1 .65 2.43v1.67h-1.3v-1.67A1.3 1.3 0 0 1 12 13.4Z"),
+        ["bouclier"] = Trace("M12 3.25 5 6v5.25c0 4.4 2.9 7.9 7 9.5 4.1-1.6 7-5.1 7-9.5V6l-7-2.75Z") + Eclat(12, 11.75, 3.4),
+        ["recherche"] = Trace("M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM20 20l-4.3-4.3"),
+        ["aide"] = Trace(Cercle + "M9.6 9.5a2.45 2.45 0 0 1 4.8.7c0 1.65-2.4 2.1-2.4 3.6") + Point(12, 16.6, 1.15),
+        ["cloche"] = Trace("M6.5 16.25V11a5.5 5.5 0 0 1 11 0v5.25L19 18H5l1.5-1.75ZM10.25 20.5a2 2 0 0 0 3.5 0") + Point(17.5, 6, 2.1),
+        ["plus"] = Trace("M12 5v14M5 12h14"),
+        ["fleche"] = Trace("M7.5 16.5l9-9M9.5 7.5h7v7"),
+        ["retour"] = Trace("M15 6l-6 6 6 6"),
+        ["suivant"] = Trace("M9 6l6 6-6 6"),
+        ["actualiser"] = Trace("M19.5 12a7.5 7.5 0 0 1-12.9 5.2M4.5 12a7.5 7.5 0 0 1 12.9-5.2M17.75 3.75v3.5h-3.5M6.25 20.25v-3.5h3.5"),
+        ["alerte"] = Trace("M10.3 4.6a2 2 0 0 1 3.4 0l6.9 11.9a2 2 0 0 1-1.7 3H5.1a2 2 0 0 1-1.7-3L10.3 4.6ZM12 9.25v3.5") + Point(12, 16.1, 1.25),
+        ["info"] = Trace(Cercle + "M12 11.25v5") + Point(12, 7.9, 1.25),
+        ["oeil"] = Trace("M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z") + Point(12, 12, 2.6),
+        ["oeil-barre"] = Trace("M10.7 5.6c.4-.07.85-.1 1.3-.1 6.1 0 9.5 6.5 9.5 6.5a13 13 0 0 1-1.7 2.4M6.6 7.1A13.4 13.4 0 0 0 2.5 12s3.4 6.5 9.5 6.5a9.4 9.4 0 0 0 5.2-1.5M9.9 9.9a3 3 0 1 0 4.2 4.2M3.5 3.5l17 17"),
+        ["coche"] = Trace("M5 12.5l4.5 4.5L19 7.5"),
+        ["fermer"] = Trace("M6.5 6.5l11 11M17.5 6.5l-11 11"),
         // Demandes d'accès en ligne.
-        ["cle"] = $"""<circle {D}cx="8" cy="15.5" r="4.25"/><circle cx="8" cy="15.5" r="4.25"/><path d="M11 12.5l8.25-8.25M16.5 7l2.5 2.5M14 9.5l2 2"/>""",
+        ["cle"] = Trace("M8 19.75a4.25 4.25 0 1 0 0-8.5 4.25 4.25 0 0 0 0 8.5ZM11 12.5l8.25-8.25M16.5 7l2.5 2.5") + Point(8, 15.5, 1.5),
         // Dépôt à confirmer : billet.
-        ["especes"] = $"""<rect x="2.75" y="6" width="18.5" height="12" rx="2.5"/><circle {D}cx="12" cy="12" r="2.75"/><circle cx="12" cy="12" r="2.75"/><path {Point}d="M6.25 9.5h.01M17.75 14.5h.01"/>""",
+        ["especes"] = Trace("M5 6.5h14A1.75 1.75 0 0 1 20.75 8.25v7.5A1.75 1.75 0 0 1 19 17.5H5a1.75 1.75 0 0 1-1.75-1.75v-7.5A1.75 1.75 0 0 1 5 6.5ZM6.25 9.75v4.5M17.75 9.75v4.5") + Eclat(12, 12, 3.2),
         // Pièce d'identité expirée : document au coin plié.
-        ["document"] = $"""<path {D}d="M14 3.5V8h4.5z"/><path d="M14 3.5H7.25c-.97 0-1.75.78-1.75 1.75v13.5c0 .97.78 1.75 1.75 1.75h9.5c.97 0 1.75-.78 1.75-1.75V8zM14 3.5V8h4.5M9 12.5h6M9 16h4"/>""",
-        ["personne"] = $"""<circle {D}cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.9-3.6 3.8-5.75 7.5-5.75s6.6 2.15 7.5 5.75"/>""",
+        ["document"] = Trace("M13.75 3.5h-6.5c-.97 0-1.75.78-1.75 1.75v13.5c0 .97.78 1.75 1.75 1.75h9.5c.97 0 1.75-.78 1.75-1.75V8.25L13.75 3.5ZM13.75 3.5v4.75h4.75M8.75 12h5") + Eclat(14.5, 16, 2.3),
+        ["personne"] = Trace("M12 11.5a3.75 3.75 0 1 0 0-7.5 3.75 3.75 0 0 0 0 7.5ZM4.75 20c.9-3.7 3.7-5.6 7.25-5.6 1.5 0 2.9.35 4 1") + Eclat(18.5, 18, 2.8),
         // Rendez-vous.
-        ["calendrier"] = $"""<path {D}d="M3.5 8a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v2h-17z"/><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path {Point}d="M8 14h.01M12 14h.01M16 14h.01M8 17.25h.01M12 17.25h.01"/>""",
-        ["debit"] = """<path d="M12 19V5M5 12l7-7 7 7"/>""",
-        ["credit"] = """<path d="M12 5v14M5 12l7 7 7-7"/>""",
-        // Carte d'employé : photo, épaules, deux lignes d'informations (étape « Identifiants »).
-        ["badge"] = """<rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="10.6" r="2.1"/><path d="M5.6 15.8c.6-1.5 1.7-2.3 2.9-2.3s2.3.8 2.9 2.3M14.5 10h4M14.5 13.5h2.6"/>""",
+        ["calendrier"] = Trace("M6.5 5.25h11a2.75 2.75 0 0 1 2.75 2.75v9.75a2.75 2.75 0 0 1-2.75 2.75h-11a2.75 2.75 0 0 1-2.75-2.75V8A2.75 2.75 0 0 1 6.5 5.25ZM3.75 10h16.5M8 3.25V7M16 3.25V7") + Eclat(12, 15.25, 2.7),
+        ["debit"] = Trace("M12 19V5M5.5 11.5 12 5l6.5 6.5"),
+        ["credit"] = Trace("M12 5v14M5.5 12.5 12 19l6.5-6.5"),
+        // Carte d'employé (étape « Identifiants »).
+        ["badge"] = Trace("M5.5 5h13a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM5.6 15.8c.6-1.5 1.7-2.3 2.9-2.3s2.3.8 2.9 2.3M14.5 10h4M14.5 13.5h2.6") + Point(8.5, 10.4, 1.8),
         // Code à usage unique : champ et trois points (étape « Code »).
-        ["code-otp"] = """<rect x="2.5" y="6.5" width="19" height="11" rx="3"/><path d="M8 12h.01M12 12h.01M16 12h.01" stroke-width="2.8"/>""",
+        ["code-otp"] = Trace("M5.5 6.5h13a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3Z") + Point(8, 12, 1.3) + Point(12, 12, 1.3) + Point(16, 12, 1.3),
     };
 
-    /// <summary>Étoile pleine du logo.</summary>
-    public const string Etoile = """<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" class="sb-marque-etoile"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.2l7.1-.6z" fill="currentColor"/></svg>""";
-
     /// <summary>Épaisseur de trait par défaut.</summary>
-    public const double TraitParDefaut = 1.75;
+    public const double TraitParDefaut = 1.6;
 
     public static bool Existe(string nom) => Formes.ContainsKey(nom);
 
@@ -74,6 +80,6 @@ public static class Icones
         if (!Formes.TryGetValue(nom, out var forme))
             throw new ArgumentException($"Icône inconnue : {nom}", nameof(nom));
         var t = trait.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return $"""<svg width="{taille}" height="{taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{t}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{forme}</svg>""";
+        return $"""<svg width="{taille}" height="{taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{t}" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true">{forme}</svg>""";
     }
 }

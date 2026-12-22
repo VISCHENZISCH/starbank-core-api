@@ -110,7 +110,7 @@ public class OuvertureCompteValidationTests
         Assert.Equal("CLI-000231 · Particulier · identité vérifiée", vue.Ligne);
         Assert.Equal("epargne", vue.TypeChoisi.Code);
         Assert.Equal("Épargne", vue.Intitule);
-        Assert.Equal(["DÉJÀ DÉTENU · CPT-0091", null, "RCCM DEMANDÉ"], vue.Types.Select(t => t.Tag));
+        Assert.Equal(["Déjà détenu · CPT-0091", null, "RCCM demandé"], vue.Types.Select(t => t.Tag));
         Assert.Equal(["Espèces au guichet", "Virement depuis CPT-0091"], vue.Origines.Select(o => o.Libelle));
         Assert.Equal(("—", "Compte épargne", "Espèces"), (vue.RecapMontant, vue.RecapType, vue.RecapOrigine));
 
@@ -226,10 +226,10 @@ public class OuvertureCompteIntegrationTests(UsineBackOffice usine) : IClassFixt
         var html = await PageAsync(Pour(Houenou));
         foreach (var t in new[]
         {
-            "CLI-000231", "NOUVEAU COMPTE", "Akpédjé Houénou", "CLI-000231 · Particulier · identité vérifiée", "Changer de client",
-            "Type de compte", "DÉJÀ DÉTENU · CPT-0091", "RCCM DEMANDÉ", "Intitulé du compte", "Espèces au guichet",
+            "CLI-000231", "Nouveau compte", "Akpédjé Houénou", "CLI-000231 · Particulier · identité vérifiée", "Changer de client",
+            "Type de compte", "Déjà détenu · CPT-0091", "RCCM demandé", "Intitulé du compte", "Espèces au guichet",
             "Virement depuis CPT-0091", "Dépôt initial", "Référence du justificatif", "Motif de l'ouverture",
-            "RÉCAPITULATIF", "A. Houénou", "Après validation", "Continuer vers la vérification",
+            "Récapitulatif", "A. Houénou", "Après validation", "Continuer vers la vérification",
         })
             Assert.Contains(t, html);
         Assert.Contains("name=\"Type\" value=\"epargne\" checked=\"checked\"", html);
@@ -324,7 +324,7 @@ public class OuvertureCompteIntegrationTests(UsineBackOffice usine) : IClassFixt
         Assert.Equal(HttpStatusCode.Redirect, (await client.PostAsync(Pour(Houenou) + "&handler=Confirmer", Formulaires.Champs(jeton, champs))).StatusCode);
         var fiche = Texte(await client.GetStringAsync("/Conseil/Clients/" + Houenou));
         Assert.Equal(3, Regex.Matches(fiche, "class=\"compte-nom\"").Count);
-        Assert.Contains("ENCOURS TOTAL · 3 COMPTES", fiche);
+        Assert.Contains("Encours total · 3 comptes", fiche);
         Assert.Matches("Ouverture du compte épargne CPT-[0-9]{4}", fiche);
     }
 

@@ -177,9 +177,9 @@ public sealed class VueOuvertureCompte
             Types = DefinitionsTypes.Select(d => new TypeCompteVue(d.Code, d.Libelle, d.Description,
                 d.Type switch
                 {
-                    TypeCompte.Courant when courant is { Type: TypeCompte.Courant } => $"DÉJÀ DÉTENU · {courant.Numero}",
-                    TypeCompte.Epargne when !aEpargne => "RECOMMANDÉ",
-                    TypeCompte.Professionnel => "RCCM DEMANDÉ",
+                    TypeCompte.Courant when courant is { Type: TypeCompte.Courant } => $"Déjà détenu · {courant.Numero}",
+                    TypeCompte.Epargne when !aEpargne => "Recommandé",
+                    TypeCompte.Professionnel => "RCCM demandé",
                     _ => null
                 },
                 d.Intitule, d.Type == typeChoisi)).ToList(),

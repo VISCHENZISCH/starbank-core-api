@@ -172,7 +172,7 @@ public sealed class VueHistorique
     public static DetailHistoriqueVue Detail(DecisionPassee d, DateTimeOffset maintenant)
     {
         var rejet = d.Decision == DecisionTransaction.Rejeter;
-        return new DetailHistoriqueVue(d.Reference, rejet ? "DÉCISION · REJETÉE" : "DÉCISION · VALIDÉE", rejet,
+        return new DetailHistoriqueVue(d.Reference, rejet ? "Décision · rejetée" : "Décision · validée", rejet,
             d.Client, d.Compte, d.Operation, Format.Francs(d.Montant),
             $"{d.SaisiePar} · {Format.JourEtHeure(d.SaisieLe, maintenant)}",
             $"{(rejet ? "Rejetée" : "Validée")} par {d.DecidePar} · {Format.JourEtHeure(d.DecideLe, maintenant)}",

@@ -236,7 +236,7 @@ public class PagesBlocageEtDemandeTests
 
         var fenetre = Texte(await client.GetStringAsync(Detail + "?decision=bloquer"));
         Assert.Contains("Bloquer le compte", fenetre);
-        Assert.Contains("ACTION SENSIBLE · JOURNALISÉE", fenetre);
+        Assert.Contains("Action sensible · journalisée", fenetre);
         Assert.Contains($"action=\"{Detail}?handler=Blocage\"", fenetre);
         Assert.Contains("name=\"decision\" value=\"bloquer\"", fenetre);
         Assert.Contains("name=\"Motif\"", fenetre);

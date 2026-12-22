@@ -5,7 +5,7 @@ namespace StarBank.BackOffice.Commun.Composants;
 public enum VarianteBouton { Principal, Secondaire, Danger, DangerContour }
 
 /// <summary>
-/// Boutons de DESIGN.md §6–7 : principal (pilule orange, rond noir facultatif),
+/// Boutons de DESIGN.md §6–7 : principal (fond or, pastille nuit facultative),
 /// secondaire (contour), danger (rouge plein, décision irréversible) et danger-contour.
 /// <c>&lt;sb-bouton variante="Principal" href="/x" icone="fleche"&gt;Texte&lt;/sb-bouton&gt;</c>.
 /// Sans href : un &lt;button&gt; (type="button" par défaut). Les autres attributes sont recopiés.

@@ -8,7 +8,7 @@
     <div class="sb-shell">
         <main class="sb-main">
             <div class="sb-entete">
-                <p class="sb-caption">STARBANK :: PLATEFORME INTERNE</p>
+                <p class="sb-caption">StarBank :: plateforme interne</p>
                 <h1 class="sb-h1">@(Model.Code switch { 404 => "Page introuvable", 429 => "Trop de tentatives", _ => "Une erreur est survenue" })</h1>
             </div>
             <sb-bandeau-erreur titre="@(Model.Code switch { 404 => "Cette adresse ne correspond à aucun écran.", 429 => "Patientez une minute avant de réessayer.", _ => "L'opération n'a pas pu aboutir." })" reference="@Model.Reference" reessayer-href="/">Vos données ne sont pas perdues.</sb-bandeau-erreur>

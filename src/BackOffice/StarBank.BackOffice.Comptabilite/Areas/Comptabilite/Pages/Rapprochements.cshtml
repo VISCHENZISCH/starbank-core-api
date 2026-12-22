@@ -6,7 +6,7 @@
     var vue = Model.Vue;
 }
 <div class="sb-entete">
-    <p class="sb-caption">COMPTABILITÉ</p>
+    <p class="sb-caption">Comptabilité</p>
     <h1 class="sb-h1">Rapprochements</h1>
     <p class="sb-texte-2">Les écritures de la banque, ligne à ligne avec le relevé de la compensation ou du correspondant : chaque écart doit être expliqué.</p>
 </div>
@@ -52,7 +52,7 @@
 @if (Model.Fenetre is { } f)
 {
     var l = f.Ligne;
-    <sb-fenetre id="fenetre-justification" titre="Justifier l'écart" sur-titre="RAPPROCHEMENT · ACTION SENSIBLE" ton="Accent" fermer-href="@vue.Url">
+    <sb-fenetre id="fenetre-justification" titre="Justifier l'écart" sur-titre="Rapprochement · action sensible" ton="Accent" fermer-href="@vue.Url">
         <div class="sb-bloc">
             <p class="sb-caption"><span class="mono">@l.ReferenceInterne · @l.ReferenceExterne</span></p>
             <p class="compte-nom">@l.Libelle</p>

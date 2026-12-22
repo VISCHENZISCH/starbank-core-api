@@ -9,100 +9,86 @@ Les « composants » sont donc des **motifs de balisage** à recopier à l'ident
 
 ## 1. Polices
 
-| Rôle | Famille | Graisses autorisées |
+Les mêmes que le site public `starbank-web`.
+
+| Rôle | Famille | Usage |
 |---|---|---|
-| Display | Red Hat Display | 500 (grands chiffres, titres H1) · 800 (sur-titres, libellés de KPI, mots forts) |
-| Body | Red Hat Display | 500 (par défaut) · 600 |
-| Mono | Red Hat Mono | 500 (identifiants, n° client, n° de compte, codes, IP, raccourcis clavier) |
+| Titres | Sora 600 | H1, titres de carte, chiffres clés |
+| Texte | Figtree 500 / 600 | tout le reste ; identifiants et montants en chiffres tabulaires |
+| Logo | Unbounded | uniquement dans le logo, vectorisé dans le SVG : la police n'est pas chargée |
 
-Chargement : auto-hébergées dans `wwwroot/fonts` (licence OFL, sources Fontsource). La CSP n'autorise que `font-src 'self'` : aucun chargement depuis Google Fonts. Red Hat Display est en version variable (graisses 300 à 900).
+Sora et Figtree sont variables, auto-hébergées dans `wwwroot/fonts` (licence OFL) : la CSP n'autorise que `font-src 'self'`. Aucune autre police, aucune graisse sous 500 pour le texte.
 
-**Interdites** : Inter, Roboto, Open Sans, Arial, system-ui, et toute police par défaut du navigateur. Aucune graisse sous 500 pour le texte.
+## 2. Couleur : la nuit, l'or, l'ivoire
 
-## 2. Couleur : une dominante, un accent
+La plateforme interne n'a qu'un thème, sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
-Orange exact : `#FF6A1F` (principal : boutons, barre active du graphique, accents) et `#FF8443` (le même orange au survol). **La plateforme interne n'a qu'un thème : sombre.** Pas de thème clair, pas de bascule. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+| Nom | Valeur | Rôle |
+|---|---|---|
+| Nuit | `#07182B` | fond de page, texte posé sur l'or ou l'ivoire |
+| Carte | `#0D233C` | cartes, barre latérale |
+| Carte haute | `#14304E` | champs, pastilles d'icône |
+| Or | `#E8B44A` (survol `#F2C564`) | action principale, compteurs, éclat des icônes |
+| Ivoire | `#F6F1E7` | texte principal, élément actif (menu, filtre, étape) |
+| Brume | `#BAC5D2` / `#95A5B8` | textes secondaires |
 
-```css
-:root{
-  color-scheme:dark;
-  --sb-orange:#FF6A1F; --sb-orange-survol:#FF8443;
-  --sb-bg:#0C0C0C;         /* fond de page (et texte posé sur l'orange) */
-  --sb-surface:#171717;    /* cartes, barre latérale */
-  --sb-surface-2:#1F1F1F;  /* champs, pastilles, éléments posés sur une carte */
-  --sb-hover:#242424;      /* survol */
-  --sb-ink:#F5F5F5; --sb-ink-2:#B8B8B8; --sb-ink-3:#8F8F8F;
-  /* Accent : orange en fond, UNE action principale par zone (texte #0C0C0C à 6,8:1). */
-  --sb-accent:#FF6A1F; --sb-accent-hover:#FF8443; --sb-on-accent:#0C0C0C;
-  --sb-accent-texte:#FF6A1F;  /* orange posé en texte, contour de focus, bordure active (6,3:1 sur #171717) */
-  --sb-degrade:linear-gradient(90deg,#FF6A1F,#FF8443);
-  /* Teintes d'état : jamais décoratives, toujours porteuses de sens */
-  --sb-ok:#12301D;   --sb-ok-ink:#8FE0A8;
-  --sb-warn:#3A2C0C; --sb-warn-ink:#F5D27A;
-  --sb-err:#F87171;  --sb-err-bg:rgba(248,113,113,.12);
-}
-```
+- **Une seule** action en or par zone visible ; son texte est toujours nuit.
+- L'état actif est en ivoire, jamais en or : l'or dit « agir », l'ivoire dit « vous êtes ici ».
+- Les teintes d'état (vert, ambre, rouge) ne servent qu'aux statuts, aux alertes et aux résultats.
+- **Carte lumière** (`--sb-lumiere`, ivoire vers or, avec les orbites du logo) : le premier chiffre clé d'un écran, et lui seul. C'est la signature de la plateforme.
 
-- Sur l'orange, le texte est toujours `#0C0C0C` (`--sb-on-accent`) : le blanc tombe à 2,9:1.
-- Le dégradé `--sb-degrade` porte un texte foncé ou aucun texte.
+### Logo
 
-Le logo officiel est `wwwroot/img/logo-starbank.svg` (texte clair, anneau en dégradé orange). L'étoile est découpée par un masque, sans liseré peint, donc le logo reste net sur n'importe quel fond.
-
-- **Une seule** action en accent par zone visible.
-- Les teintes d'état ne servent qu'aux statuts, aux alertes et aux résultats. Jamais comme fond décoratif.
-- **Interdit** : les dégradés violets ou indigo sur fond blanc. Plus largement, aucun violet ni indigo.
+`wwwroot/img/logo-starbank.svg`, version pour fond sombre, en haut à gauche de la barre latérale (155 × 40) et de la connexion. Toujours sur fond nuit ou carte, jamais déformé, recoloré ni posé sur la carte lumière. `favicon.svg` porte l'étoile seule.
 
 ## 3. Espacement : un rythme de 8 px
 
-Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`. Le back-office interne est en densité **compacte** : 20 px s'ajoute pour la page et les cartes.
+Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`.
 
-- Page : padding 20 · écart entre blocs 20
-- Carte : padding 20 · écart interne 16
-- Contrôles : hauteur 42 (champs, boutons, bouton-icône) · 34 (filtres, onglets segmentés, bouton compact) · ligne de tableau **48** · menu **40**
+- Contrôles : champs et menu 44 · filtres et boutons compacts 34 environ · ligne de tableau 52 au minimum.
+- Barre latérale : 268 px.
 
-## 4. Échelle typographique : des extrêmes
+## 4. Échelle typographique
 
-On saute de ×3 en taille ou on oppose les graisses 200 et 800. Jamais de petits écarts (×1,25 ou ×1,5).
+| Niveau | Taille | Graisse |
+|---|---|---|
+| H1 de page | 30 | Sora 600 |
+| Chiffre principal / chiffre clé | 40 / 30 | Sora 600 |
+| Titre de carte | 16 | Sora 600 |
+| Texte, cellules, menu | 14 | Figtree 500 / 600 |
+| Libellés, détails | 12,5 à 13,5 | Figtree 500 / 600 |
 
-| Niveau | Taille | Graisse | Usage |
-|---|---|---|---|
-| caption | 11 | 800, capitales, espacement 1,6 px | sur-titres, libellés de KPI, en-têtes de section de menu |
-| body | 14 | 500 / 600 | texte courant, cellules, menus |
-| meta | 12–13 | 500 | sous-lignes, détails, pastilles |
-| display | 32–34 | 600 | H1 de page, chiffres clés |
-| hero | 144 | 500 | uniquement pour un chiffre héros isolé (rare) |
+Les libellés s'écrivent en casse normale, jamais en capitales.
 
-Les titres de carte sont en 15 / 700. La hiérarchie vient de la graisse, pas d'une taille intermédiaire.
+## 5. Formes et ombres
 
-## 5. Formes, ombres, densité
-
-- Rayons (multiples de 8) : carte **24** · bloc interne **16** · champ **16** · bouton, filtre et puce en **pilule (999)** · bouton-icône **rond**.
-- Bordures : aucune sur les cartes. Un trait de 1 px `rgba(255,255,255,.12)` seulement sur les boutons secondaires et les filtres inactifs.
-- Ombres : **aucune** sur les cartes. Une seule ombre, `0 24px 64px rgba(0,0,0,.6)`, réservée à ce qui flotte (fenêtre, infobulle, menu).
-- Densité : barre latérale de 232 px · élément de menu de 40 px · cartes de 20 px de padding · lignes de tableau de 48 px.
+- Rayons : carte **20** · bloc interne **14** · champ, bouton, élément de menu **12** · filtres, étapes et statuts en pilule.
+- Cartes : un filet de 1 px très léger, aucune ombre. Une seule ombre, `--sb-shadow-float`, pour ce qui flotte (fenêtre, infobulle).
 
 ## 6. Inventaire des composants existants
+
+Les artboards cités donnent la structure ; couleurs, rayons et tailles sont ceux des §1 à 5 (refonte du 22/12/2026) et de `starbank.css`.
 
 Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 
 | Composant | Source | Classes / « props » clés |
 |---|---|---|
-| Bouton principal (pilule orange + rond noir ↗) | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · hauteur 48–60 · fond accent · texte on-accent 700 |
+| Bouton principal (fond or + pastille nuit) | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · fond or · texte nuit 600 |
 | Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · contour 1 px blanc à 14 % · transparent |
 | Bouton-icône rond | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 48×48 · `aria-label` obligatoire |
-| Flèche ↗ en cercle (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 42×42 · devient orange au survol |
-| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 56 · rayon 16 · anneau orange au focus |
+| Flèche ↗ en cercle (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 42×42 · devient or au survol |
+| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 44 · rayon 12 · anneau or au focus |
 | Champ avec icône / suffixe | `project/Liste-clients.dc.html` (recherche), `project/Ouvrir-compte.dc.html` (montant) | `.fld` ou `.fw` (focus-within) |
 | Code à 6 chiffres | `project/Main.dc.html` | grille de 6 `.fld` |
 | Interrupteur | `project/Main.dc.html` | `role="switch"`, `aria-checked` |
-| Filtres en pilule | `project/Liste-clients.dc.html` | `.fp .tr` · actif = fond blanc, texte noir |
+| Filtres en pilule | `project/Liste-clients.dc.html` | `.fp .tr` · actif = fond ivoire, texte nuit |
 | Onglets segmentés | `project/Fiche-client.dc.html` | `role="tablist"` · conteneur noir en pilule · `.tb` |
 | Puce de statut | `project/Liste-clients.dc.html` | Actif = ok · Gelé = err · Sans accès = contour |
-| Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · une seule carte, cellules séparées par un trait |
+| Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · une carte par chiffre, la première en carte lumière |
 | Tableau de données | `project/Liste-clients.dc.html` | `.t` · séparateurs 1 px · survol de ligne |
 | Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
 | Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` |
-| Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>` en pilule, étape courante en blanc |
+| Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>` en pilule, étape courante en ivoire |
 | Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` |
 | Barre latérale + barre supérieure | `project/Tableau-de-bord.dc.html` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |
 
@@ -114,7 +100,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 |---|---|
 | Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation en pilule. |
 | Barre supérieure (`.sb-top`) | Fil d'Ariane, actions globales et utilisateur. |
-| Bande de KPI (`.sb-kpis`) | Plusieurs chiffres dans **une seule** carte avec séparateurs, au lieu de cartes côte à côte. |
+| Bande de KPI (`.sb-kpis`) | Une carte par chiffre avec son icône ; la première, plus large, porte le chiffre principal. |
 | Histogramme interactif | Barres + infobulle au survol. |
 | Squelette de chargement (`.sk`) | État de chargement. |
 | Bandeau d'erreur | État d'erreur, avec référence d'incident et bouton Réessayer. |
@@ -123,18 +109,18 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 
 ## 8. Interdits
 
-- Trois cartes arrondies de même taille côte à côte.
+- Une bande de chiffres clés sans hiérarchie : la première carte domine toujours.
 - Les héros où tout est centré.
 - Les ombres à 0,1 d'opacité posées sur tous les éléments.
 - Un deuxième style de bouton principal.
 - Les emoji comme icônes (seulement des SVG au trait).
-- Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, trait arrondi de **1,75**, un aplat duotone `.ic-d` (même couleur, 22 %) sur la forme principale. Menu : gris, orange sur le lien actif. Tâches : orange dans une pastille carrée arrondie.
+- Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, trait arrondi de **1,6**, avec un seul détail en or `.ic-a` (éclat à quatre branches ou point), repris de l'étoile du logo.
 
 ## 9. Écarts connus dans les écrans existants
 
 Corrigés le 15/12/2026 : Main, Liste-clients, Fiche-client et Ouvrir-compte utilisent maintenant la barre latérale, les variables `--sb-*`, le rythme de 8 px, des cartes arrondies à 24 px et la police mono pour les identifiants. Plus aucun écran n'aligne trois cartes pastel côte à côte.
 
-Écart restant, assumé : les teintes d'état (sauge, beurre, rouge) en plus de l'accent orange, uniquement pour signaler un statut (§2).
+Écart restant, assumé : les teintes d'état (sauge, beurre, rouge) en plus de l'or, uniquement pour signaler un statut (§2).
 
 ## 10. Variante « espace client » (extraite d'une maquette fintech de référence)
 
@@ -142,7 +128,7 @@ Corrigés le 15/12/2026 : Main, Liste-clients, Fiche-client et Ouvrir-compte uti
 
 - **Fond :** dégradé vertical bleu acier → noir (`#7FA3C9 → #3E5470 → #1A1D22 → #141414`), avec un seul cadre `#0C0C0C` arrondi à 24 px qui contient tout.
 - **Cartes :** `#1B1B1B`, rayon 16 (et non 24), pas de bordure, padding 16/16/16/24, espacement 16. Grille en 3 colonnes : 288 · fluide · 384.
-- **Accent de la variante :** bleu glacier `#C9DDF2`. Il remplace l'orange, qui n'apparaît pas sur cet écran. Il sert à la carte solde (dégradé `#8DB6E6 → #CFE3F7 → #F3F8FD`, texte noir), au dernier segment des barres et aux montants crédités.
+- **Accent de la variante :** bleu glacier `#C9DDF2`. Il remplace l'or, qui n'apparaît pas sur cet écran. Il sert à la carte solde (dégradé `#8DB6E6 → #CFE3F7 → #F3F8FD`, texte noir), au dernier segment des barres et aux montants crédités.
 - **Couleurs de la jauge :** cyan `#3FC1C9`, glacier `#DDE9F5`, rose `#E08AD6`, gris `#6F6F6F`. Elles ne servent qu'aux catégories de dépenses.
 - **Chiffres :** montants en 400 (et non 200), avec l'unité « F » plus petite et grisée, comme les centimes de la référence. Solde 72 px, cartes 32 px, carte bancaire 40 px.
 - **Boutons ronds :** flèche en 32 px avec un trait de 1 px à 12 % en haut à droite de chaque carte.

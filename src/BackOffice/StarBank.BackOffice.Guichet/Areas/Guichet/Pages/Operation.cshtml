@@ -14,7 +14,7 @@
     <div class="sb-entete-id">
         <a href="@LiensGuichet.Caisse" class="ib tr" aria-label="Retour à la caisse"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}GUICHET</p>
+            <p class="sb-caption">@if (vue is not null){<span class="mono">@vue.Numero</span><text> / </text>}Guichet</p>
             <h1 class="sb-h1">@titre</h1>
         </div>
     </div>
@@ -176,7 +176,7 @@ else if (vue is not null)
 
         <aside class="sb-col" aria-label="Récapitulatif">
             <section aria-labelledby="t-recap" class="sb-carte">
-                <h2 id="t-recap" class="sb-caption">RÉCAPITULATIF</h2>
+                <h2 id="t-recap" class="sb-caption">Récapitulatif</h2>
                 <div class="sb-pile">
                     <p class="sb-display">@vue.RecapMontant</p>
                     <p class="sb-texte-2">@vue.Titre</p>
@@ -202,7 +202,7 @@ else if (vue is not null)
     @if (Model.Etape == EtapeOperation.Verification && Model.Demande is { } d)
     {
         var attente = VueOperation.AuDelaDuSeuil(d.Montant);
-        <sb-fenetre id="fenetre-verification" titre="@(vue.Retrait ? "Confirmer le retrait ?" : "Confirmer le dépôt ?")" sur-titre="@(attente ? "VÉRIFICATION · VALIDATION REQUISE" : "VÉRIFICATION")" ton="Accent" serree>
+        <sb-fenetre id="fenetre-verification" titre="@(vue.Retrait ? "Confirmer le retrait ?" : "Confirmer le dépôt ?")" sur-titre="@(attente ? "Vérification · validation requise" : "Vérification")" ton="Accent" serree>
             <div class="sb-bloc">
                 <p class="compte-nom">@vue.Titre · @Format.Francs(d.Montant)</p>
                 <p class="sb-meta">@vue.Titulaire · <span class="mono">@vue.Numero</span></p>
@@ -251,7 +251,7 @@ else if (vue is not null)
 
     @if (Model.Succes is { } s)
     {
-        <sb-fenetre id="fenetre-succes" titre="@s.Titre" sur-titre="@(s.EnAttente ? "EN ATTENTE DE VALIDATION" : null)" ton="@(s.EnAttente ? TonFenetre.Accent : TonFenetre.Neutre)" succes="@(!s.EnAttente)" serree fermer-href="@vue.Url">
+        <sb-fenetre id="fenetre-succes" titre="@s.Titre" sur-titre="@(s.EnAttente ? "En attente de validation" : null)" ton="@(s.EnAttente ? TonFenetre.Accent : TonFenetre.Neutre)" succes="@(!s.EnAttente)" serree fermer-href="@vue.Url">
             <p class="sb-aide">@s.Texte</p>
             <div class="sb-rangee">
                 <sb-bouton variante="Principal" href="@LiensGuichet.Caisse">Retour à la caisse</sb-bouton>

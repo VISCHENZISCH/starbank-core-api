@@ -14,7 +14,7 @@
     <div class="sb-entete-id">
         <a href="@LiensConseil.MesClients" class="ib tr" aria-label="Retour à mes clients"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">MES CLIENTS / NOUVEAU</p>
+            <p class="sb-caption">Mes clients / Nouveau</p>
             <h1 class="sb-h1">Nouveau client</h1>
         </div>
     </div>
@@ -151,7 +151,7 @@
 
     <aside class="sb-col" aria-label="Aide">
         <section aria-labelledby="t-pieces" class="sb-carte">
-            <h2 id="t-pieces" class="sb-caption">À DEMANDER AU CLIENT</h2>
+            <h2 id="t-pieces" class="sb-caption">À demander au client</h2>
             <ol class="numerotee">
                 @if (vue.Professionnel)
                 {
@@ -162,7 +162,7 @@
                 else
                 {
                     <li><span class="numerotee-n">1</span><span class="numerotee-t">Une pièce d'identité valide : carte d'identité, CIP, passeport ou carte de séjour.</span></li>
-                    <li><span class="numerotee-n">2</span><span class="numerotee-t">Un téléphone joignable : il recevra les codes de l'espace en ligne.</span></li>
+                    <li><span class="numerotee-n">2</span><span class="numerotee-t">Un téléphone joignable, et une adresse e-mail pour recevoir les codes de l'espace en ligne.</span></li>
                     <li><span class="numerotee-n">3</span><span class="numerotee-t">L'adresse : ville et quartier.</span></li>
                 }
             </ol>
@@ -180,7 +180,7 @@
 
 @if (Model.Etape == EtapeNouveauClient.Verification && Model.Demande is { } d)
 {
-    <sb-fenetre id="fenetre-verification" titre="Créer ce client ?" sur-titre="VÉRIFICATION" ton="Accent" serree>
+    <sb-fenetre id="fenetre-verification" titre="Créer ce client ?" sur-titre="Vérification" ton="Accent" serree>
         <div class="sb-bloc">
             <p class="compte-nom">@VueNouveauClient.NomComplet(d)</p>
             <p class="sb-meta">@VueNouveauClient.Identite(d)</p>

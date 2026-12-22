@@ -117,7 +117,7 @@ public class FormatTableauTests
         var barres = FormatTableau.Barres(serie, EchelleEncours.Mensuel);
 
         Assert.Equal(["Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."], barres.Select(b => b.Libelle));
-        Assert.Equal("JUIN 2026", barres[0].LibelleComplet);
+        Assert.Equal("Juin 2026", barres[0].LibelleComplet);
         Assert.Equal("h-63", barres[0].ClasseHauteur); // 20 + 352,4 / 412,8 × 50
         Assert.Equal("h-70", barres[^1].ClasseHauteur);
         Assert.Equal("412,8 M", barres[^1].Valeur);
@@ -134,7 +134,7 @@ public class FormatTableauTests
         };
         var barres = FormatTableau.Barres(serie, EchelleEncours.Annuel);
         Assert.Equal(["2025", "2026"], barres.Select(b => b.Libelle));
-        Assert.Equal(["FIN 2025", "DÉCEMBRE 2026"], barres.Select(b => b.LibelleComplet));
+        Assert.Equal(["Fin 2025", "Décembre 2026"], barres.Select(b => b.LibelleComplet));
     }
 
     [Fact]

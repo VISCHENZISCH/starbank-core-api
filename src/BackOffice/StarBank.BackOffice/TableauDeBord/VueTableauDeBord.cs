@@ -206,7 +206,7 @@ public static class FormatTableau
                 ? (p.Date.Year.ToString(CultureInfo.InvariantCulture),
                    p.EnCours ? $"{Mois[p.Date.Month - 1]} {p.Date.Year}" : $"Fin {p.Date.Year}")
                 : (MoisCourts[p.Date.Month - 1], $"{Mois[p.Date.Month - 1]} {p.Date.Year}");
-            return new BarreVue(court, complet.ToUpperInvariant(), Millions(p.Encours), $"h-{Math.Clamp(hauteur, 20, 70)}", i == serie.Count - 1);
+            return new BarreVue(court, char.ToUpperInvariant(complet[0]) + complet[1..], Millions(p.Encours), $"h-{Math.Clamp(hauteur, 20, 70)}", i == serie.Count - 1);
         }).ToList();
     }
 

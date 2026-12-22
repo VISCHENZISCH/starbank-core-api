@@ -10,7 +10,7 @@
     <div class="sb-entete-id">
         <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">COMPTES</p>
+            <p class="sb-caption">Comptes</p>
             <h1 class="sb-h1">Compte</h1>
         </div>
     </div>
@@ -22,7 +22,7 @@
     <div class="sb-entete-id">
         <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">COMPTES / <span class="mono">@vue.NumeroClient</span></p>
+            <p class="sb-caption">Comptes / <span class="mono">@vue.NumeroClient</span></p>
             <h1 class="sb-h1">@vue.Libelle <span class="mono titre-mono">@vue.Numero</span></h1>
             <div class="sb-rangee">
                 <span class="sb-texte-2">@vue.Titulaire</span>
@@ -93,7 +93,7 @@
 
     <div class="sb-col">
         <section aria-labelledby="t-titulaire" class="sb-carte">
-            <h2 id="t-titulaire" class="sb-caption">TITULAIRE</h2>
+            <h2 id="t-titulaire" class="sb-caption">Titulaire</h2>
             <a href="@vue.UrlFiche" class="tk tr">
                 <span class="avatar">@vue.Initiales</span>
                 <span class="op-corps">
@@ -121,7 +121,7 @@
 @if (Model.Fenetre is { } decision)
 {
     var bloquer = decision == DecisionCompte.Bloquer;
-    <sb-fenetre id="fenetre-blocage" titre="@(bloquer ? "Bloquer le compte" : "Débloquer le compte")" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(bloquer ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+    <sb-fenetre id="fenetre-blocage" titre="@(bloquer ? "Bloquer le compte" : "Débloquer le compte")" sur-titre="Action sensible · journalisée" ton="@(bloquer ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
         <div class="sb-bloc">
             <p class="sb-caption"><span class="mono">@vue.Numero</span></p>
             <p class="compte-nom">@vue.Titulaire</p>

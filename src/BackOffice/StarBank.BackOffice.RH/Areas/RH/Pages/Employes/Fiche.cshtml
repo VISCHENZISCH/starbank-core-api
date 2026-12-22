@@ -9,7 +9,7 @@
     <div class="sb-entete-id">
         <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
         <div class="sb-entete">
-            <p class="sb-caption">EMPLOYÉS</p>
+            <p class="sb-caption">Employés</p>
             <h1 class="sb-h1">Fiche employé</h1>
         </div>
     </div>
@@ -21,7 +21,7 @@
     <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
     <span class="avatar avatar--64" aria-hidden="true">@vue.Initiales</span>
     <div class="sb-entete">
-        <p class="sb-caption">EMPLOYÉS / <span class="mono">@vue.Matricule</span></p>
+        <p class="sb-caption">Employés / <span class="mono">@vue.Matricule</span></p>
         <h1 class="sb-h1">@vue.Nom</h1>
         <div class="sb-rangee">
             <span class="sb-texte-2">@vue.SousTitre</span>
@@ -49,7 +49,7 @@
         <section aria-labelledby="t-journal" class="sb-carte">
             <div class="sb-pile">
                 <h2 id="t-journal" class="sb-titre-carte">Journal du compte</h2>
-                <p class="sb-caption">LECTURE SEULE · TOUTE ACTION EST TRACÉE</p>
+                <p class="sb-caption">Lecture seule · toute action est tracée</p>
             </div>
             <ol class="journal">
                 @foreach (var j in vue.Journal)
@@ -139,7 +139,7 @@
 @if (Model.Fenetre is { } action)
 {
     var texte = vue.Texte(action);
-    <sb-fenetre id="fenetre-employe" titre="@texte.Titre" sur-titre="ACTION SENSIBLE · JOURNALISÉE" ton="@(texte.Danger ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
+    <sb-fenetre id="fenetre-employe" titre="@texte.Titre" sur-titre="Action sensible · journalisée" ton="@(texte.Danger ? TonFenetre.Danger : TonFenetre.Accent)" fermer-href="@vue.Url">
         <div class="sb-bloc">
             <p class="sb-caption"><span class="mono">@vue.Matricule</span></p>
             <p class="compte-nom">@vue.Nom</p>

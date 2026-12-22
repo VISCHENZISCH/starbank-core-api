@@ -39,7 +39,7 @@ public class TransactionsEnAttenteVueTests
         Assert.Equal("3\u00A0480\u00A0000 F", ligne.Montant);
         Assert.Equal("Saisie par conseiller.02 · 11:15", ligne.Saisie);
         Assert.Equal($"/Comptabilite/TransactionsEnAttente?transaction={ligne.Id}&decision=rejeter", ligne.UrlRejeter);
-        Assert.Equal("VALIDATION · 4 EN ATTENTE", VueTransactionsEnAttente.SurTitre(liste.Count));
+        Assert.Equal("Validation · 4 en attente", VueTransactionsEnAttente.SurTitre(liste.Count));
     }
 
     [Theory]
@@ -139,7 +139,7 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
         Assert.Contains("Saisie par conseiller.02 · 11:15", html);
         Assert.Contains($"href=\"{Fenetre(Houngbedji, "rejeter")}\"", html.Replace("&amp;", "&"));
         Assert.Contains("aria-label=\"Valider TRX-88213\"", html);
-        Assert.Matches(@"EN ATTENTE</p>", html);
+        Assert.Matches(@"en attente</p>", html);
         Assert.DoesNotContain("role=\"dialog\"", html);
         Assert.DoesNotContain(" style=\"", html);
     }
@@ -161,7 +161,7 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
         var client = usine.Client(RolesApi.Comptable);
         var html = await PageAsync(client, Fenetre(Houngbedji, "rejeter"));
         Assert.Contains("role=\"dialog\" aria-modal=\"true\"", html);
-        Assert.Contains("ACTION SENSIBLE · IRRÉVERSIBLE", html);
+        Assert.Contains("Action sensible · irréversible", html);
         Assert.Contains("Rejeter définitivement", html);
         Assert.Contains("name=\"decision\" value=\"rejeter\"", html);
         Assert.Contains("type=\"password\"", html);
@@ -347,7 +347,7 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
                     ("Motif", Motif), ("MotDePasse", UsineBackOffice.MotDePasseDemo), ("Confirme", "true")));
         var html = await PageAsync(client, Url);
         Assert.Contains("Plus rien à valider", html);
-        Assert.Contains("VALIDATION · 0 EN ATTENTE", html);
+        Assert.Contains("Validation · 0 en attente", html);
         Assert.DoesNotContain("<table", html);
     }
 

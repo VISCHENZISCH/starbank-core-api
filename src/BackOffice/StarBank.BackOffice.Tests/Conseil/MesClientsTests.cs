@@ -256,7 +256,7 @@ public class MesClientsIntegrationTests(UsineBackOffice usine) : IClassFixture<U
         var html = Texte(await reponse.Content.ReadAsStringAsync());
 
         Assert.Contains("<title>Mes clients · StarBank</title>", html);
-        Assert.Contains("MODULE CONSEILLER", html);
+        Assert.Contains("Module conseiller", html);
         Assert.Contains("Le portefeuille dont vous êtes le conseiller référent.", html);
         foreach (var t in new[] { "CLIENTS", "COMPTES OUVERTS CE MOIS", "dont 12 nouveaux ce mois", "+4,2 % par mois", "3 demandes à traiter" })
             Assert.Contains(t, html);
