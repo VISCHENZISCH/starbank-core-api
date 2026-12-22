@@ -77,7 +77,7 @@
   /* §3 : rythme de 8 px */
   --sb-s1: 8px; --sb-s2: 16px; --sb-s3: 24px; --sb-s4: 32px; --sb-s6: 48px; --sb-s8: 64px;
   /* §5 : trois rayons seulement : carte, contrôle, élément posé dans un contrôle. Un rond n'existe que pour un point ou un bouton radio. */
-  --sb-r-card: 14px; --sb-r-field: 10px; --sb-r-in: 7px;
+  --sb-r-card: 20px; --sb-r-connexion: 14px; --sb-r-field: 10px; --sb-r-in: 7px;
   /* §1 : polices */
   --sb-font: 'Figtree', sans-serif;
   --sb-titre: 'Sora', 'Figtree', sans-serif;
@@ -94,8 +94,7 @@
   /* Verre : ce qui flotte au-dessus du fond */
   --sb-verre: linear-gradient(180deg, rgba(38,38,38,.62), rgba(20,20,20,.70));
   --sb-verre-flou: blur(22px) saturate(1.5);
-  --sb-arete: linear-gradient(140deg, rgba(255,255,255,.50) 0%, rgba(255,255,255,.10) 22%, rgba(255,255,255,.05) 62%, rgba(255,255,255,.30) 100%);
-  --sb-arete-douce: linear-gradient(170deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.07) 35%, rgba(255,255,255,.06) 100%);
+  --sb-contour: #2A2A2A;         /* filet des cartes et des panneaux : une seule teinte opaque, donc net jusque dans les angles */
 }
 
 /* ---------- 3. Base ---------- */
@@ -199,10 +198,7 @@ svg { flex: none; }
 .sb-search input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--sb-ink); font-size: var(--sb-t3); outline: none; }
 .sb-top-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .sb-date { height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-size: var(--sb-t2); color: var(--sb-ink-2); white-space: nowrap; }
-.sb-user { display: flex; align-items: center; gap: 10px; padding: 0 8px 0 4px; }
-.sb-userTxt { display: flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
-.sb-user-nom { font-size: var(--sb-t2); font-weight: 600; }
-.sb-user-role { font-size: var(--sb-t1); color: var(--sb-ink-3); }
+.sb-role { padding: 0 10px 0 6px; font-size: var(--sb-t3); font-weight: 600; color: var(--sb-ink); white-space: nowrap; }
 
 /* En-têtes de page */
 .sb-entete { display: flex; flex-direction: column; gap: 4px; }
@@ -216,7 +212,7 @@ svg { flex: none; }
 .sb-grid2--haut { align-items: start; }
 .sb-grid-moitie { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .sb-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.sb-carte { background: var(--sb-carte); border: 1px solid var(--sb-line); border-radius: var(--sb-r-card); padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.sb-carte { background: var(--sb-carte) padding-box; border: 1px solid var(--sb-contour); border-radius: var(--sb-r-card); padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .sb-carte--g24 { gap: 20px; }
 .sb-carte--g0 { gap: 0; }
 .sb-carte--grandit { flex: 1 1 auto; }
@@ -238,12 +234,9 @@ a.carte-lien:hover { color: var(--sb-accent-texte); }
 .sb-bloc { background: var(--sb-surface-2); border-radius: var(--sb-r-field); padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sb-bloc--24 { padding: 24px; }
 
-/* Verre : fond flouté et arête de 1 px éclairée aux deux angles, comme un verre poli. Réservé à ce qui flotte et aux formulaires. */
-.sb-side, .sb-top, form.sb-col > .sb-carte, .fenetre, .toast, .hg-bulle { background: var(--sb-verre); -webkit-backdrop-filter: var(--sb-verre-flou); backdrop-filter: var(--sb-verre-flou); border: 0; box-shadow: 0 16px 36px -22px #000; }
-form.sb-col > .sb-carte { position: relative; }
-.sb-side::before, .sb-top::before, form.sb-col > .sb-carte::before, .fenetre::before, .hg-bulle::before { content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; background: var(--sb-arete); pointer-events: none;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.fenetre { position: relative; }
+/* Verre : fond flouté, même filet uni que les cartes. Réservé à ce qui flotte et aux formulaires. */
+.sb-side, .sb-top, form.sb-col > .sb-carte, .fenetre, .toast, .hg-bulle { background: var(--sb-verre) padding-box; -webkit-backdrop-filter: var(--sb-verre-flou); backdrop-filter: var(--sb-verre-flou); border: 1px solid var(--sb-contour); box-shadow: 0 16px 36px -22px #000; }
+form.sb-col > .sb-carte, .fenetre { position: relative; }
 @media (prefers-reduced-transparency: reduce) { :root { --sb-verre: #1B1B1B; --sb-verre-flou: none; } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --sb-verre: #1B1B1B; } }
 
@@ -389,9 +382,9 @@ fieldset.seg { margin: 0; min-width: 0; }
 .pastille--err .pastille-point { background: var(--sb-err); }
 
 /* ---------- 10. Bande de KPI (§7) ---------- */
-/* Une seule carte ; le filet de 1 px entre deux chiffres est l'espace qui les sépare, donc il suit les retours à la ligne. */
-.sb-kpis { display: flex; flex-wrap: wrap; gap: 1px; overflow: hidden; background: #272727; border: 1px solid #272727; border-radius: var(--sb-r-card); }
-.sb-kpi { flex: 1 1 200px; min-width: 0; min-height: 150px; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 8px; background: var(--sb-carte); }
+/* Une seule carte ; chaque chiffre porte son filet à gauche et en haut, ceux du bord sont coupés par la carte. */
+.sb-kpis { display: flex; flex-wrap: wrap; overflow: hidden; background: #1A1A1A padding-box; border: 1px solid var(--sb-contour); border-radius: var(--sb-r-card); }
+.sb-kpi { flex: 1 1 200px; min-width: 0; min-height: 150px; padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 8px; background: var(--sb-carte); box-shadow: -1px 0 0 var(--sb-contour), 0 -1px 0 var(--sb-contour); }
 .sb-kpi-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .sb-kpi-icone { width: 30px; height: 30px; border: 1px solid rgba(255,255,255,.1); border-radius: var(--sb-r-field); color: var(--sb-ink-2); display: grid; place-items: center; flex: none; }
 .sb-kpi:first-child .sb-kpi-icone { border-color: rgba(255,106,31,.4); color: var(--sb-accent-texte); }
@@ -506,7 +499,6 @@ fieldset.seg { margin: 0; min-width: 0; }
 .avatar { width: 40px; height: 40px; border-radius: var(--sb-r-field); background: #2B2B2B; color: var(--sb-ink-2); display: grid; place-items: center; font-size: var(--sb-t1); font-weight: 700; flex: none; }
 .avatar--48 { width: 48px; height: 48px; }
 .avatar--64 { width: 64px; height: 64px; font-size: var(--sb-t3); }
-.avatar--user { width: 44px; height: 44px; background: var(--sb-bouton-orange); color: var(--sb-nuit); }
 
 .op, .tk { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--sb-r-field); min-height: 52px; color: var(--sb-ink); text-decoration: none; }
 .op:hover, .tk:hover { background: var(--sb-bo-hover); color: var(--sb-ink); }
@@ -775,8 +767,8 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .cx-page { background: var(--sb-bg); --sb-border: #4A4A4A; --sb-border-hover: #767676; --sb-surface: var(--sb-bg); min-height: var(--sb-vh); padding: 20px; display: flex; }
 .cx-carte { width: 100%; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 20px; }
 .cx-accueil { padding: 40px 44px 44px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; }
-/* Étoile en métal : image de synthèse à fond transparent, dans la place laissée entre le logo et le texte. */
-.cx-accueil::after { content: ""; order: 1; flex: 1 1 0; min-height: 0; width: 100%; max-width: 620px; max-height: 480px; margin: auto; background: url(../img/etoile.webp) center / contain no-repeat; }
+/* Emblème vectoriel (étoile, anneau, orbites), dans la place laissée entre le logo et le texte. */
+.cx-accueil::after { content: ""; order: 1; flex: 1 1 0; min-height: 0; width: 100%; max-width: 680px; max-height: 582px; margin: auto; background: url(../img/embleme.svg) center / contain no-repeat; }
 .cx-logo-grand { display: block; width: 466px; max-width: 100%; height: auto; }
 .cx-message { order: 2; display: flex; flex-direction: column; gap: 12px; }
 .cx-accroche { max-width: 14em; font-family: var(--sb-titre); font-size: var(--sb-t7); font-weight: 600; line-height: 1.14; letter-spacing: -.03em; text-wrap: balance; }
@@ -789,7 +781,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
 /* Les deux étapes de la connexion : l'étape en cours est relevée, son icône en orange. */
-.cx-etapes { list-style: none; margin: 0 0 8px; padding: 4px; display: flex; gap: 4px; height: 48px; border-radius: var(--sb-r-card); background: var(--sb-creux); }
+.cx-etapes { list-style: none; margin: 0 0 8px; padding: 4px; display: flex; gap: 4px; height: 48px; border-radius: var(--sb-r-connexion); background: var(--sb-creux); }
 .cx-etapes li { flex: 1 1 0; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; border-radius: var(--sb-r-field); font-size: var(--sb-t2); font-weight: 600; color: var(--sb-ink-3); }
 .cx-etapes .cx-etape-faite { color: var(--sb-ink-2); }
 .cx-etapes li[aria-current="step"] { background: var(--sb-plein); color: var(--sb-sur-plein); box-shadow: var(--sb-relief-clair); }
@@ -801,7 +793,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 
 /* Champ à libellé flottant : le libellé est dans le champ, puis monte sur la bordure supérieure au focus ou une fois rempli. */
 .cx-flottant { position: relative; height: 58px; padding: 0 8px 0 18px; display: flex; align-items: center; gap: 8px;
-  background: transparent; border: var(--sb-trait) solid var(--sb-border); border-radius: var(--sb-r-card); transition: border-color .15s ease; }
+  background: transparent; border: var(--sb-trait) solid var(--sb-border); border-radius: var(--sb-r-connexion); transition: border-color .15s ease; }
 .cx-flottant:hover { border-color: var(--sb-border-hover); }
 .cx-flottant:focus-within { border-color: var(--sb-accent-texte); }
 .cx-flottant:has([aria-invalid="true"]), .cx-flottant:has(.input-validation-error) { border-color: var(--sb-err); }
@@ -828,7 +820,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .cx-oeil[aria-pressed="true"] .cx-oeil-ouvert { display: grid; }
 
 /* Boutons : « Continuer » en accent plein, action secondaire en contour. */
-.cx-cote .bp, .cx-cote .bo { width: 100%; height: 54px; border-radius: var(--sb-r-card); justify-content: center; font-size: var(--sb-t3); }
+.cx-cote .bp, .cx-cote .bo { width: 100%; height: 54px; border-radius: var(--sb-r-connexion); justify-content: center; font-size: var(--sb-t3); }
 .cx-continuer { font-weight: 700; }
 
 /* Enrôlement de l'application d'authentification : QR code sur fond blanc (zone de silence exigée par les lecteurs), puis la clé en clair. */
@@ -850,7 +842,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 @container sb (max-width: 1500px) { .sb-date { display: none; } }
 @container sb (max-width: 1200px) {
   .sb-kpi { flex: 1 1 calc(50% - 1px); }
-  .sb-top { flex-wrap: nowrap; } .sb-userTxt { display: none; }
+  .sb-top { flex-wrap: nowrap; } .sb-crumb > :is(:nth-child(3), :nth-child(4)) { display: none; }
   /* validation : référence, montant et boutons gardent leur place, les textes passent à la ligne au lieu d'être coupés */
   .t--attente:has(.t-actions) { min-width: 690px; } .t--attente:has(.t-actions) :is(th, td) { padding-left: 9px; padding-right: 9px; }
   .t--attente:has(.t-actions) th { width: auto; } .t--attente:has(.t-actions) th:first-child { width: 98px; } .t--attente:has(.t-actions) th:nth-child(4) { width: 112px; } .t--attente:has(.t-actions) th:last-child { width: 188px; }
@@ -887,8 +879,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   .sb-grid2, .sb-grid-moitie { grid-template-columns: minmax(0, 1fr); }
   .sb-grid-moitie:has(> .champ) { row-gap: 18px; } .sb-grid-moitie > .champ:not(:has(> :nth-child(5))) { display: flex; } .sb-grid-moitie > .champ > .champ-libelle { align-self: stretch; }
   .sb-h1 { font-size: var(--sb-t5); }
-  .sb-user { padding: 0 2px; border-color: transparent; background: none; }
-  .seg, .etapes { border-radius: var(--sb-r-card); }
+  .seg, .etapes { border-radius: var(--sb-r-connexion); }
   .sb-top-actions { flex-wrap: wrap; }
   .sb-heros { grid-template-columns: minmax(0, 1fr); }
   .sb-heros-cel + .sb-heros-cel { padding-left: 0; border-left: 0; }
@@ -904,5 +895,5 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 /* ---------- 21. Très grands écrans : 2K et 4K affichés à 100 % ---------- */
 /* Sans cela, les textes de 14 px seraient minuscules. Un écran 4K réglé à 150 ou 200 % garde l'échelle normale. */
 @media (min-width: 2400px) { :root { --sb-zoom: 1.2; } body { zoom: 1.2; } }
-@media (min-width: 2400px) { .cx-cote { zoom: 1.25; } .cx-accueil::after { max-width: 780px; max-height: 600px; } }
+@media (min-width: 2400px) { .cx-cote { zoom: 1.25; } .cx-accueil::after { max-width: 820px; max-height: 702px; } }
 @media (min-width: 3200px) { :root { --sb-zoom: 1.6; } body { zoom: 1.6; } }

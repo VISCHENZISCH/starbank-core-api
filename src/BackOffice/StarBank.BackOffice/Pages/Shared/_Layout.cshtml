@@ -69,10 +69,7 @@
                 <div class="sb-top-actions">
                     <p class="sb-date"><sb-icone nom="calendrier" taille="16" />@menu.Aujourdhui</p>
                     <a href="/AVenir?ecran=Notifications" class="ib tr" aria-label="Notifications"><sb-icone nom="cloche" taille="18" /></a>
-                    <div class="sb-user">
-                        <span class="avatar avatar--user">@menu.Initiales</span>
-                        <span class="sb-userTxt"><span class="sb-user-nom">@menu.NomEmploye</span><span class="sb-user-role">@menu.LibelleRole</span></span>
-                    </div>
+                    <p class="sb-role" title="@menu.NomEmploye">@menu.LibelleRole</p>
                     @if (menu.ActionPrincipale is { } action)
                     {
                         <sb-bouton variante="Principal" href="@action.Url" icone="@action.Icone">@action.Libelle</sb-bouton>

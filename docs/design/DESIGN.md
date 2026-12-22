@@ -45,7 +45,7 @@ La plateforme interne n'a qu'un thème, sombre, dans l'esprit de l'éditeur VS C
 
 `wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (toute sa largeur, 236 px environ) et de la connexion (466 × 120). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
 
-`wwwroot/img/etoile.webp` : l'étoile de la page de connexion, en métal, avec son anneau et sa bille orange. Image de synthèse 3D à fond transparent (1453 × 987), à poser seule sur le fond sombre, sans contour ni ornement autour.
+`wwwroot/img/embleme.svg` : l'étoile de la page de connexion, de face, à facettes de métal clair, avec son anneau et sa bille orange et trois orbites grises (pleine, tirets, points). Entièrement vectoriel : aucun flou ni grain, quelle que soit la taille.
 
 ## 3. Espacement : un rythme de 8 px
 
@@ -74,10 +74,11 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Pas de surtitre
 
 ## 5. Formes et ombres
 
-- **Trois rayons :** carte et panneau **14** · tout contrôle **10** (bouton, champ, filtre, avatar, bouton-icône) · élément posé dans un contrôle **7** (onglet, statut). Aucune pilule ; un rond seulement pour un point ou un bouton radio.
+- **Trois rayons :** carte et panneau **20** · tout contrôle **10** (bouton, champ, filtre, avatar, bouton-icône) · élément posé dans un contrôle **7** (onglet, statut). Aucune pilule ; un rond seulement pour un point ou un bouton radio. La page de connexion garde 14 pour ses champs et ses boutons.
+- **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-contour`, `#2A2A2A`), jamais de dégradé ni de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px**, champs de connexion compris (`--sb-trait`).
 - **Boutons :** plaque en relief éclairée par le haut (`--sb-relief`) ; orange pour l'action principale, graphite pour les autres.
-- **Verre** (`--sb-verre`, flou et arête de 1 px éclairée aux angles) : menu, barre du haut, formulaires, fenêtres, infobulles, notifications. Les cartes de données restent opaques.
+- **Verre** (`--sb-verre`, fond flouté, même filet uni que les cartes) : menu, barre du haut, formulaires, fenêtres, infobulles, notifications. Les cartes de données restent opaques.
 - Aucune ombre sur les cartes. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
 ## 6. Inventaire des composants existants
@@ -114,7 +115,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 | Composant | Pourquoi il est nouveau |
 |---|---|
 | Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation en pilule. |
-| Barre supérieure (`.sb-top`) | Fil d'Ariane, actions globales et utilisateur. |
+| Barre supérieure (`.sb-top`) | Fil d'Ariane, recherche, notifications, rôle de l'employé en toutes lettres (sans avatar ; son nom au survol) et action principale. |
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône cerclée et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
 | Histogramme (`_Histogramme`, `.hg`) | Évolution ou répartition : barres hachurées, pente vers la suivante, valeur en tête de colonne, bulle en verre au survol ou au clavier, sans script. L'échelle part de zéro ; sinon la page l'écrit. Trois colonnes au moins. |
