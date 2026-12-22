@@ -8,7 +8,8 @@ public sealed class IconeTagHelper : TagHelper
 {
     public string Nom { get; set; } = string.Empty;
     public int Taille { get; set; } = 20;
-    public double Trait { get; set; } = Icones.TraitParDefaut;
+    /// <summary>Trait imposé, en unités de la grille de 24 ; sinon calculé selon la taille.</summary>
+    public double? Trait { get; set; }
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {

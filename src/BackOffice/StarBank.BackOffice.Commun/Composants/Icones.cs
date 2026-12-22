@@ -2,7 +2,7 @@ namespace StarBank.BackOffice.Commun.Composants;
 
 /// <summary>
 /// Icônes sur mesure du back-office (DESIGN.md §8 : SVG uniquement, jamais d'emoji), dans le style du site StarBank :
-/// trait arrondi de 1,6 sur une grille de 24, plus un accent plein, éclat d'étoile ou point (classe <c>ic-a</c>).
+/// trait arrondi d'environ 1,6 px à l'écran quelle que soit la taille, plus un accent plein, éclat d'étoile ou point (classe <c>ic-a</c>).
 /// Le trait suit la couleur du texte ; la feuille de style donne l'or à l'accent (variable <c>--sb-ic-accent</c>).
 /// </summary>
 public static class Icones
@@ -70,16 +70,16 @@ public static class Icones
         ["code-otp"] = Trace("M5.5 6.5h13a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3Z") + Point(8, 12, 1.3) + Point(12, 12, 1.3) + Point(16, 12, 1.3),
     };
 
-    /// <summary>Épaisseur de trait par défaut.</summary>
-    public const double TraitParDefaut = 1.6;
+    /// <summary>Épaisseur visée à l'écran, en pixels : une petite icône n'a pas un trait plus maigre qu'une grande.</summary>
+    private const double TraitAffiche = 1.6;
 
     public static bool Existe(string nom) => Formes.ContainsKey(nom);
 
-    public static string Svg(string nom, int taille = 20, double trait = TraitParDefaut)
+    public static string Svg(string nom, int taille = 20, double? trait = null)
     {
         if (!Formes.TryGetValue(nom, out var forme))
             throw new ArgumentException($"Icône inconnue : {nom}", nameof(nom));
-        var t = trait.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var t = N(trait ?? TraitAffiche * 24 / taille);
         return $"""<svg width="{taille}" height="{taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{t}" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision" aria-hidden="true">{forme}</svg>""";
     }
 }

@@ -19,27 +19,30 @@ Les mêmes que le site public `starbank-web`.
 
 Sora et Figtree sont variables, auto-hébergées dans `wwwroot/fonts` (licence OFL) : la CSP n'autorise que `font-src 'self'`. Aucune autre police, aucune graisse sous 500 pour le texte.
 
-## 2. Couleur : la nuit, l'or, l'ivoire
+## 2. Couleur : un fond bleu nuit grisé, l'or, l'ivoire
 
-La plateforme interne n'a qu'un thème, sombre. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+La plateforme interne n'a qu'un thème, sombre, le même de la connexion aux tableaux de bord. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 | Nom | Valeur | Rôle |
 |---|---|---|
-| Nuit | `#07182B` | fond de page, texte posé sur l'or ou l'ivoire |
-| Carte | `#0D233C` | cartes, barre latérale |
-| Carte haute | `#14304E` | champs, pastilles d'icône |
-| Or | `#E8B44A` (survol `#F2C564`) | action principale, compteurs, éclat des icônes |
+| Fond | `#233244` vers `#1B2737` | un seul fond pour toute la page (`--sb-fond`) |
+| Carte | `#26364B` | cartes, fenêtres |
+| Carte haute | `#31445D` | pastilles d'icône, avatars |
+| Creux | `#131D2A` | rails des onglets et des étapes |
+| Nuit | `#07182B` | texte posé sur l'or ou l'ivoire |
+| Or | `#E8B44A` (survol `#F2C564`) | action principale, compteurs, icônes des chiffres clés et des tâches |
 | Ivoire | `#F6F1E7` | texte principal, élément actif (menu, filtre, étape) |
-| Brume | `#BAC5D2` / `#95A5B8` | textes secondaires |
+| Brume | `#CBD4DF` / `#ACB9C8` | textes secondaires |
 
-- **Une seule** action en or par zone visible ; son texte est toujours nuit.
+- **Une seule** action en or par zone visible, toujours en fond plein, avec un texte nuit.
 - L'état actif est en ivoire, jamais en or : l'or dit « agir », l'ivoire dit « vous êtes ici ».
 - Les teintes d'état (vert, ambre, rouge) ne servent qu'aux statuts, aux alertes et aux résultats.
-- **Carte lumière** (`--sb-lumiere`, ivoire vers or, avec les orbites du logo) : le premier chiffre clé d'un écran, et lui seul. C'est la signature de la plateforme.
+- **Carte lumière** (`--sb-lumiere`, ivoire vers or, avec les orbites du logo) : le premier chiffre clé d'un écran, et lui seul.
+- Le menu et la page de connexion n'ont pas de panneau : une ligne verticale de 2 px (`--sb-separateur`) sépare les deux zones.
 
 ### Logo
 
-`wwwroot/img/logo-starbank.svg`, version pour fond sombre, en haut à gauche de la barre latérale (155 × 40) et de la connexion. Toujours sur fond nuit ou carte, jamais déformé, recoloré ni posé sur la carte lumière. `favicon.svg` porte l'étoile seule.
+`wwwroot/img/logo-starbank.svg`, version pour fond sombre, en haut à gauche de la barre latérale (155 × 40) et de la connexion (233 × 60). Toujours sur fond nuit ou carte, jamais déformé, recoloré ni posé sur la carte lumière. `favicon.svg` porte l'étoile seule.
 
 ## 3. Espacement : un rythme de 8 px
 
@@ -47,6 +50,7 @@ Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`.
 
 - Contrôles : champs et menu 44 · filtres et boutons compacts 34 environ · ligne de tableau 52 au minimum.
 - Barre latérale : 268 px.
+- Écrans de 2400 px et 3200 px de large ou plus (2K et 4K à 100 %) : tout est agrandi de 1,2 et 1,6.
 
 ## 4. Échelle typographique
 
@@ -63,7 +67,8 @@ Les libellés s'écrivent en casse normale, jamais en capitales.
 ## 5. Formes et ombres
 
 - Rayons : carte **20** · bloc interne **14** · champ, bouton, élément de menu **12** · filtres, étapes et statuts en pilule.
-- Cartes : un filet de 1 px très léger, aucune ombre. Une seule ombre, `--sb-shadow-float`, pour ce qui flotte (fenêtre, infobulle).
+- Champs, boutons à contour, filtres et cases : contour de **2 px** (`--sb-trait`), fond transparent ; or au focus.
+- Cartes : un filet de 1 px léger, aucune ombre. Une seule ombre, `--sb-shadow-float`, pour ce qui flotte (fenêtre, infobulle).
 
 ## 6. Inventaire des composants existants
 
@@ -114,7 +119,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Les ombres à 0,1 d'opacité posées sur tous les éléments.
 - Un deuxième style de bouton principal.
 - Les emoji comme icônes (seulement des SVG au trait).
-- Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, trait arrondi de **1,6**, avec un seul détail en or `.ic-a` (éclat à quatre branches ou point), repris de l'étoile du logo.
+- Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, trait arrondi d'environ **1,6 px à l'écran** quelle que soit la taille, avec un seul détail en or `.ic-a` (éclat à quatre branches ou point), repris de l'étoile du logo.
 
 ## 9. Écarts connus dans les écrans existants
 
