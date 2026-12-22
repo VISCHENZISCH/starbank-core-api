@@ -18,6 +18,7 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
 {
     public const string CodeDejaTraitee = "DejaTraitee";
     public const string CodeQuatreYeux = "QuatreYeux";
+    public const string CodeVirementSeulement = "VirementSeulement";
 
     /// <summary>
     /// Lecture d'une transaction. Un conseiller (portée limitée) ne lit que celles dont le compte source ou destination
@@ -36,33 +37,31 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     }
 
     /// <summary>
-    /// Saisie d'une opération. Un conseiller (portée limitée) ne saisit que depuis un compte source de son portefeuille
-    /// (la destination d'un virement peut être hors portefeuille : un bénéficiaire) : 404 sinon, sans révéler si le compte existe.
+    /// Saisie d'un virement. Les dépôts et retraits d'espèces passent par le guichet (caisse, seuil, pièce d'identité) :
+    /// ici, 422 VirementSeulement. Un conseiller (portée limitée) ne saisit que depuis un compte source de son portefeuille
+    /// (la destination peut être hors portefeuille : un bénéficiaire) : 404 sinon, sans révéler si le compte existe.
     /// Débiter le compte d'un autre portefeuille, même vers un client à soi, lui est donc refusé.
     /// </summary>
     public async Task<TransactionDto> CreerAsync(NouvelleTransactionRequest req, Guid employeId, Portee portee, CancellationToken ct)
     {
+        if (req.Type != TypeTransaction.Virement)
+            throw new DomainException(
+                "Seuls les virements se saisissent ici : les dépôts et retraits d'espèces passent par le guichet.", CodeVirementSeulement);
+
         var source = await db.Comptes.AsNoTracking().Include(c => c.Client).FirstOrDefaultAsync(c => c.Id == req.CompteSourceId, ct);
 
         // Compte source hors portefeuille : même réponse qu'un compte inconnu.
         if (source is null || !(portee.ToutLeMonde || source.Client?.ConseillerId == portee.ConseillerId))
             throw new NotFoundException("Compte", req.CompteSourceId);
 
-        if (req.Type == TypeTransaction.Virement)
-        {
-            if (req.CompteDestinationId is not { } destId)
-                throw new DomainException("Un virement exige un compte destination.");
-            if (destId == source.Id)
-                throw new DomainException("Le compte destination doit être différent du compte source.");
-            var destination = await db.Comptes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == destId, ct)
-                ?? throw new NotFoundException("Compte", destId);
-            if (destination.Devise != source.Devise)
-                throw new DomainException("Virement entre devises différentes non pris en charge.");
-        }
-        else if (req.CompteDestinationId is not null)
-        {
-            throw new DomainException($"Une opération de type {req.Type} n'a pas de compte destination.");
-        }
+        if (req.CompteDestinationId is not { } destId)
+            throw new DomainException("Un virement exige un compte destination.");
+        if (destId == source.Id)
+            throw new DomainException("Le compte destination doit être différent du compte source.");
+        var destination = await db.Comptes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == destId, ct)
+            ?? throw new NotFoundException("Compte", destId);
+        if (destination.Devise != source.Devise)
+            throw new DomainException("Virement entre devises différentes non pris en charge.");
 
         var transaction = new Transaction
         {
@@ -150,6 +149,11 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
                 Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
                 Type = t.Type,
                 Montant = t.Montant,
+                NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
+                ClientDestination = t.CompteDestination == null ? null
+                    : t.CompteDestination.Client!.Type == TypeClient.Professionnel
+                        ? t.CompteDestination.Client.Nom
+                        : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
                 SaisiePar = t.Employe!.Login,
                 SaisieLe = t.DateOperation
             })
@@ -175,6 +179,11 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
                 Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
                 Type = t.Type,
                 Montant = t.Montant,
+                NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
+                ClientDestination = t.CompteDestination == null ? null
+                    : t.CompteDestination.Client!.Type == TypeClient.Professionnel
+                        ? t.CompteDestination.Client.Nom
+                        : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
                 SaisiePar = t.Employe!.Login,
                 SaisieLe = t.DateOperation,
                 Statut = t.Statut,
@@ -258,6 +267,11 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
                 Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
                 Type = t.Type,
                 Montant = t.Montant,
+                NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
+                ClientDestination = t.CompteDestination == null ? null
+                    : t.CompteDestination.Client!.Type == TypeClient.Professionnel
+                        ? t.CompteDestination.Client.Nom
+                        : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
                 SaisiePar = t.Employe!.Login,
                 SaisieLe = t.DateOperation,
                 Statut = t.Statut,

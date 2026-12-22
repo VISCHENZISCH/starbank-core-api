@@ -95,6 +95,10 @@ public class TransactionEnAttenteDto
     public string Client { get; set; } = string.Empty;
     public TypeTransaction Type { get; set; }
     public decimal Montant { get; set; }
+    /// <summary>Numéro du compte bénéficiaire d'un virement ; absent pour un dépôt ou un retrait.</summary>
+    public string? NumeroCompteDestination { get; set; }
+    /// <summary>Titulaire du compte bénéficiaire d'un virement (raison sociale pour un professionnel) ; absent sinon.</summary>
+    public string? ClientDestination { get; set; }
     /// <summary>Identifiant de connexion de l'employé qui a saisi l'opération.</summary>
     public string SaisiePar { get; set; } = string.Empty;
     public DateTime SaisieLe { get; set; }

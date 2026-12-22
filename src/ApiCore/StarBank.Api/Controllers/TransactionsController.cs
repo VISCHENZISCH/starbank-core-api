@@ -76,9 +76,12 @@ public class TransactionsController(TransactionService service) : ControllerBase
     [Authorize(Policy = Politiques.ValidationOperations)]
     public Task<DecisionTransactionDto> ObtenirDecision(Guid id, CancellationToken ct) => service.ObtenirDecisionAsync(id, ct);
 
-    /// <summary>Enregistre l'opération en attente ; aucun mouvement de fonds avant validation.</summary>
+    /// <summary>
+    /// Enregistre un virement en attente ; aucun mouvement de fonds avant validation. Réservé au conseiller (et à l'administrateur) :
+    /// les dépôts et retraits d'espèces passent par POST api/guichet/operations (422 VirementSeulement ici).
+    /// </summary>
     [HttpPost]
-    [Authorize(Policy = Politiques.SaisieOperations)]
+    [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<ActionResult<TransactionDto>> Creer(NouvelleTransactionRequest req, CancellationToken ct)
     {

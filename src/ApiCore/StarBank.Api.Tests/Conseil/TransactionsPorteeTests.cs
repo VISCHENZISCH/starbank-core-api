@@ -5,14 +5,21 @@ using StarBank.Domain.Entities;
 
 namespace StarBank.Api.Tests.Conseil;
 
-/// <summary>POST api/transactions et GET api/transactions/{id} : un conseiller est limité aux comptes de son portefeuille.</summary>
+/// <summary>
+/// POST api/transactions (virements seulement, conseiller et administrateur) et GET api/transactions/{id} :
+/// un conseiller est limité aux comptes de son portefeuille.
+/// </summary>
 public class TransactionsPorteeTests
 {
-    private static HttpContent Saisie(Compte source, Compte? destination = null, string type = "Retrait") =>
+    private static HttpContent Saisie(Compte source, Compte destination) =>
         UsineApi.Xml("<NouvelleTransaction>"
-            + $"<Type>{(destination is null ? type : "Virement")}</Type><Montant>1000</Montant><Libelle>Test</Libelle>"
-            + $"<CompteSourceId>{source.Id}</CompteSourceId>"
-            + (destination is null ? "" : $"<CompteDestinationId>{destination.Id}</CompteDestinationId>")
+            + "<Type>Virement</Type><Montant>1000</Montant><Libelle>Test</Libelle>"
+            + $"<CompteSourceId>{source.Id}</CompteSourceId><CompteDestinationId>{destination.Id}</CompteDestinationId>"
+            + "</NouvelleTransaction>");
+
+    private static HttpContent SaisieEspeces(Compte source, string type) =>
+        UsineApi.Xml("<NouvelleTransaction>"
+            + $"<Type>{type}</Type><Montant>1000</Montant><Libelle>Test</Libelle><CompteSourceId>{source.Id}</CompteSourceId>"
             + "</NouvelleTransaction>");
 
     private static async Task<int> NombreTransactionsAsync(ContexteConseil c) =>
@@ -26,11 +33,11 @@ public class TransactionsPorteeTests
         var (_, autre) = await c.AjouterClientAsync(c.B, "Awa", "Houénou", solde: 500_000m);
         var (_, sans) = await c.AjouterClientAsync(null, "Sans", "Conseiller", solde: 500_000m);
 
-        Assert.Equal(HttpStatusCode.Created, (await c.ConseilA.PostAsync("api/transactions", Saisie(mien))).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await c.ConseilA.PostAsync("api/transactions", Saisie(mien, autre))).StatusCode);
         Assert.Equal(1, await NombreTransactionsAsync(c));
 
-        Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync("api/transactions", Saisie(autre))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync("api/transactions", Saisie(sans))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync("api/transactions", Saisie(autre, mien))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync("api/transactions", Saisie(sans, mien))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync("api/transactions", Saisie(autre, sans))).StatusCode);
         Assert.Equal(1, await NombreTransactionsAsync(c)); // rien d'enregistré hors portefeuille
     }
@@ -49,6 +56,35 @@ public class TransactionsPorteeTests
         Assert.Equal(1, await NombreTransactionsAsync(c));
     }
 
+    [Theory]
+    [InlineData("Depot")]
+    [InlineData("Retrait")]
+    public async Task Un_depot_ou_un_retrait_est_refuse_ici_car_les_especes_passent_par_le_guichet(string type)
+    {
+        await using var c = await ContexteConseil.CreerAsync();
+        var (_, mien) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", solde: 500_000m);
+
+        foreach (var client in new[] { c.ConseilA, c.AdminHttp })
+        {
+            var reponse = await client.PostAsync("api/transactions", SaisieEspeces(mien, type));
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, reponse.StatusCode);
+            Assert.Equal("VirementSeulement", UsineApi.Valeur(await UsineApi.LireXmlAsync(reponse), "code"));
+        }
+        Assert.Equal(0, await NombreTransactionsAsync(c));
+    }
+
+    [Fact]
+    public async Task Le_guichetier_et_le_comptable_ne_saisissent_pas_de_virement()
+    {
+        await using var c = await ContexteConseil.CreerAsync();
+        var (_, autre) = await c.AjouterClientAsync(c.B, "Awa", "Houénou", solde: 500_000m);
+        var (_, sans) = await c.AjouterClientAsync(null, "Sans", "Conseiller", solde: 500_000m);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.Guichet.PostAsync("api/transactions", Saisie(autre, sans))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.Compta.PostAsync("api/transactions", Saisie(autre, sans))).StatusCode);
+        Assert.Equal(0, await NombreTransactionsAsync(c));
+    }
+
     [Fact]
     public async Task Un_conseiller_ne_lit_que_les_transactions_dont_un_compte_est_de_son_portefeuille()
     {
@@ -56,11 +92,12 @@ public class TransactionsPorteeTests
         var (_, mien) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", solde: 500_000m);
         var (_, autre) = await c.AjouterClientAsync(c.B, "Awa", "Houénou", solde: 500_000m);
         var (_, sans) = await c.AjouterClientAsync(null, "Sans", "Conseiller", solde: 500_000m);
+        var (_, sansBis) = await c.AjouterClientAsync(null, "Autre", "Inconnu", solde: 500_000m);
 
-        var propre = await UsineApi.LireXmlAsync(await c.ConseilA.PostAsync("api/transactions", Saisie(mien)));
+        var propre = await UsineApi.LireXmlAsync(await c.ConseilA.PostAsync("api/transactions", Saisie(mien, sans)));
         var entrant = await UsineApi.LireXmlAsync(await c.ConseilB.PostAsync("api/transactions", Saisie(autre, mien))); // saisi par B
-        var etranger = await UsineApi.LireXmlAsync(await c.ConseilB.PostAsync("api/transactions", Saisie(autre)));
-        var neutre = await UsineApi.LireXmlAsync(await c.Guichet.PostAsync("api/transactions", Saisie(sans)));
+        var etranger = await UsineApi.LireXmlAsync(await c.ConseilB.PostAsync("api/transactions", Saisie(autre, sans)));
+        var neutre = await UsineApi.LireXmlAsync(await c.AdminHttp.PostAsync("api/transactions", Saisie(sans, sansBis)));
 
         Assert.Equal(HttpStatusCode.OK, (await c.ConseilA.GetAsync($"api/transactions/{UsineApi.Valeur(propre, "Id")}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.ConseilA.GetAsync($"api/transactions/{UsineApi.Valeur(entrant, "Id")}")).StatusCode); // compte destination
@@ -74,12 +111,12 @@ public class TransactionsPorteeTests
     {
         await using var c = await ContexteConseil.CreerAsync();
         var (_, autre) = await c.AjouterClientAsync(c.B, "Awa", "Houénou", solde: 500_000m);
+        var (_, sans) = await c.AjouterClientAsync(null, "Sans", "Conseiller", solde: 500_000m);
 
-        var parGuichet = await UsineApi.LireXmlAsync(await c.Guichet.PostAsync("api/transactions", Saisie(autre)));
-        var parAdmin = await c.AdminHttp.PostAsync("api/transactions", Saisie(autre));
+        var parAdmin = await c.AdminHttp.PostAsync("api/transactions", Saisie(autre, sans));
 
         Assert.Equal(HttpStatusCode.Created, parAdmin.StatusCode);
-        var id = UsineApi.Valeur(parGuichet, "Id");
+        var id = UsineApi.Valeur(await UsineApi.LireXmlAsync(parAdmin), "Id");
         Assert.Equal(HttpStatusCode.OK, (await c.Guichet.GetAsync($"api/transactions/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.Compta.GetAsync($"api/transactions/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await c.AdminHttp.GetAsync($"api/transactions/{id}")).StatusCode);

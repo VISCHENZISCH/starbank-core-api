@@ -48,7 +48,14 @@
                         <tr>
                             <td class="nowrap"><span class="mono-14">@t.Reference</span></td>
                             <td title="@t.Client"><span class="ell fw-500">@t.Client</span><span class="ell t-14 c-ink-3 mono">@t.Compte</span></td>
-                            <td><span class="ell">@t.Operation</span><span class="ell t-14 c-ink-3">@t.Saisie</span></td>
+                            <td>
+                                <span class="ell">@t.Operation</span>
+                                @if (t.Beneficiaire is { } beneficiaire)
+                                {
+                                    <span class="ell t-14 c-ink" title="@beneficiaire">@beneficiaire</span>
+                                }
+                                <span class="ell t-14 c-ink-3">@t.Saisie</span>
+                            </td>
                             <td class="montant">@t.Montant</td>
                             <td class="droite">
                                 <span class="t-actions">
@@ -73,6 +80,10 @@
             <p class="sb-caption"><span class="mono">@l.Reference · @l.Compte</span></p>
             <p class="compte-nom">@l.Client</p>
             <p class="sb-meta">@l.Operation · <span class="fw-600 c-ink">@l.Montant</span></p>
+            @if (l.Beneficiaire is { } beneficiaire)
+            {
+                <p class="sb-meta fw-600 c-ink">@beneficiaire</p>
+            }
             <p class="sb-meta">@l.Saisie</p>
         </div>
         @if (Model.ErreurAction is not null)

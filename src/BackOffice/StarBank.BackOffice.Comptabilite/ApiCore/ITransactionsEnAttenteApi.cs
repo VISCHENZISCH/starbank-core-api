@@ -103,6 +103,8 @@ public enum IssueDecision
 
 /// <param name="Client">Nom complet ou raison sociale (peut être long).</param>
 /// <param name="SaisiePar">Identifiant de connexion de l'employé qui a saisi l'opération.</param>
+/// <param name="CompteDestination">Compte bénéficiaire d'un virement ; null pour un dépôt ou un retrait.</param>
+/// <param name="ClientDestination">Titulaire du compte bénéficiaire d'un virement ; null sinon.</param>
 public sealed record TransactionEnAttente(
     Guid Id,
     string Reference,
@@ -111,4 +113,6 @@ public sealed record TransactionEnAttente(
     string Operation,
     decimal Montant,
     string SaisiePar,
-    DateTimeOffset SaisieLe);
+    DateTimeOffset SaisieLe,
+    string? CompteDestination = null,
+    string? ClientDestination = null);

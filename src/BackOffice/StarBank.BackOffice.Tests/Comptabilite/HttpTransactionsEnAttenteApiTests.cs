@@ -97,6 +97,19 @@ public class HttpTransactionsEnAttenteApiTests
         Assert.Equal(3_480_000.50m, t.Montant);
         Assert.Equal("guichet.01", t.SaisiePar);
         Assert.Equal(new DateTimeOffset(2026, 12, 17, 8, 15, 0, TimeSpan.Zero), t.SaisieLe);
+        Assert.Null(t.CompteDestination);
+    }
+
+    [Fact]
+    public async Task Lister_lit_le_beneficiaire_d_un_virement()
+    {
+        var virement = EnAttente().Replace("<SaisiePar>",
+            "<NumeroCompteDestination>CPT-0203</NumeroCompteDestination><ClientDestination>Rosine Agbo</ClientDestination><SaisiePar>");
+        var (api, _) = Creer(_ => (HttpStatusCode.OK, "<TransactionsEnAttente>" + virement + "</TransactionsEnAttente>"));
+
+        var t = (await api.ListerAsync(Comptable, CancellationToken.None)).Single();
+
+        Assert.Equal(("CPT-0203", "Rosine Agbo"), (t.CompteDestination, t.ClientDestination));
     }
 
     [Fact]

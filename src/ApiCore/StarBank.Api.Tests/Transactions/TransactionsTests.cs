@@ -58,6 +58,22 @@ public class TransactionsTests
         Assert.Equal("90000", UsineApi.Valeur(premiere, "Montant"));
         Assert.Equal("guichet.01", UsineApi.Valeur(premiere, "SaisiePar"));
         Assert.Equal(Midi, DateTime.Parse(UsineApi.Valeur(premiere, "SaisieLe")!).ToUniversalTime());
+        Assert.Null(UsineApi.Valeur(premiere, "NumeroCompteDestination")); // pas de bénéficiaire hors virement
+        Assert.Null(UsineApi.Valeur(premiere, "ClientDestination"));
+    }
+
+    [Fact]
+    public async Task En_attente_montre_le_beneficiaire_d_un_virement()
+    {
+        var c = await PreparerAsync();
+        await using var _ = c.Usine;
+        var beneficiaire = await c.Usine.AjouterCompteAsync("Awa", "Houénou");
+        await c.Usine.AjouterTransactionAsync(c.Compte, c.Guichetier, TypeTransaction.Virement, 250_000m, Midi, beneficiaire);
+
+        var virement = (await UsineApi.LireXmlAsync(await c.Comptable.GetAsync("api/transactions/en-attente"))).Elements().Single();
+
+        Assert.Equal(beneficiaire.NumeroCompte, UsineApi.Valeur(virement, "NumeroCompteDestination"));
+        Assert.Equal("Awa Houénou", UsineApi.Valeur(virement, "ClientDestination"));
     }
 
     [Theory]

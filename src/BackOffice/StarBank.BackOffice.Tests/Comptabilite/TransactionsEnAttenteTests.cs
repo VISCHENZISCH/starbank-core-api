@@ -42,6 +42,17 @@ public class TransactionsEnAttenteVueTests
         Assert.Equal("VALIDATION · 4 EN ATTENTE", VueTransactionsEnAttente.SurTitre(liste.Count));
     }
 
+    [Theory]
+    [InlineData("CPT-0203", "Rosine Agbo", "Vers CPT-0203 · Rosine Agbo")]
+    [InlineData("CPT-0203", null, "Vers CPT-0203")]
+    [InlineData(null, null, null)]
+    public void Le_beneficiaire_d_un_virement_est_affiche(string? compte, string? titulaire, string? attendu)
+    {
+        var t = new TransactionEnAttente(Guid.NewGuid(), "TRX-1", "CPT-1", "Client", "Virement", 1_000m, "conseiller.02",
+            DateTimeOffset.UnixEpoch, compte, titulaire);
+        Assert.Equal(attendu, VueTransactionsEnAttente.Ligne(t).Beneficiaire);
+    }
+
     [Fact]
     public void Libelles_de_la_fenetre_selon_la_decision()
     {
@@ -299,6 +310,15 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
         Assert.Contains("Ghislain Zinsou", html);
         Assert.DoesNotContain(UsineBackOffice.MotDePasseDemo, html);
         Assert.DoesNotContain(" style=\"", html);
+    }
+
+    [Fact]
+    public async Task Le_beneficiaire_du_virement_est_visible_dans_la_liste_et_dans_la_fenetre()
+    {
+        using var u = new UsineBackOffice(); // base factice neuve : aucun autre test n'a encore traité ce virement
+        var client = u.Client(RolesApi.Comptable);
+        Assert.Contains("Vers CPT-0203 · Rosine Agbo", await PageAsync(client, Url));
+        Assert.Contains("Vers CPT-0203 · Rosine Agbo", await PageAsync(client, Fenetre(Zinsou, "valider")));
     }
 
     [Fact]

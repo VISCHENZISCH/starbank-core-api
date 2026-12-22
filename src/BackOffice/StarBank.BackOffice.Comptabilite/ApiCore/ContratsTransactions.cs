@@ -19,6 +19,13 @@ public class TransactionEnAttenteXml
     /// <summary>Depot, Retrait ou Virement.</summary>
     public string Type { get; set; } = string.Empty;
     public decimal Montant { get; set; }
+
+    /// <summary>Numéro du compte bénéficiaire d'un virement ; absent sinon.</summary>
+    public string? NumeroCompteDestination { get; set; }
+
+    /// <summary>Titulaire du compte bénéficiaire d'un virement ; absent sinon.</summary>
+    public string? ClientDestination { get; set; }
+
     public string SaisiePar { get; set; } = string.Empty;
     public DateTime SaisieLe { get; set; }
 }
