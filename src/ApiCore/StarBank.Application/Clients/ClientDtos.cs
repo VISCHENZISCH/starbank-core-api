@@ -43,6 +43,11 @@ public class ClientDto
 [XmlRoot("Clients")]
 public class ClientListeDto
 {
+    /// <summary>Nombre de clients de la portée, toutes pages comprises.</summary>
+    [XmlAttribute] public int Total { get; set; }
+    [XmlAttribute] public int Page { get; set; }
+    [XmlAttribute] public int Taille { get; set; }
+
     [XmlElement("Client")]
     public List<ClientDto> Elements { get; set; } = new();
 }

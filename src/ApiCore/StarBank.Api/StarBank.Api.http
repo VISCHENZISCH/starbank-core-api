@@ -66,6 +66,11 @@ Accept: application/xml
   <Devise>XOF</Devise>
 </NouveauClient>
 
+### Liste des clients, une page à la fois (taille 50 par défaut, 200 au plus ; Total, Page et Taille en attributs)
+GET {{host}}/api/clients?page=1&taille=50
+Authorization: Bearer {{jeton}}
+Accept: application/xml
+
 ### Détail d'un client et de ses comptes
 GET {{host}}/api/clients/{{clientId}}
 Authorization: Bearer {{jeton}}
@@ -83,20 +88,7 @@ Accept: application/xml
   <Devise>XOF</Devise>
 </OuvertureCompte>
 
-### Dépôt (en attente)
-POST {{host}}/api/transactions
-Content-Type: application/xml
-Authorization: Bearer {{jeton}}
-Accept: application/xml
-
-<NouvelleTransaction>
-  <Type>Depot</Type>
-  <Montant>50000</Montant>
-  <Libelle>Dépôt espèces guichet</Libelle>
-  <CompteSourceId>{{compteId}}</CompteSourceId>
-</NouvelleTransaction>
-
-### Virement (en attente)
+### Virement (en attente ; conseiller ou administrateur). Dépôts et retraits : POST api/guichet/operations
 POST {{host}}/api/transactions
 Content-Type: application/xml
 Authorization: Bearer {{jeton}}

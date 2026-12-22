@@ -30,11 +30,26 @@ public class ClientService(IStarBankDbContext db, IEmpreintePiece empreintes, Re
         return portee.ToutLeMonde ? q : q.Where(c => c.ConseillerId == conseiller);
     }
 
-    public async Task<ClientListeDto> ListerAsync(Portee portee, CancellationToken ct) => new()
+    public const int TailleParDefaut = 50;
+    public const int TailleMax = 200;
+
+    /// <summary>
+    /// Une page de clients de la portée, par nom puis prénom (l'identifiant départage les homonymes d'une page à l'autre).
+    /// Paginée : une seule requête ne rapporte jamais toute la clientèle.
+    /// </summary>
+    public async Task<ClientListeDto> ListerAsync(Portee portee, int page, int taille, CancellationToken ct)
     {
-        Elements = (await DansPortee(db.Clients.AsNoTracking(), portee).OrderBy(c => c.Nom).ThenBy(c => c.Prenom).ToListAsync(ct))
-            .Select(c => ClientDto.From(c)).ToList()
-    };
+        var requete = DansPortee(db.Clients.AsNoTracking(), portee);
+        var clients = await requete.OrderBy(c => c.Nom).ThenBy(c => c.Prenom).ThenBy(c => c.Id)
+            .Skip((page - 1) * taille).Take(taille).ToListAsync(ct);
+        return new ClientListeDto
+        {
+            Total = await requete.CountAsync(ct),
+            Page = page,
+            Taille = taille,
+            Elements = clients.Select(c => ClientDto.From(c)).ToList()
+        };
+    }
 
     public async Task<ClientDto> ObtenirAsync(Portee portee, Guid id, CancellationToken ct)
     {

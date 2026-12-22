@@ -25,8 +25,17 @@ public class ClientsController(ClientService service) : ControllerBase
 
     private void Suivre(Guid clientId) => HttpContext.Items[AuditMiddleware.CleClientId] = clientId;
 
+    /// <summary>Une page de clients (50 par défaut, 200 au plus ; 400 au-delà), avec le total en attributs de la racine.</summary>
     [HttpGet]
-    public Task<ClientListeDto> Lister(CancellationToken ct) => service.ListerAsync(PorteeConsultation, ct);
+    public async Task<ActionResult<ClientListeDto>> Lister(
+        CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int taille = ClientService.TailleParDefaut)
+    {
+        if (page < 1) ModelState.AddModelError(nameof(page), "La page commence à 1.");
+        if (taille is < 1 or > ClientService.TailleMax)
+            ModelState.AddModelError(nameof(taille), $"La taille doit être comprise entre 1 et {ClientService.TailleMax}.");
+        if (!ModelState.IsValid) return ValidationProblem();
+        return await service.ListerAsync(PorteeConsultation, page, taille, ct);
+    }
 
     /// <summary>Détail du client avec ses comptes.</summary>
     [HttpGet("{id:guid}")]
