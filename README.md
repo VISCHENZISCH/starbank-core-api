@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/BackOffice/StarBank.BackOffice/wwwroot/img/logo-starbank.svg">
+  <img src="docs/images/logo-starbank-fond-clair.svg" alt="StarBank" width="380">
+</picture>
+
 # StarBank - Core API et back-office
 
 **API bancaire interne : clients, comptes, transactions, employés et audit.**
