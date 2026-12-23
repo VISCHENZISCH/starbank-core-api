@@ -24,13 +24,26 @@ public sealed class ModuleGuichet : IModuleBackOffice
     [
         new("Caisse du jour", LiensGuichet.Caisse, "especes"),
         new("Comptes", LiensGuichet.Comptes, "comptes"),
-        new("Journal du jour", LiensGuichet.Journal, "horloge", CleEnAttente),
+        new("Journal du jour", LiensGuichet.Journal, "horloge", CleEnAttente,
+            n => n == 1 ? "1 de vos opérations attend la comptabilité" : $"{n} de vos opérations attendent la comptabilité"),
     ];
 
     public IReadOnlyList<EntreeMenu> Raccourcis =>
     [
         new("Dépôt d'espèces", LiensGuichet.NouvelleOperation(SensGuichet.Depot), "credit"),
         new("Retrait d'espèces", LiensGuichet.NouvelleOperation(SensGuichet.Retrait), "debit"),
+    ];
+
+    public IReadOnlyList<RubriqueAide> Aide =>
+    [
+        new("Pourquoi mon opération est-elle en attente ?",
+            "Au-delà du seuil de validation, un comptable doit décider avant tout mouvement. Le seuil porte aussi sur le cumul du jour : plusieurs petits retraits sur le même compte peuvent le dépasser."),
+        new("Le retrait est refusé pour pièce non conforme.",
+            "Le type et le numéro doivent être ceux de la pièce enregistrée au dossier du client. Si la pièce a changé, le client doit d'abord voir son conseiller."),
+        new("Ma connexion a coupé pendant une opération : dois-je la refaire ?",
+            "Regardez d'abord le journal du jour. Si l'opération y figure, elle est enregistrée."),
+        new("Puis-je rouvrir ma caisse après la clôture ?",
+            "Non. La clôture est définitive pour la journée et l'écart constaté est figé. Une nouvelle caisse s'ouvre le lendemain."),
     ];
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)

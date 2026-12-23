@@ -29,6 +29,18 @@ public sealed class ModuleRH : IModuleBackOffice
 
     public EntreeMenu? ActionPrincipale => new("Nouvel employé", LiensRH.NouvelEmploye, "plus");
 
+    public IReadOnlyList<RubriqueAide> Aide =>
+    [
+        new("Combien de temps a un nouvel employé pour se connecter ?",
+            "72 heures pour enregistrer son application d'authentification. Passé ce délai, un administrateur doit réinitialiser son second facteur."),
+        new("Pourquoi ne puis-je pas créer un comptable ?",
+            "Seul un administrateur crée un comptable ou un administrateur : la personne qui gère les comptes ne doit pas aussi pouvoir valider les opérations."),
+        new("Un employé a oublié son mot de passe.",
+            "Donnez-lui un mot de passe provisoire depuis sa fiche ; il en choisira un autre à la connexion. Si son second facteur n'est pas encore enregistré, demandez à un administrateur."),
+        new("Que se passe-t-il quand je désactive un employé ?",
+            "Ses sessions sont fermées tout de suite. Son historique est conservé, et le compte peut être réactivé."),
+    ];
+
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AjouterConfigurationPostes(configuration);

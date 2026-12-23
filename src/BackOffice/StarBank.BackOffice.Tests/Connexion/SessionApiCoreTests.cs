@@ -69,12 +69,12 @@ public class SessionApiCoreTests
         usine.Remplacements.Add(s => s.AddSingleton<IDeconnexionApi>(espion));
         var client = await ConnecterAsync(usine, "conseiller.02");
 
-        var jeton = await Formulaires.JetonAsync(client, "/AVenir");
+        var jeton = await Formulaires.JetonAsync(client, "/Aide");
         var sortie = await client.PostAsync("/Deconnexion", Formulaires.Champs(jeton));
 
         Assert.Equal(1, espion.Appels);
         Assert.Equal("/Connexion", sortie.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/AVenir")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/Aide")).StatusCode);
     }
 
     [Theory]
@@ -89,13 +89,13 @@ public class SessionApiCoreTests
         usine.Remplacements.Add(s => s.AddSingleton<IDeconnexionApi>(espion));
         var client = await ConnecterAsync(usine, "conseiller.02");
 
-        var jeton = await Formulaires.JetonAsync(client, "/AVenir");
+        var jeton = await Formulaires.JetonAsync(client, "/Aide");
         var sortie = await client.PostAsync("/Deconnexion", Formulaires.Champs(jeton));
 
         Assert.Equal(1, espion.Appels);
         Assert.Equal(HttpStatusCode.Redirect, sortie.StatusCode);
         Assert.Equal("/Connexion", sortie.Headers.Location!.OriginalString);
-        var apres = await client.GetAsync("/AVenir");
+        var apres = await client.GetAsync("/Aide");
         Assert.Equal(HttpStatusCode.Redirect, apres.StatusCode);
         Assert.Contains("/Connexion", apres.Headers.Location!.OriginalString);
     }
@@ -131,7 +131,7 @@ public class SessionApiCoreTests
         Assert.Contains(r.Headers.GetValues("Set-Cookie"), c => c.StartsWith("__Host-starbank=;", StringComparison.Ordinal));
 
         // Le cookie est effacé : la page suivante exige une nouvelle connexion, et la connexion explique pourquoi.
-        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/AVenir")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/Aide")).StatusCode);
         var connexion = WebUtility.HtmlDecode(await (await client.GetAsync(JetonRefuseMiddleware.UrlConnexion)).Content.ReadAsStringAsync());
         Assert.Contains(ConnexionModel.MessageSessionFermee, connexion);
     }

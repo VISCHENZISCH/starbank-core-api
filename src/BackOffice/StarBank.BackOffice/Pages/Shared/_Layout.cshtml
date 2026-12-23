@@ -2,8 +2,9 @@
 @inject ConstructeurMenu Constructeur
 @{
     Layout = "_Base";
-    var menu = await Constructeur.ConstruireAsync(Context, ViewContext.RouteData.Values["area"] as string);
-    var fil = ViewData["Fil"] as string ?? menu.LibelleModule;
+    var zone = ViewContext.RouteData.Values["area"] as string;
+    var menu = await Constructeur.ConstruireAsync(Context, zone);
+    var fil = ViewData["Fil"] as string ?? (zone is null ? menu.LibelleRole : menu.LibelleModule); // hors module : le métier de l'employé
 }
 @section Scripts {
     @await RenderSectionAsync("Scripts", required: false)
@@ -47,7 +48,7 @@
                 }
             </nav>
             <div class="sb-session">
-                <a href="/AVenir?ecran=Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="18" />Aide</a>
+                <a href="/Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="18" />Aide</a>
                 <form method="post" asp-page="/Deconnexion" asp-area="">
                     <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="cadenas" taille="18" />Verrouiller le poste</button>
                 </form>
@@ -68,7 +69,7 @@
                 }
                 <div class="sb-top-actions">
                     <p class="sb-date"><sb-icone nom="calendrier" taille="16" />@menu.Aujourdhui</p>
-                    <a href="/AVenir?ecran=Notifications" class="ib tr" aria-label="Notifications"><sb-icone nom="cloche" taille="18" /></a>
+                    <a href="/Notifications" class="ib tr" aria-label="@(menu.Annonces.Count == 0 ? "Notifications" : $"Notifications : {menu.Annonces.Count} à traiter")"><sb-icone nom="cloche" taille="18" />@if (menu.Annonces.Count > 0){<span class="ib-point" aria-hidden="true"></span>}</a>
                     <p class="sb-role" title="@menu.NomEmploye">@menu.LibelleRole</p>
                     @if (menu.ActionPrincipale is { } action)
                     {

@@ -37,6 +37,9 @@ public interface IModuleBackOffice
     /// <summary>Formulaire de recherche de la barre latérale (GET, paramètre q).</summary>
     string? UrlRecherche => null;
 
+    /// <summary>Questions fréquentes du métier, montrées dans l'écran Aide à ceux qui ont accès au module.</summary>
+    IReadOnlyList<RubriqueAide> Aide => [];
+
     /// <summary>Enregistre les services du module (clients de l'API Core, etc.).</summary>
     void EnregistrerServices(IServiceCollection services, IConfiguration configuration);
 
@@ -46,7 +49,11 @@ public interface IModuleBackOffice
 }
 
 /// <param name="Libelle">Texte du lien.</param>
-/// <param name="Url">Chemin absolu (ex. /Conseil/Clients) ou « /AVenir?ecran=… » pour un écran non livré.</param>
+/// <param name="Url">Chemin absolu (ex. /Conseil/Clients).</param>
 /// <param name="Icone">Nom d'icône de <see cref="Composants.Icones"/>.</param>
 /// <param name="Cle">Clé du compteur éventuel (pastille orange).</param>
-public sealed record EntreeMenu(string Libelle, string Url, string Icone, string? Cle = null);
+/// <param name="Annonce">Phrase de l'écran Notifications pour ce compteur (« 3 transactions attendent votre décision »).</param>
+public sealed record EntreeMenu(string Libelle, string Url, string Icone, string? Cle = null, Func<int, string>? Annonce = null);
+
+/// <summary>Une question de l'écran Aide et sa réponse, en texte simple.</summary>
+public sealed record RubriqueAide(string Question, string Reponse);

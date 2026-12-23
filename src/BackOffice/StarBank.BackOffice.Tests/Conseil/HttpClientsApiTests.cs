@@ -345,6 +345,8 @@ public class HttpClientsApiTests
         var coordonnees = new CoordonneesClient("+229 01 97 45 45 12", "a@mail.bj", "Cotonou");
         var (inchangees, _) = Creer(HttpStatusCode.Conflict, Probleme(409, "CoordonneesInchangees", "Rien ne change."));
         Assert.Equal(ResultatAcces.SansEffet, await inchangees.ModifierCoordonneesAsync(Moi, Client, coordonnees, Motif, CancellationToken.None));
+        var (doublon, _) = Creer(HttpStatusCode.Conflict, Probleme(409, "Doublon", "Un client existe déjà avec ce même champ."));
+        Assert.Equal(ResultatAcces.Doublon, await doublon.ModifierCoordonneesAsync(Moi, Client, coordonnees, Motif, CancellationToken.None));
         var (inconnu, _) = Creer(HttpStatusCode.NotFound, Probleme(404, null, "Client introuvable."));
         Assert.Equal(ResultatAcces.Introuvable, await inconnu.ModifierCoordonneesAsync(Moi, Client, coordonnees, Motif, CancellationToken.None));
     }

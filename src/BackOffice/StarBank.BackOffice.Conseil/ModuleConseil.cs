@@ -24,7 +24,8 @@ public sealed class ModuleConseil : IModuleBackOffice
     [
         new("Mes clients", LiensConseil.MesClients, "clients"),
         new("Comptes", LiensConseil.Comptes, "comptes"),
-        new("Accès en ligne", LiensConseil.AccesEnLigne, "globe", CleAccesEnLigne),
+        new("Accès en ligne", LiensConseil.AccesEnLigne, "globe", CleAccesEnLigne,
+            n => n == 1 ? "1 demande d'accès en ligne à traiter" : $"{n} demandes d'accès en ligne à traiter"),
     ];
 
     public IReadOnlyList<EntreeMenu> Raccourcis =>
@@ -34,6 +35,18 @@ public sealed class ModuleConseil : IModuleBackOffice
     ];
 
     public EntreeMenu? ActionPrincipale => new("Nouveau client", LiensConseil.NouveauClient, "plus");
+
+    public IReadOnlyList<RubriqueAide> Aide =>
+    [
+        new("Je ne trouve pas un client.",
+            "Vous ne voyez que les clients de votre portefeuille. Un client suivi par un autre conseiller n'apparaît ni dans la liste ni dans la recherche."),
+        new("La création est refusée : le client existe déjà.",
+            "Le téléphone, l'e-mail ou la pièce d'identité figure déjà dans un autre dossier. Ouvrez le dossier proposé, ou voyez avec son conseiller s'il n'est pas dans votre portefeuille."),
+        new("Le code d'accès en ligne ne part pas.",
+            "Le client doit avoir une adresse e-mail. Après un changement d'adresse, aucun code n'est envoyé pendant 24 heures, pour que le client puisse réagir s'il n'en est pas l'auteur."),
+        new("Le compte ouvert reste à zéro.",
+            "Un dépôt initial en espèces est attendu au guichet. Le compte est crédité quand le client y verse la somme."),
+    ];
 
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {

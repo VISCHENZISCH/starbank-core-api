@@ -110,7 +110,8 @@ public interface IClientsApi
     /// Modifie les coordonnées du client ; le motif et la liste des champs changés (jamais les valeurs) vont au journal.
     /// Route : PUT /api/clients/{clientId}/coordonnees, corps ModificationCoordonnees (Telephone, Email, Adresse, Motif).
     /// </summary>
-    /// <returns><see cref="ResultatAcces.SansEffet"/> si rien ne change (409 CoordonneesInchangees).</returns>
+    /// <returns><see cref="ResultatAcces.SansEffet"/> si rien ne change (409 CoordonneesInchangees) ;
+    /// <see cref="ResultatAcces.Doublon"/> si un autre client a déjà ce téléphone ou cet e-mail.</returns>
     Task<ResultatAcces> ModifierCoordonneesAsync(Acteur conseiller, Guid clientId, CoordonneesClient coordonnees, string motif, CancellationToken ct);
 }
 
@@ -231,7 +232,7 @@ public enum DecisionCompte { Bloquer, Debloquer }
 /// <summary>Issue de la création d'une demande d'accès en agence : 409 AccesExistant et DemandeEnCours se distinguent.</summary>
 public enum IssueDemandeAcces { Creee, Introuvable, AccesExistant, DemandeEnCours }
 
-public enum ResultatAcces { Fait, Introuvable, SansEffet }
+public enum ResultatAcces { Fait, Introuvable, SansEffet, Doublon }
 
 public enum TypeCompte { Courant, Epargne, Professionnel }
 

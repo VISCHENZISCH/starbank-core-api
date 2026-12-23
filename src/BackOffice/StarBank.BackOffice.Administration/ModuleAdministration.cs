@@ -25,6 +25,18 @@ public sealed class ModuleAdministration : IModuleBackOffice
         new("Paramètres", LiensAdministration.Parametres, "reglages"),
     ];
 
+    public IReadOnlyList<RubriqueAide> Aide =>
+    [
+        new("Un employé a perdu son téléphone.",
+            "Ouvrez sa fiche dans Ressources humaines et réinitialisez son second facteur. Ses sessions sont fermées et il a 72 heures pour enregistrer un nouvel appareil."),
+        new("Comment couper une session suspecte ?",
+            "Fermez-la depuis la liste des sessions ouvertes du tableau de bord. Pour bloquer la personne, désactivez son compte."),
+        new("Un export du journal d'audit est-il authentique ?",
+            "Déposez le fichier dans la vérification d'export du journal. Une seule ligne modifiée suffit à le faire refuser."),
+        new("Pourquoi les paramètres ne sont-ils pas modifiables ici ?",
+            "Ils viennent de la configuration du serveur. L'écran sert à les contrôler et signale tout écart entre le back-office et l'API."),
+    ];
+
     public void EnregistrerServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AjouterConfigurationPostes(configuration);

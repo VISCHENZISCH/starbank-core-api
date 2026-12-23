@@ -58,6 +58,11 @@ public class ModifierModel(IClientsApi api, ILogger<ModifierModel> journal) : Pa
         {
             var resultat = await api.ModifierCoordonneesAsync(Conseiller, id, v.Coordonnees, v.Motif!, HttpContext.RequestAborted);
             if (resultat == ResultatAcces.Introuvable) return NotFound();
+            if (resultat == ResultatAcces.Doublon)
+            {
+                ErreurAction = "Un autre client a déjà ce téléphone ou cet e-mail. Rien n'a été modifié : vérifiez la saisie.";
+                return Page();
+            }
             journal.LogInformation("Coordonnées du client {ClientId} modifiées par {Login} ({Champs}, {Resultat})",
                 id, User.Login(), string.Join(",", v.Changes), resultat);
             TempData[Toast.Cle] = resultat == ResultatAcces.SansEffet

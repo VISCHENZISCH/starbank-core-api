@@ -141,7 +141,7 @@ public class ChangementMotDePasseIntegrationTests
 
     [Theory]
     [InlineData("/")]
-    [InlineData("/AVenir")]
+    [InlineData("/Aide")]
     [InlineData("/Conseil/Clients")]
     [InlineData("/Administration/Journal")]
     [InlineData("/RH/Employes")]

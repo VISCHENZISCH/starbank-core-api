@@ -41,19 +41,17 @@ public static class EnregistrementClients
 
     /// <summary>
     /// Client sans endpoint dans l'API Core : seule l'implémentation factice existe.
-    /// Le démarrage échoue si elle n'est pas activée explicitement, pour qu'aucun écran
-    /// n'affiche des données de démonstration par accident.
+    /// Sans activation explicite, rien n'est enregistré et le module retire l'écran : aucune donnée de
+    /// démonstration ne s'affiche par accident, et le reste du back-office démarre.
     /// </summary>
-    public static IServiceCollection AjouterClientFacticeSeulement<TInterface, TFactice>(
+    /// <returns>Vrai si l'écran est disponible.</returns>
+    public static bool AjouterClientFacticeSeulement<TInterface, TFactice>(
         this IServiceCollection services, IConfiguration configuration, string nom)
         where TInterface : class
         where TFactice : class, TInterface
     {
-        if (!Lire(configuration).EstFactice(nom))
-            throw new InvalidOperationException(
-                $"{typeof(TInterface).Name} : l'API Core n'expose pas encore les routes nécessaires. " +
-                $"Activez ApiCore:Factices:{nom} = true pour utiliser les données de démonstration.");
+        if (!Lire(configuration).EstFactice(nom)) return false;
         services.AddSingleton<TInterface, TFactice>();
-        return services;
+        return true;
     }
 }

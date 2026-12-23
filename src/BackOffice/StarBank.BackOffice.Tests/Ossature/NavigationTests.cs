@@ -15,7 +15,7 @@ public class NavigationTests
     [InlineData("/Conseil/ClientsArchives", "/Conseil/Clients", false)]
     [InlineData("/", "/", true)]
     [InlineData("/Conseil/Clients", "/", false)]
-    [InlineData("/AVenir", "/AVenir?ecran=Comptes", true)]
+    [InlineData("/Aide", "/Aide?sujet=comptes", true)]
     public void Lien_courant(string chemin, string url, bool attendu) =>
         Assert.Equal(attendu, ConstructeurMenu.EstCourant(chemin, url));
 
@@ -59,7 +59,6 @@ public class NavigationTests
     [Theory]
     [InlineData("/AccesRefuse", 403, "Ce module n'est pas ouvert à votre rôle")]
     [InlineData("/page-inexistante", 404, "Page introuvable")]
-    [InlineData("/AVenir?ecran=Aide", 200, "Cet écran ne fait pas partie de la version actuelle")]
     public async Task Pages_sans_contenu_affichees_avec_leur_message(string url, int statut, string message)
     {
         await using var u = new UsineBackOffice();

@@ -1,0 +1,25 @@
+@page
+@model AideModel
+@{
+    ViewData["Title"] = "Aide";
+    // Espace insécable avant « : » et « ; » et dans les guillemets : aucun signe seul en début de ligne.
+    static string Typo(string t) => t.Replace(" :", "\u00A0:").Replace(" ;", "\u00A0;").Replace("« ", "«\u00A0").Replace(" »", "\u00A0»");
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Aide</h1>
+</div>
+@foreach (var s in Model.Sections)
+{
+    <section class="sb-carte carte-lecture" aria-labelledby="aide-@s.Id">
+        <h2 id="aide-@s.Id" class="sb-titre-carte">@s.Titre</h2>
+        <div class="faq">
+            @foreach (var r in s.Rubriques)
+            {
+                <details class="faq-rubrique">
+                    <summary class="faq-question tr"><span>@r.Question</span><sb-icone nom="chevron" taille="16" /></summary>
+                    <p class="faq-reponse">@Typo(r.Reponse)</p>
+                </details>
+            }
+        </div>
+    </section>
+}

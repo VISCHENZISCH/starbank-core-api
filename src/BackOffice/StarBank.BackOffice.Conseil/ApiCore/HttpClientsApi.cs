@@ -152,6 +152,10 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
         {
             return ResultatAcces.Introuvable;
         }
+        catch (ApiCoreException e) when (e.Statut == HttpStatusCode.Conflict && Code(e) == "Doublon")
+        {
+            return ResultatAcces.Doublon;
+        }
         catch (ApiCoreException e) when (e.Statut == HttpStatusCode.Conflict && Code(e) is not null)
         {
             return ResultatAcces.SansEffet; // CoordonneesInchangees

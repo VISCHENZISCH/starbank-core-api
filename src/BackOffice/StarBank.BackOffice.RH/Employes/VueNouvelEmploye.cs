@@ -33,7 +33,7 @@ public sealed partial class VueNouvelEmploye
 
     private static readonly (string Role, string Code, string Libelle, string Description, string Prefixe)[] Definitions =
     [
-        (RolesApi.Guichetier, "guichet", "Guichet", "Dépôts, retraits et virements au guichet.", "GCH"),
+        (RolesApi.Guichetier, "guichet", "Guichet", "Caisse, dépôts et retraits d'espèces.", "GCH"),
         (RolesApi.Conseiller, "conseil", "Conseiller", "Portefeuille de clients, ouvertures de compte.", "CNS"),
         (RolesApi.Comptable, "comptabilite", "Comptabilité", "Validation des opérations, rapprochements.", "CPT"),
         (RolesApi.RH, "rh", "Ressources humaines", "Comptes des employés.", "RH"),

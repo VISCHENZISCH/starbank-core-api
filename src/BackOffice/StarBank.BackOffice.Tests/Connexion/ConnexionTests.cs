@@ -148,7 +148,7 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         Assert.Contains("name=\"Code\"", html);
         Assert.Contains("Modifier", html);
         Assert.DoesNotContain("name=\"MotDePasse\"", html);
-        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/AVenir")).StatusCode); // toujours pas de session
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/Aide")).StatusCode); // toujours pas de session
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         Assert.Contains("conseiller.02", identifiant);
         Assert.Contains("httponly", identifiant, StringComparison.OrdinalIgnoreCase);
 
-        var accueil = await client.GetAsync("/AVenir");
+        var accueil = await client.GetAsync("/Aide");
         Assert.Equal(HttpStatusCode.OK, accueil.StatusCode);
         var html = Html(await accueil.Content.ReadAsStringAsync());
         Assert.Contains("A. Hounkpè", html);
@@ -282,8 +282,8 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         Assert.Equal("/", reponse.Headers.Location!.OriginalString);
 
         var interne = await SeConnecterAsync(usine.Client(), "compta.01", UsineBackOffice.CodeDemo,
-            "/Connexion?retour=%2FAVenir%3Fecran%3DHistorique");
-        Assert.Equal("/AVenir?ecran=Historique", interne.Headers.Location!.OriginalString);
+            "/Connexion?retour=%2FAide%3Fsujet%3Dhistorique");
+        Assert.Equal("/Aide?sujet=historique", interne.Headers.Location!.OriginalString);
     }
 
     [Theory]
@@ -303,10 +303,10 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
     {
         var client = usine.Client();
         await SeConnecterAsync(client, "conseiller.02", UsineBackOffice.CodeDemo);
-        var jeton = await Formulaires.JetonAsync(client, "/AVenir");
+        var jeton = await Formulaires.JetonAsync(client, "/Aide");
         var sortie = await client.PostAsync("/Deconnexion", Formulaires.Champs(jeton));
         Assert.Equal("/Connexion", sortie.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/AVenir")).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/Aide")).StatusCode);
     }
 }
 

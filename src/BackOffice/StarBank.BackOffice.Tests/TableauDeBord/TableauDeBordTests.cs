@@ -105,8 +105,6 @@ public class FormatTableauTests
             FormatTableau.Tache(new TacheConseiller(TypeTache.DepotAConfirmer, "Dépôt", "", null)).Href);
         Assert.Equal($"/Conseil/Clients/{client}",
             FormatTableau.Tache(new TacheConseiller(TypeTache.PieceExpiree, "Pièce", "", client)).Href);
-        Assert.All(new[] { TypeTache.DemandesAccesEnLigne, TypeTache.DepotAConfirmer, TypeTache.PieceExpiree, TypeTache.RendezVous },
-            t => Assert.DoesNotContain("AVenir", FormatTableau.Tache(new TacheConseiller(t, "", "", null)).Href));
     }
 
     [Fact]

@@ -1,0 +1,43 @@
+@page
+@model NotificationsModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Notifications</h1>
+</div>
+@if (Model.Illisibles.Count > 0)
+{
+    <sb-bandeau-erreur titre="Liste incomplète">L'API Core n'a pas répondu pour : @string.Join(", ", Model.Illisibles). Rechargez la page dans un instant.</sb-bandeau-erreur>
+}
+<section class="sb-carte carte-lecture" aria-labelledby="t-attente">
+    <h2 id="t-attente" class="sb-titre-carte">En attente de vous</h2>
+    @if (Model.Annonces.Count > 0)
+    {
+        <div class="liste-8">
+            @foreach (var a in Model.Annonces)
+            {
+                <a href="@a.Url" class="tk tr">
+                    <span class="op-icone"><sb-icone nom="@a.Icone" taille="18" /></span>
+                    <span class="op-corps">
+                        <span class="op-libelle">@a.Texte</span>
+                        <span class="op-meta">@a.Module</span>
+                    </span>
+                    <span class="tk-suite"><sb-icone nom="suivant" taille="16" /></span>
+                </a>
+            }
+        </div>
+    }
+    else if (Model.Illisibles.Count == 0)
+    {
+        <div class="vide vide--taches">
+            <span class="vide-ok"><sb-icone nom="coche" taille="18" trait="2.6" /></span>
+            <p class="vide-titre">Rien à traiter</p>
+            <p class="vide-texte">Ce qui demande une action de votre part apparaîtra ici.</p>
+        </div>
+    }
+    else
+    {
+        <p class="sb-texte-2">Aucun autre élément à traiter.</p>
+    }
+</section>

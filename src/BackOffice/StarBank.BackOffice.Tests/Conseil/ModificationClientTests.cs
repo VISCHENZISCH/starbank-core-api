@@ -22,12 +22,9 @@ public class ModificationClientTests(UsineBackOffice usine) : IClassFixture<Usin
     }
 
     [Fact]
-    public async Task La_fiche_ne_renvoie_plus_vers_a_venir()
+    public async Task La_fiche_renvoie_vers_la_modification()
     {
         var html = await (await usine.Client(RolesApi.Conseiller).GetAsync(Fiche)).Content.ReadAsStringAsync();
-        Assert.DoesNotContain("AVenir?ecran=Compte", html);
-        Assert.DoesNotContain("AVenir?ecran=Modifier", html);
-        Assert.DoesNotContain("AVenir?ecran=Code", html);
         Assert.Contains("/Modifier", html);
     }
 

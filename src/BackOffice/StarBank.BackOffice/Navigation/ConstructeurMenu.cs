@@ -13,8 +13,15 @@ public sealed record LienMenu(string Libelle, string Url, string Icone, bool Cou
 /// <param name="Compteur">Somme des pastilles du groupe, montrée quand il est replié.</param>
 public sealed record GroupeMenu(string Libelle, bool Ouvert, IReadOnlyList<LienMenu> Liens, IReadOnlyList<LienMenu> Raccourcis, int? Compteur);
 
+/// <summary>Une ligne de l'écran Notifications : ce qui attend, et où le traiter.</summary>
+public sealed record AnnonceVue(string Texte, string Module, string Url, string Icone);
+
+/// <param name="Annonces">Ce qui attend l'employé, tiré des pastilles du menu.</param>
+/// <param name="AnnoncesIllisibles">Entrées dont le compteur n'a pas pu être lu : « rien à traiter » serait faux.</param>
 public sealed record MenuVue(
     IReadOnlyList<GroupeMenu> Groupes,
+    IReadOnlyList<AnnonceVue> Annonces,
+    IReadOnlyList<string> AnnoncesIllisibles,
     LienMenu? ActionPrincipale,
     string? UrlRecherche,
     string LibelleModule,
@@ -41,7 +48,12 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
         return accessibles;
     }
 
-    public async Task<MenuVue> ConstruireAsync(HttpContext contexte, string? zoneCourante)
+    private Task<MenuVue>? _menu;
+
+    /// <summary>Le menu de la requête, construit une fois : l'écran Notifications et la mise en page lisent les mêmes compteurs.</summary>
+    public Task<MenuVue> ConstruireAsync(HttpContext contexte, string? zoneCourante) => _menu ??= LireAsync(contexte, zoneCourante);
+
+    private async Task<MenuVue> LireAsync(HttpContext contexte, string? zoneCourante)
     {
         var modules = await ModulesAccessiblesAsync(contexte);
         var chemin = contexte.Request.Path.Value ?? "/";
@@ -81,10 +93,17 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
         }).ToList();
         var action = courant?.ActionPrincipale is { } a ? Lien(a) : null;
 
+        var suivies = modules.SelectMany(m => m.Menu.Where(e => e is { Cle: not null, Annonce: not null }).Select(e => (Module: m, Entree: e))).ToList();
+        var annonces = suivies
+            .Where(s => compteurs.GetValueOrDefault(s.Entree.Cle!) > 0)
+            .Select(s => new AnnonceVue(s.Entree.Annonce!(compteurs[s.Entree.Cle!]), s.Module.Libelle, s.Entree.Url, s.Entree.Icone))
+            .ToList();
+        var illisibles = suivies.Where(s => !compteurs.ContainsKey(s.Entree.Cle!)).Select(s => s.Entree.Libelle).ToList();
+
         var nom = contexte.User.NomAffiche();
         var ticket = await contexte.AuthenticateAsync();
         return new MenuVue(
-            groupes, action,
+            groupes, annonces, illisibles, action,
             modules.Select(m => m.UrlRecherche).FirstOrDefault(u => u is not null),
             courant?.Libelle ?? RolesApi.Libelle(contexte.User.Role()),
             Revendications.NomCourt(nom),
