@@ -38,7 +38,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 - **Une seule** action en orange plein par zone visible, avec un texte `#141414` (6,4:1). Du blanc sur l'orange ne passe pas (2,9:1).
 - **Une option choisie est toujours pleine** (blanc, texte sombre), jamais une teinte légère. Les fonds légers sont réservés aux statuts.
 - Fond de page : `#171717` uni. Aucune image, aucun motif.
-- Dans un graphique en barres, seule la barre active ou visée est en orange vif ; les autres sont en orange sombre.
+- Dans un graphique en barres, les barres sont hachurées en orange et reliées par des pentes ; seule la barre active ou visée est pleine.
 - Les teintes d'état (vert, ambre, rouge) ne servent qu'aux statuts, aux alertes et aux résultats, en fond très léger.
 - Une action négative répétée à chaque ligne d'un tableau garde un contour neutre.
 
@@ -121,7 +121,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
 | Barre de recherche (`<sb-recherche>`, `.rech`) | Partout la même : pilule grise de 46 px, un cran plus claire que son support (page `#282828`, carte `#313131`), et bouton rond blanc au bout, qui y porte son ombre et envoie la recherche. Le bouton passe à l'orange pendant la saisie. |
-| Graphique en colonnes (`_Histogramme`, `.hg`) | Deux dessins. **Barres** arrondies pour comparer des quantités : l'échelle part toujours de zéro. **Courbe** lissée (`courbe: true`) pour une grandeur suivie dans le temps ; elle passe par chaque valeur sans la dépasser. Repères horizontaux, libellé et valeur sous la colonne, bulle au survol ou au clavier, sans script. Si l'échelle d'une courbe ne part pas de zéro, la page l'écrit. Trois colonnes au moins. |
+| Graphique en colonnes (`_Histogramme`, `.hg`) | Deux dessins. **Barres** hachurées, reliées par des pentes, libellé et valeur en tête de colonne, pour comparer des quantités : l'échelle part toujours de zéro. **Courbe** lissée (`courbe: true`) pour une grandeur suivie dans le temps ; elle passe par chaque valeur sans la dépasser. Libellé et valeur sous le point. Repères horizontaux, bulle au survol ou au clavier, sans script. Si l'échelle d'une courbe ne part pas de zéro, la page l'écrit. Trois colonnes au moins. |
 | Écran de lecture (`.carte-lecture`, `.faq`) | Aide et Notifications : une carte de 820 px au plus ; une question par ligne, réponse dépliée au clic. |
 | Écran sans contenu (`.etat-carte`) | Erreur, page introuvable, accès refusé : une carte de 560 px au plus, un titre, une explication, une seule action. Sans menu (`.etat-page`), elle est centrée et porte le logo. |
 | Carte de chaleur (`.chaleur`) | Volume par jour et par créneau de 2 h. C'est un vrai tableau. Une seule teinte, du brun à l'orange. |

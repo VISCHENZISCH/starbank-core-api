@@ -358,10 +358,10 @@ fieldset.seg { margin: 0; min-width: 0; }
 .sb-kpi-sous--hausse { background: var(--sb-ok); color: var(--sb-ok-ink); }
 .sb-kpi-sous--alerte { padding-left: 8px; background: var(--sb-warn); color: var(--sb-warn-ink); }
 
-/* Jauge : un trait plein sur un rail sombre */
-.jauge { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: var(--sb-bar); }
-.jauge > span { display: block; height: 100%; border-radius: 3px; background: var(--sb-orange); }
-.jauge--grande { height: 10px; border-radius: 5px; } .jauge--grande > span { border-radius: 5px; }
+/* Jauge : une barre pleine et haute, aux angles à peine adoucis, sur un rail sombre */
+.jauge { display: block; height: 12px; border-radius: 2px; overflow: hidden; background: var(--sb-bar); }
+.jauge > span { display: block; height: 100%; background: var(--sb-orange); }
+.jauge--grande { height: 20px; }
 
 /* ---------- 11. Tableau de données .t (§6) ---------- */
 /* position: relative : les libellés .sr-only des en-têtes restent dans la zone qui défile */
@@ -548,8 +548,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .s-3 { stroke: var(--sb-s-3); background: var(--sb-s-3); } .s-4 { stroke: var(--sb-s-4); background: var(--sb-s-4); }
 .n-0 { background: var(--sb-n-0); } .n-1 { background: var(--sb-n-1); } .n-2 { background: var(--sb-n-2); } .n-3 { background: var(--sb-n-3); } .n-4 { background: var(--sb-n-4); }
 
-/* Graphiques en colonnes : barres pour comparer, courbe pour suivre dans le temps. Repères horizontaux légers, libellé et valeur
-   sous chaque colonne. La colonne active, ou visée, est en orange vif. */
+/* Graphiques en colonnes : barres pour comparer, courbe pour suivre dans le temps. Repères horizontaux légers. */
 .hg-defil { overflow-x: auto; scrollbar-width: thin; }
 .hg { --hg-pied: 58px; min-width: 600px; height: 340px; padding-top: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; }
 .hg-echelle { margin: -9px 0 calc(var(--hg-pied) - 9px); display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: var(--sb-t1); line-height: 18px; font-variant-numeric: tabular-nums; color: var(--sb-ink-3); white-space: nowrap; }
@@ -561,8 +560,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .hg-fosse { position: relative; flex: 1 1 auto; border-radius: 8px 8px 0 0; }
 .hg-libelle { height: 32px; padding-top: 10px; font-size: var(--sb-t1); line-height: 20px; color: var(--sb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hg-valeur { height: 26px; font-size: var(--sb-t2); font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--sb-ink-2); white-space: nowrap; }
-.hg-barre { position: absolute; left: 50%; bottom: 0; width: min(54%, 64px); min-height: 3px; transform: translateX(-50%); border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #B4501F, #5A2A14); }
-.hg-barre.h-0 { border-radius: 2px; background: #505050; }
+.hg-barre { position: absolute; left: 50%; bottom: 0; }
 /* Courbe : la colonne ne porte plus qu'un point, posé sur le tracé */
 .hg-trace { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--hg-pied)); overflow: visible; }
 .hg-aire { fill: url(#hg-fondu); } .hg-ligne { fill: none; stroke: var(--sb-orange); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -576,10 +574,27 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 /* État mis en avant : la colonne visée, sinon la colonne active */
 .hg-col:is(:hover, :focus) { z-index: 2; } .hg-col:is(:hover, :focus) .hg-fosse { background: rgba(255,255,255,.035); }
 .hg-col:is(:hover, :focus) :is(.hg-libelle, .hg-valeur), .hg-cols:not(:hover, :focus-within) .hg-col--active :is(.hg-libelle, .hg-valeur) { color: var(--sb-ink); }
-.hg:not(.hg--courbe) .hg-col:is(:hover, :focus) .hg-barre:not(.h-0), .hg:not(.hg--courbe) .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre:not(.h-0) { background: linear-gradient(180deg, #FF8A4D, #FF6A1F 60%); }
 .hg--courbe .hg-col:is(:hover, :focus) .hg-barre::before, .hg--courbe .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre::before { left: -7px; top: -7px; width: 14px; height: 14px; border: 3px solid var(--sb-surface); background: var(--sb-orange); box-shadow: 0 0 0 2px var(--sb-orange); }
 .hg-col:is(:hover, :focus) .hg-bulle { visibility: visible; }
 .hg-col:focus-visible { outline: 2px solid var(--sb-accent-texte); outline-offset: -2px; border-radius: var(--sb-r-in); }
+
+/* Barres : hachurées, reliées par une pente, un repère au-dessus ; libellé et valeur en tête de colonne, un filet entre les colonnes.
+   La colonne mise en avant passe en plein sur un halo. */
+.hg--barres { --hg-tete: 78px; --hg-pied: 0px; height: 356px; padding: 0 0 10px; }
+.hg--barres .hg-echelle { margin: calc(var(--hg-tete) - 9px) 0 -9px; }
+.hg--barres .hg-zone::before { top: var(--hg-tete); }
+.hg--barres .hg-trace { top: var(--hg-tete); height: calc(100% - var(--hg-tete)); } .hg-pente { fill: #6B2E12; opacity: .75; }
+.hg--barres .hg-col { text-align: left; border-left: 1px solid #343434; }
+.hg--barres .hg-libelle { order: -2; height: 24px; padding: 2px 6px 0 12px; }
+.hg--barres .hg-valeur { order: -1; height: calc(var(--hg-tete) - 24px); padding: 0 6px 0 12px; font-family: var(--sb-titre); font-size: var(--sb-t4); font-weight: 600; letter-spacing: -.03em; line-height: 30px; }
+.hg--barres .hg-barre { left: 0; width: 88%; min-height: 2px; background: linear-gradient(180deg, transparent 35%, rgba(24,24,24,.7)), repeating-linear-gradient(135deg, #FF6A1F 0 5px, #8F3A10 5px 7px); }
+.hg--barres .hg-barre::before { content: ""; position: absolute; left: calc(50% - 14px); top: -10px; width: 28px; height: 4px; border-radius: 2px; background: #FF9A66; }
+.hg--barres .hg-barre.h-0 { min-height: 0; } .hg--barres .hg-barre.h-0::before { background: #5A5A5A; }
+.hg--barres .hg-col:not(.hg-col--haute) .hg-bulle { bottom: calc(100% + 20px); }
+.hg--barres .hg-col:is(:hover, :focus) .hg-fosse { background: none; }
+.hg--barres .hg-col:is(:hover, :focus), .hg--barres .hg-cols:not(:hover, :focus-within) .hg-col--active { background: linear-gradient(180deg, transparent, rgba(255,122,53,.2)); }
+.hg--barres .hg-col:is(:hover, :focus) .hg-barre, .hg--barres .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre { background: linear-gradient(200deg, #FFA071 0%, #FF6A1F 42%, #D44A0C 100%); }
+.hg--barres .hg-col:is(:hover, :focus) .hg-barre::before, .hg--barres .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre::before { background: #fff; }
 
 /* Squelette du graphique */
 .histo--squelette { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; align-items: end; height: 250px; }

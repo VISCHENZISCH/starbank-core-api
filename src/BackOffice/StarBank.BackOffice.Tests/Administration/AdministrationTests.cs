@@ -178,6 +178,8 @@ public class AdministrationTests
         Assert.Equal(("Mardi", "3", 75, true, "2 de plus que la veille"),
             (histo.Colonnes[^1].Libelle, histo.Colonnes[^1].Valeur, histo.Colonnes[^1].Niveau, histo.Colonnes[^1].Active, histo.Colonnes[^1].Evolution));
         Assert.Equal("comme la veille", histo.Colonnes[1].Evolution);
+        Assert.EndsWith("M588 75L600 25V100H588Z", histo.Pentes); // du haut de lundi au haut de mardi
+        Assert.Null(histo.Ligne);
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 @model StarBank.BackOffice.Commun.Composants.HistogrammeVue
 <div class="hg-defil">
-    <div class="hg@(Model.Ligne is null ? "" : " hg--courbe")">
+    <div class="hg@(Model.Pentes is null ? " hg--courbe" : " hg--barres")">
         <div class="hg-echelle" aria-hidden="true">
             @foreach (var g in Model.Graduations)
             {
@@ -15,6 +15,10 @@
                     <path class="hg-aire" d="@Model.Aire" />
                     <path class="hg-ligne" d="@Model.Ligne" />
                 </svg>
+            }
+            @if (Model.Pentes is not null)
+            {
+                <svg class="hg-trace" viewBox="@Model.Cadre" preserveAspectRatio="none" aria-hidden="true"><path class="hg-pente" d="@Model.Pentes" /></svg>
             }
             <div class="hg-cols" role="list" aria-label="@Model.Titre">
                 @foreach (var c in Model.Colonnes)

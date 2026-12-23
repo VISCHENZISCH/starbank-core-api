@@ -12,15 +12,18 @@ public sealed record ColonneVue(string Libelle, string LibelleComplet, string Va
 
 /// <summary>
 /// Graphique en colonnes (partiel <c>_Histogramme</c>), sans script. Deux dessins selon les données : des barres pour comparer des
-/// quantités, une courbe pour une grandeur suivie dans le temps. Les hauteurs sont des classes <c>.h-0…100</c> ; la courbe est
+/// quantités, hachurées et reliées par des pentes ; une courbe pour une grandeur suivie dans le temps. Les hauteurs sont des classes <c>.h-0…100</c> ; la courbe est
 /// un SVG de 100 unités par colonne, étiré à la taille de la carte.
 /// </summary>
 /// <param name="Graduations">Du haut vers le bas, à intervalles égaux.</param>
 /// <param name="Unite">Ajoutée à la valeur dans l'infobulle.</param>
 /// <param name="Ligne">Tracé de la courbe, du centre de la première colonne à celui de la dernière ; nul pour des barres.</param>
-public sealed record HistogrammeVue(string Titre, string Unite, IReadOnlyList<ColonneVue> Colonnes, IReadOnlyList<string> Graduations, string? Ligne)
+/// <param name="Pentes">Pentes du haut d'une barre au haut de la suivante ; nul pour une courbe.</param>
+public sealed record HistogrammeVue(string Titre, string Unite, IReadOnlyList<ColonneVue> Colonnes, IReadOnlyList<string> Graduations, string? Ligne, string? Pentes)
 {
     private const int Intervalles = 4;
+    /// <summary>Part de la colonne occupée par la barre ; la pente vers la suivante occupe le reste (même valeur que .hg--barres .hg-barre).</summary>
+    private const int LargeurBarre = 88;
 
     public string Cadre => $"0 0 {Colonnes.Count * 100} 100";
 
@@ -44,8 +47,13 @@ public sealed record HistogrammeVue(string Titre, string Unite, IReadOnlyList<Co
 
         return new HistogrammeVue(titre, unite, colonnes,
             Enumerable.Range(0, Intervalles + 1).Select(i => graduation(bas + pas * (Intervalles - i))).ToList(),
-            courbe && colonnes.Count > 1 ? Tracer(colonnes) : null);
+            courbe && colonnes.Count > 1 ? Tracer(colonnes) : null,
+            courbe ? null : Relier(colonnes));
     }
+
+    private static string Relier(IReadOnlyList<ColonneVue> colonnes) =>
+        string.Concat(Enumerable.Range(0, colonnes.Count - 1).Select(i => string.Create(CultureInfo.InvariantCulture,
+            $"M{i * 100 + LargeurBarre} {100 - colonnes[i].Niveau}L{(i + 1) * 100} {100 - colonnes[i + 1].Niveau}V100H{i * 100 + LargeurBarre}Z")));
 
     /// <summary>
     /// Courbe lissée qui passe par chaque valeur sans jamais la dépasser (interpolation cubique monotone) : entre deux points,
