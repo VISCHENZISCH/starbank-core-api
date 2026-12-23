@@ -21,7 +21,7 @@ Sora et Figtree sont variables, auto-hébergées dans `wwwroot/fonts` (licence O
 
 ## 2. Couleur : gris neutres, un seul accent orange
 
-La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur VS Code : des aplats, sans image de fond, dégradé ni transparence. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur VS Code : des surfaces en aplat, sans image de fond ni transparence ; seuls les boutons ont du relief. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 | Nom | Valeur | Rôle |
 |---|---|---|
@@ -29,7 +29,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 | Creux | `#121212` / `#181818` | rails des onglets / champs |
 | Carte | `#1F1F1F` | cartes, bande de chiffres clés, fenêtres |
 | Relevé | `#282828` / `#2E2E2E` | en-tête de tableau, icônes / survol |
-| Plein | `#F2F2F2`, texte `#141414` | option choisie : menu, onglet, filtre, étape, carte de choix, page |
+| Plein | blanc `#FFFFFF` vers `#E3E3E3`, texte `#141414` | option choisie : menu, onglet, filtre, étape, carte de choix, page |
 | Filet | `#303030` | contour des cartes, séparateurs |
 | Contour | `#404040` / `#454545` | boutons secondaires / champs |
 | Orange | `#FF6A1F` (survol `#FF8443`, texte `#FF7A35`) | action principale, élément actif, données |
@@ -78,7 +78,8 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Pas de surtitre
 - **Trois rayons :** carte et panneau **20** · tout contrôle **10** (bouton, champ, filtre, avatar, bouton-icône) · élément posé dans un contrôle **7** (onglet, statut). Aucune pilule ; un rond seulement pour un point ou un bouton radio. La page de connexion garde 14 pour ses champs et ses boutons.
 - **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#303030`), jamais de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px**, champs de connexion compris (`--sb-trait`).
-- **Boutons :** aplat et filet de 1 px ; orange pour l'action principale, gris `#2A2A2A` pour les autres. Aucun relief.
+- **Boutons :** plaque en relief éclairée par le haut (`--sb-relief`) ; orange pour l'action principale, graphite pour les autres. Le relief est réservé aux boutons et à l'option choisie.
+- **Notifications :** la cloche seule, 28 px, sans plaque (`.ib--nu`) ; un point orange détouré quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - Aucune ombre sur les cartes. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
@@ -91,7 +92,7 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Composant | Source | Classes / « props » clés |
 |---|---|---|
 | Bouton principal | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · fond orange · texte `#141414` 600 |
-| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · aplat gris, filet 1 px |
+| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · plaque graphite en relief |
 | Bouton-icône | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 44×44 · `aria-label` obligatoire |
 | Chevron (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 36×36 |
 | Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 54 · rayon 10 · contour orange au focus |
@@ -137,7 +138,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Un deuxième style de bouton principal.
 - Les emoji comme icônes (seulement des SVG au trait).
 - Une icône hors du jeu `Icones.cs`. Style du jeu : grille 24, contour seul, trait arrondi de **1,5 px à l'écran** quelle que soit la taille, aucun aplat ni ornement.
-- Une image de fond, un effet de verre, un bouton en relief.
+- Une image de fond, un effet de verre.
 - Un contour ou un séparateur de plus de 1 px.
 - Un fond léger pour montrer une option choisie.
 - Un graphique sur des chiffres inventés, ou tronqué sans le dire.

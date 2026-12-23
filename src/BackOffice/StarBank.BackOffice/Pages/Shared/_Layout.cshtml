@@ -69,7 +69,7 @@
                 }
                 <div class="sb-top-actions">
                     <p class="sb-date"><sb-icone nom="calendrier" taille="16" />@menu.Aujourdhui</p>
-                    <a href="/Notifications" class="ib tr" aria-label="@(menu.Annonces.Count == 0 ? "Notifications" : $"Notifications : {menu.Annonces.Count} à traiter")"><sb-icone nom="cloche" taille="18" />@if (menu.Annonces.Count > 0){<span class="ib-point" aria-hidden="true"></span>}</a>
+                    <a href="/Notifications" class="ib ib--nu tr" aria-label="@(menu.Annonces.Count == 0 ? "Notifications" : $"Notifications : {menu.Annonces.Count} à traiter")"><sb-icone nom="cloche" taille="28" />@if (menu.Annonces.Count > 0){<span class="ib-point" aria-hidden="true"></span>}</a>
                     <p class="sb-role" title="@menu.NomEmploye">@menu.LibelleRole</p>
                     @if (menu.ActionPrincipale is { } action)
                     {
