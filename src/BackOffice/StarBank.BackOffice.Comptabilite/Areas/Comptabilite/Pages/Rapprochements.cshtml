@@ -36,11 +36,7 @@
             </fieldset>
         </div>
         <div class="sb-rangee">
-            <label class="fw tr fw--recherche">
-                <sb-icone nom="recherche" taille="18" />
-                <input id="q-rappro" type="search" name="q" value="@vue.Texte" aria-label="Rechercher une ligne" placeholder="Référence ou libellé…" maxlength="@VueRapprochements.LongueurMaxRecherche" autocomplete="off">
-            </label>
-            <noscript><sb-bouton variante="Secondaire" type="submit" compact>Filtrer</sb-bouton></noscript>
+            <sb-recherche champ="q-rappro" libelle="Rechercher une ligne" indication="Référence ou libellé…" valeur="@vue.Texte" longueur-max="@VueRapprochements.LongueurMaxRecherche" />
         </div>
     </form>
     <div id="resultats-rapprochements" class="resultats">
@@ -68,7 +64,7 @@
                       placeholder="Ex. frais du correspondant prélevés à la source, avis de débit n° 7781" />
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 J'ai rapproché l'écart d'une pièce (avis, bordereau ou relevé)
             </label>
             @if (Model.ConfirmationManquante)

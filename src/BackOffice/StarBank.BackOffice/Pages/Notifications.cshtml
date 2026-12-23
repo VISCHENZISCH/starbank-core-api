@@ -18,12 +18,12 @@
             @foreach (var a in Model.Annonces)
             {
                 <a href="@a.Url" class="tk tr">
-                    <span class="op-icone"><sb-icone nom="@a.Icone" taille="18" /></span>
+                    <span class="op-icone"><sb-icone nom="@a.Icone" taille="20" /></span>
                     <span class="op-corps">
                         <span class="op-libelle">@a.Texte</span>
                         <span class="op-meta">@a.Module</span>
                     </span>
-                    <span class="tk-suite"><sb-icone nom="suivant" taille="16" /></span>
+                    <span class="tk-suite"><sb-icone nom="suivant" taille="18" /></span>
                 </a>
             }
         </div>
@@ -31,7 +31,7 @@
     else if (Model.Illisibles.Count == 0)
     {
         <div class="vide vide--taches">
-            <span class="vide-ok"><sb-icone nom="coche" taille="18" trait="2.6" /></span>
+            <span class="vide-ok"><sb-icone nom="coche" taille="20" trait="2.6" /></span>
             <p class="vide-titre">Rien à traiter</p>
             <p class="vide-texte">Ce qui demande une action de votre part apparaîtra ici.</p>
         </div>

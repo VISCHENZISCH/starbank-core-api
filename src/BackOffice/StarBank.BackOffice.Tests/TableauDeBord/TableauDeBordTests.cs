@@ -123,7 +123,9 @@ public class FormatTableauTests
         Assert.Equal("412,8 M", points[^1].Valeur);
         Assert.Equal([false, false, false, false, false, false, true], points.Select(b => b.Active));
         Assert.Equal("0 0 700 100", histo.Cadre);
-        Assert.StartsWith("M88 84L100 67V100H88Z", histo.Pentes); // du haut de juin au haut de juillet
+        Assert.StartsWith("M50 84C", histo.Ligne);           // la courbe part de juin,
+        Assert.EndsWith($" 650 {100 - points[^1].Niveau}", histo.Ligne); // s'arrête en décembre
+        Assert.Contains($" 150 {100 - points[1].Niveau}C", histo.Ligne); // et passe par chaque mois
         Assert.Null(points[0].Evolution);
         Assert.Equal("+3,9 % sur juin", points[1].Evolution);
         Assert.Equal("−1,4 % sur juil.", points[2].Evolution);

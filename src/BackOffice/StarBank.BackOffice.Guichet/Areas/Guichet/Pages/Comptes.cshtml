@@ -12,11 +12,7 @@
 <section aria-labelledby="t-comptes" class="sb-carte">
     <h2 id="t-comptes" class="sr-only">Comptes trouvés</h2>
     <form method="get" action="@LiensGuichet.Comptes" role="search" class="guichet-recherche">
-        <label class="fw tr fw--recherche">
-            <sb-icone nom="recherche" taille="18" />
-            <input type="search" name="q" value="@vue.Texte" aria-label="Rechercher un compte" placeholder="N° de compte ou titulaire…" maxlength="@VueComptesGuichet.LongueurMaxRecherche" autocomplete="off">
-        </label>
-        <sb-bouton variante="Secondaire" type="submit" compact>Rechercher</sb-bouton>
+        <sb-recherche libelle="Rechercher un compte" indication="N° de compte ou titulaire…" valeur="@vue.Texte" longueur-max="@VueComptesGuichet.LongueurMaxRecherche" />
     </form>
 
     @if (vue.EnErreur)

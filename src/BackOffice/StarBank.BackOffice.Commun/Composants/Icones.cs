@@ -1,75 +1,82 @@
 namespace StarBank.BackOffice.Commun.Composants;
 
 /// <summary>
-/// Icônes du back-office (DESIGN.md §8 : SVG uniquement, jamais d'emoji) : contour seul, d'une épaisseur unique, sur une grille de 24.
-/// Toutes partagent les mêmes règles : 3 unités de marge, rayons de 2,5, bouts arrondis, aucun aplat ni ornement.
-/// Le trait suit la couleur du texte.
+/// Icônes du back-office (DESIGN.md §8 : SVG uniquement, jamais d'emoji), en deux tons sur une grille de 24 : un contour net,
+/// et la forme principale teintée à 20 % de la même couleur. Angles de 3,25, bouts arrondis. Tout suit la couleur du texte.
 /// </summary>
 public static class Icones
 {
+    private const string Teinte = " fill=\"currentColor\" fill-opacity=\".2\"";
+
     private static string N(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Trace(string d) => $"""<path d="{d}"/>""";
 
-    private static string Rond(double x, double y, double r) => $"""<circle cx="{N(x)}" cy="{N(y)}" r="{N(r)}"/>""";
+    /// <summary>Forme principale : contour et teinte.</summary>
+    private static string Forme(string d) => $"""<path d="{d}"{Teinte}/>""";
 
-    private static string Cadre(double x, double y, double l, double h, double r = 2.5) =>
-        $"""<rect x="{N(x)}" y="{N(y)}" width="{N(l)}" height="{N(h)}" rx="{N(r)}"/>""";
+    /// <summary>Teinte seule, sans contour.</summary>
+    private static string Fond(string d) => $"""<path d="{d}"{Teinte} stroke="none"/>""";
 
-    /// <summary>Point plein : ponctuation d'une icône (aide, alerte, liste).</summary>
-    private static string Point(double x, double y, double r = 1) => $"""<circle cx="{N(x)}" cy="{N(y)}" r="{N(r)}" fill="currentColor" stroke="none"/>""";
+    private static string Rond(double x, double y, double r, bool teinte = true) => $"""<circle cx="{N(x)}" cy="{N(y)}" r="{N(r)}"{(teinte ? Teinte : "")}/>""";
+
+    private static string Cadre(double x, double y, double l, double h, double r = 3.25, bool teinte = true) =>
+        $"""<rect x="{N(x)}" y="{N(y)}" width="{N(l)}" height="{N(h)}" rx="{N(r)}"{(teinte ? Teinte : "")}/>""";
+
+    /// <summary>Point plein : ponctuation d'une icône (aide, alerte, calendrier).</summary>
+    private static string Point(double x, double y, double r = 1.1) => $"""<circle cx="{N(x)}" cy="{N(y)}" r="{N(r)}" fill="currentColor" stroke="none"/>""";
 
     private static readonly Dictionary<string, string> Formes = new(StringComparer.OrdinalIgnoreCase)
     {
         // Navigation
-        ["accueil"] = Cadre(3.5, 3.5, 7, 9, 2) + Cadre(13.5, 3.5, 7, 5, 2) + Cadre(13.5, 11.5, 7, 9, 2) + Cadre(3.5, 15.5, 7, 5, 2),
-        ["clients"] = Rond(9, 8, 3.5) + Trace("M2.75 19.5c.6-3.3 3-5.25 6.25-5.25s5.65 1.95 6.25 5.25M15.75 4.75a3.5 3.5 0 0 1 0 6.5M18 14.75c1.75.8 2.9 2.4 3.25 4.75"),
-        ["comptes"] = Trace("M18.5 8V6.25A2.25 2.25 0 0 0 16.25 4H5.75a2.25 2.25 0 0 0 0 4.5H18.5a2.25 2.25 0 0 1 2.25 2.25v7A2.25 2.25 0 0 1 18.5 20H5.75a2.25 2.25 0 0 1-2.25-2.25V6.25M20.75 12.25H17a2 2 0 0 0 0 4h3.75"),
-        ["epargne"] = """<ellipse cx="12" cy="6.25" rx="7.5" ry="2.75"/>""" + Trace("M4.5 6.25V12c0 1.5 3.35 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6.25M4.5 12v5.75c0 1.5 3.35 2.75 7.5 2.75s7.5-1.25 7.5-2.75V12"),
-        ["graphique"] = Trace("M3.5 16.75 9 11.25l4 4 7.5-7.75M15.5 7.5h5v5"),
-        ["activite"] = Trace("M3 12h4l2.75-7 4.5 14L17 12h4"),
-        ["globe"] = Rond(12, 12, 8.5) + Trace("M3.5 12h17") + """<ellipse cx="12" cy="12" rx="3.75" ry="8.5"/>""",
-        ["nouveau-client"] = Rond(9.5, 8, 3.5) + Trace("M3.25 19.5c.6-3.3 3-5.25 6.25-5.25 1.2 0 2.3.25 3.2.75M18 14v6M15 17h6"),
-        ["carte"] = Cadre(3, 5.5, 18, 13) + Trace("M3 10h18M7 14.5h3.5"),
-        ["liste"] = Trace("M9 6.5h11.5M9 12h11.5M9 17.5h11.5") + Point(4.5, 6.5, 1.1) + Point(4.5, 12, 1.1) + Point(4.5, 17.5, 1.1),
-        ["horloge"] = Rond(12, 12, 8.5) + Trace("M12 7.25V12l3.25 2"),
-        ["balance"] = Trace("M12 4v16M8 20h8M5 7h14M5.25 7 2.75 13.25a2.7 2.7 0 0 0 5 0L5.25 7ZM18.75 7l-2.5 6.25a2.7 2.7 0 0 0 5 0L18.75 7Z"),
-        ["telecharger"] = Trace("M4 15.5v2.25A2.25 2.25 0 0 0 6.25 20h11.5A2.25 2.25 0 0 0 20 17.75V15.5M12 4v11M7.5 10.75 12 15.25l4.5-4.5"),
-        ["cadenas"] = Cadre(4.75, 10.5, 14.5, 10) + Trace("M8 10.5V7.75a4 4 0 0 1 8 0v2.75M12 14.5v2"),
-        ["bouclier"] = Trace("M12 3.25 5 5.75v5.5c0 4.4 2.9 7.9 7 9.5 4.1-1.6 7-5.1 7-9.5v-5.5l-7-2.5ZM9 11.9l2.2 2.2L15.1 10"),
-        ["reglages"] = Trace("M3.5 7h8.25M16.25 7h4.25M3.5 17h4.25M12.25 17h8.25") + Rond(14, 7, 2.25) + Rond(10, 17, 2.25),
-        ["ecran"] = Cadre(3, 4.5, 18, 12) + Trace("M8.5 20h7M12 16.5V20"),
+        ["accueil"] = Cadre(3, 3, 7.75, 7.75, 2.5) + Cadre(13.25, 3, 7.75, 7.75, 2.5, false) + Cadre(3, 13.25, 7.75, 7.75, 2.5, false) + Rond(17.1, 17.1, 3.9),
+        ["clients"] = Rond(9, 7.5, 3.75) + Trace("M2.75 18.4c0-2.6 2.8-4.4 6.25-4.4s6.25 1.8 6.25 4.4c0 1-.8 1.85-1.8 1.85h-8.9c-1 0-1.8-.85-1.8-1.85ZM15.5 4a3.75 3.75 0 0 1 0 7M18 14.4c2 .7 3.25 2.15 3.25 4 0 1-.75 1.85-1.75 1.85h-.75"),
+        ["comptes"] = Trace("M3 11V6.75A2.75 2.75 0 0 1 5.75 4h9.5A2.25 2.25 0 0 1 17.5 6.25V7.5") + Cadre(3, 7.5, 18, 13) + Trace("M21 12h-3.75a2 2 0 0 0 0 4H21"),
+        ["epargne"] = $"""<ellipse cx="12" cy="6" rx="8" ry="3"{Teinte}/>""" + Trace("M4 6v6c0 1.65 3.6 3 8 3s8-1.35 8-3V6M4 12v6c0 1.65 3.6 3 8 3s8-1.35 8-3v-6"),
+        ["graphique"] = Fond("M3 16.5l5.3-5.3a1.5 1.5 0 0 1 2.1 0l2.9 2.9a1.5 1.5 0 0 0 2.1 0L21 8.5V20.5H3Z") + Trace("M3 16.5l5.3-5.3a1.5 1.5 0 0 1 2.1 0l2.9 2.9a1.5 1.5 0 0 0 2.1 0L21 8.25M15.75 7.75H21V13"),
+        ["activite"] = Trace("M2.75 12h3.6a1 1 0 0 0 .95-.7l2.2-6.8 5 15 2.2-6.8a1 1 0 0 1 .95-.7h3.6"),
+        ["globe"] = Rond(12, 12, 9) + Trace("M3 12h18") + """<ellipse cx="12" cy="12" rx="4" ry="9"/>""",
+        ["nouveau-client"] = Rond(10, 7.5, 4) + Trace("M13.25 14.4A9.6 9.6 0 0 0 10 13.9c-4 0-7.25 1.9-7.25 4.6 0 1.1.9 2 2 2h7.5M18 14.5v6M15 17.5h6"),
+        ["carte"] = Cadre(2.75, 4.75, 18.5, 14.5, teinte: false) + Fond("M2.75 9h18.5v3.25H2.75Z") + Trace("M2.75 9h18.5M6.75 15.25h4"),
+        ["liste"] = Cadre(3, 4, 4, 4, 1.4) + Cadre(3, 10, 4, 4, 1.4) + Cadre(3, 16, 4, 4, 1.4) + Trace("M11 6h10M11 12h10M11 18h10"),
+        ["horloge"] = Rond(12, 12, 9) + Trace("M12 7v5l3.4 2"),
+        ["balance"] = Trace("M12 3.5v17M7.75 20.5h8.5M5.25 7h13.5") + Forme("M5.25 7 2.5 13.5a2.95 2.95 0 0 0 5.5 0L5.25 7Z") + Forme("M18.75 7 16 13.5a2.95 2.95 0 0 0 5.5 0L18.75 7Z"),
+        ["telecharger"] = Fond("M3.5 14.5h17v2.75a3.25 3.25 0 0 1-3.25 3.25H6.75a3.25 3.25 0 0 1-3.25-3.25Z") + Trace("M3.5 14.5v2.75a3.25 3.25 0 0 0 3.25 3.25h10.5a3.25 3.25 0 0 0 3.25-3.25V14.5M12 3.5v11.25M7.5 10.25 12 14.75l4.5-4.5"),
+        ["cadenas"] = Cadre(4, 10, 16, 11) + Trace("M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10M12 14.25v2.5"),
+        ["bouclier"] = Forme("M12 2.75c2.2 1.7 4.7 2.6 7.5 2.75v5.75c0 4.7-3 8.3-7.5 10-4.5-1.7-7.5-5.3-7.5-10V5.5c2.8-.15 5.3-1.05 7.5-2.75Z") + Trace("M8.6 11.9 11 14.3l4.5-4.7"),
+        ["reglages"] = Trace("M3 7.5h8M17 7.5h4M3 16.5h4M13 16.5h8") + Rond(14, 7.5, 3) + Rond(10, 16.5, 3),
+        ["ecran"] = Cadre(2.75, 4, 18.5, 13) + Trace("M8 20.75h8M12 17v3.75"),
         // Actions
-        ["recherche"] = Rond(11, 11, 6.5) + Trace("m20 20-4.3-4.3"),
-        ["aide"] = Rond(12, 12, 8.5) + Trace("M9.6 9.5a2.45 2.45 0 0 1 4.8.7c0 1.65-2.4 2.1-2.4 3.4") + Point(12, 16.5),
-        ["cloche"] = Trace("M12 2.75v1.5M6.25 10a5.75 5.75 0 0 1 11.5 0v3.2c0 .7.25 1.4.7 1.95l1 1.2a.9.9 0 0 1-.7 1.5H5.25a.9.9 0 0 1-.7-1.5l1-1.2c.45-.55.7-1.25.7-1.95V10ZM9.75 20.5c.6.5 1.4.75 2.25.75s1.65-.25 2.25-.75"),
+        ["recherche"] = Rond(10.75, 10.75, 7, false) + Trace("m21 21-5.25-5.25"),
+        ["aide"] = Rond(12, 12, 9) + Trace("M9.4 9.4a2.65 2.65 0 0 1 5.2.75c0 1.8-2.6 2.2-2.6 3.6") + Point(12, 17),
+        ["cloche"] = Trace("M12 2.75v1.5M9.75 20.5c.6.5 1.4.75 2.25.75s1.65-.25 2.25-.75") + Forme("M6.25 10a5.75 5.75 0 0 1 11.5 0v3.2c0 .7.25 1.4.7 1.95l1 1.2a.9.9 0 0 1-.7 1.5H5.25a.9.9 0 0 1-.7-1.5l1-1.2c.45-.55.7-1.25.7-1.95V10Z"),
         ["plus"] = Trace("M12 5v14M5 12h14"),
-        ["fleche"] = Trace("M7.5 16.5l9-9M9.5 7.5h7v7"),
-        ["fleche-bas"] = Trace("M7.5 7.5l9 9M9.5 16.5h7v-7"),
-        ["chevron"] = Trace("M7 10l5 5 5-5"),
-        ["retour"] = Trace("M15 6l-6 6 6 6"),
-        ["suivant"] = Trace("M9 6l6 6-6 6"),
-        ["actualiser"] = Trace("M19.5 12a7.5 7.5 0 0 1-12.9 5.2M4.5 12a7.5 7.5 0 0 1 12.9-5.2M17.75 3.75v3.5h-3.5M6.25 20.25v-3.5h3.5"),
-        ["alerte"] = Trace("M10.3 4.75a2 2 0 0 1 3.4 0l6.9 11.75a2 2 0 0 1-1.7 3H5.1a2 2 0 0 1-1.7-3l6.9-11.75ZM12 9.25v3.75") + Point(12, 16.1),
-        ["info"] = Rond(12, 12, 8.5) + Trace("M12 11.25v5") + Point(12, 7.9),
-        ["oeil"] = Trace("M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z") + Rond(12, 12, 2.75),
-        ["oeil-barre"] = Trace("M10.7 5.6c.4-.07.85-.1 1.3-.1 6.1 0 9.5 6.5 9.5 6.5a13 13 0 0 1-1.7 2.4M6.6 7.1A13.4 13.4 0 0 0 2.5 12s3.4 6.5 9.5 6.5a9.4 9.4 0 0 0 5.2-1.5M9.9 9.9a3 3 0 1 0 4.2 4.2M3.5 3.5l17 17"),
-        ["coche"] = Trace("M5 12.5l4.5 4.5L19 7.5"),
-        ["fermer"] = Trace("M6.5 6.5l11 11M17.5 6.5l-11 11"),
+        ["fleche"] = Trace("M7 17 17 7M8.5 7H17v8.5"),
+        ["fleche-bas"] = Trace("M7 7l10 10M17 8.5V17H8.5"),
+        ["chevron"] = Trace("M6.5 9.5 12 15l5.5-5.5"),
+        ["retour"] = Trace("M14.75 5.5 8.25 12l6.5 6.5"),
+        ["suivant"] = Trace("M9.25 5.5l6.5 6.5-6.5 6.5"),
+        ["actualiser"] = Trace("M20.5 12a8.5 8.5 0 0 1-14.75 5.75L3.5 15.5M3.5 12a8.5 8.5 0 0 1 14.75-5.75L20.5 8.5M20.5 3.75V8.5h-4.75M3.5 20.25V15.5h4.75"),
+        ["alerte"] = Forme("M9.9 4.3a2.4 2.4 0 0 1 4.2 0l7.1 12.4a2.4 2.4 0 0 1-2.1 3.6H4.9a2.4 2.4 0 0 1-2.1-3.6L9.9 4.3Z") + Trace("M12 9v4.25") + Point(12, 16.6),
+        ["info"] = Rond(12, 12, 9) + Trace("M12 11.25v5.25") + Point(12, 7.6),
+        ["oeil"] = Trace("M2.25 12S5.75 5.25 12 5.25 21.75 12 21.75 12 18.25 18.75 12 18.75 2.25 12 2.25 12Z") + Rond(12, 12, 3),
+        ["oeil-barre"] = Trace("M10.7 5.35c.4-.07.85-.1 1.3-.1 6.25 0 9.75 6.75 9.75 6.75a13.4 13.4 0 0 1-1.8 2.55M6.5 6.95A13.8 13.8 0 0 0 2.25 12S5.75 18.75 12 18.75a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 1 0 4.2 4.2M3.5 3.5l17 17"),
+        ["coche"] = Trace("M4.75 12.75 9.5 17.5 19.5 7"),
+        ["fermer"] = Trace("M6 6l12 12M18 6 6 18"),
         // Objets de la banque
-        ["cle"] = Rond(8, 16, 4.25) + Trace("M11.1 12.9 19.75 4.25M16.25 7.75l3 3"),
-        ["especes"] = Cadre(3, 6, 18, 12) + Rond(12, 12, 2.6) + Point(6.75, 12, .9) + Point(17.25, 12, .9),
-        ["document"] = Trace("M13.75 3.5h-6A2.25 2.25 0 0 0 5.5 5.75v12.5a2.25 2.25 0 0 0 2.25 2.25h8.5a2.25 2.25 0 0 0 2.25-2.25V8.25L13.75 3.5ZM13.75 3.5v4.75h4.75M9 12.5h6M9 16h4"),
-        ["personne"] = Rond(12, 8, 3.75) + Trace("M4.75 20c.75-3.55 3.5-5.6 7.25-5.6s6.5 2.05 7.25 5.6"),
-        ["calendrier"] = Cadre(3.75, 5.25, 16.5, 15) + Trace("M3.75 10h16.5M8.25 3.25v4M15.75 3.25v4") + Point(8.25, 14) + Point(12, 14) + Point(15.75, 14),
-        ["debit"] = Trace("M12 19V5M5.5 11.5 12 5l6.5 6.5"),
-        ["credit"] = Trace("M12 5v14M5.5 12.5 12 19l6.5-6.5"),
-        ["badge"] = Cadre(3, 5, 18, 14) + Rond(8.5, 10.5, 1.9) + Trace("M5.75 15.75c.45-1.35 1.45-2.1 2.75-2.1s2.3.75 2.75 2.1M14.5 10h3.5M14.5 14h2.25"),
-        ["code-otp"] = Cadre(2.5, 7, 19, 10) + Point(7.5, 12, 1.15) + Point(12, 12, 1.15) + Point(16.5, 12, 1.15),
+        ["cle"] = Rond(8, 16, 4.75) + Trace("M11.4 12.6 20.5 3.5M16 8l3.25 3.25"),
+        ["especes"] = Cadre(2.5, 5.5, 19, 13, teinte: false) + Rond(12, 12, 3) + Point(6.5, 12, 1) + Point(17.5, 12, 1),
+        ["document"] = Forme("M13.5 3H7.75A2.75 2.75 0 0 0 5 5.75v12.5A2.75 2.75 0 0 0 7.75 21h8.5A2.75 2.75 0 0 0 19 18.25V8.5L13.5 3Z") + Trace("M13.5 3v3.5a2 2 0 0 0 2 2H19M9 13h6M9 16.75h4"),
+        ["personne"] = Rond(12, 7.5, 4) + Trace("M4.5 18.5c0-2.75 3.3-4.75 7.5-4.75s7.5 2 7.5 4.75c0 1.1-.9 2-2 2h-11c-1.1 0-2-.9-2-2Z"),
+        ["calendrier"] = Cadre(3, 4.75, 18, 16.25, teinte: false) + Fond("M3 9.75V8a3.25 3.25 0 0 1 3.25-3.25h11.5A3.25 3.25 0 0 1 21 8v1.75Z") + Trace("M3 9.75h18M8 2.75v4M16 2.75v4") + Point(8, 14.25) + Point(12, 14.25) + Point(16, 14.25),
+        ["debit"] = Trace("M12 19.5v-15M5.5 11 12 4.5l6.5 6.5"),
+        ["credit"] = Trace("M12 4.5v15M5.5 13l6.5 6.5 6.5-6.5"),
+        ["badge"] = Cadre(2.5, 4.5, 19, 15, teinte: false) + Rond(8.5, 10.25, 2.25) + Trace("M5.25 16c.4-1.7 1.65-2.6 3.25-2.6s2.85.9 3.25 2.6M14.75 10h3.75M14.75 14h2.5"),
+        ["code-otp"] = Cadre(2, 6.5, 20, 11) + Point(7.25, 12, 1.25) + Point(12, 12, 1.25) + Point(16.75, 12, 1.25),
     };
 
     /// <summary>Épaisseur visée à l'écran, en pixels : une petite icône n'a pas un trait plus maigre qu'une grande.</summary>
-    private const double TraitAffiche = 1.5;
+    private const double TraitAffiche = 1.6;
 
     public static bool Existe(string nom) => Formes.ContainsKey(nom);
 

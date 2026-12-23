@@ -111,7 +111,7 @@
             <sb-champ for="MotDePasse" libelle="Confirmez avec votre mot de passe" type="password" autocomplete="current-password" />
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 @f.Confirmation
             </label>
             @if (Model.ConfirmationManquante)

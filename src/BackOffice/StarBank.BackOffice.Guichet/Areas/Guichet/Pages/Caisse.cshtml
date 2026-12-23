@@ -114,7 +114,7 @@
                     @foreach (var o in vue.ApresCloture)
                     {
                         <li class="op">
-                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="20" /></span>
                             <span class="op-corps">
                                 <span class="ell op-libelle">@o.Titulaire</span>
                                 <span class="ell op-meta">Décidée à @o.HeureDecision · @o.Libelle · <span class="mono">@o.Compte</span> · <span class="mono">@o.Reference</span></span>
@@ -134,11 +134,7 @@
                     <p class="sb-meta">Numéro de compte ou nom du titulaire, puis dépôt ou retrait.</p>
                 </div>
                 <form method="get" action="@LiensGuichet.Comptes" role="search" class="guichet-recherche">
-                    <label class="fw tr fw--recherche">
-                        <sb-icone nom="recherche" taille="18" />
-                        <input type="search" name="q" aria-label="Rechercher un compte" placeholder="CPT-0091 ou Houénou…" maxlength="@VueComptesGuichet.LongueurMaxRecherche" autocomplete="off">
-                    </label>
-                    <sb-bouton variante="Secondaire" type="submit" compact>Rechercher</sb-bouton>
+                    <sb-recherche libelle="Rechercher un compte" indication="CPT-0091 ou Houénou…" longueur-max="@VueComptesGuichet.LongueurMaxRecherche" />
                 </form>
             </div>
         </section>
@@ -166,7 +162,7 @@
                     @foreach (var o in vue.Lignes)
                     {
                         <li class="op">
-                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="20" /></span>
                             <span class="op-corps">
                                 <span class="ell op-libelle">@o.Titulaire</span>
                                 <span class="ell op-meta">@o.Heure · @o.Libelle · <span class="mono">@o.Compte</span> · <span class="mono">@o.Reference</span></span>

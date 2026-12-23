@@ -36,7 +36,7 @@
                     else
                     {
                         <details class="sb-groupe" open="@g.Ouvert">
-                            <summary class="sb-groupe-titre tr"><span class="ell">@g.Libelle</span>@if (g.Compteur is { } n){<span class="sb-badge">@n</span>}<sb-icone nom="chevron" taille="16" /></summary>
+                            <summary class="sb-groupe-titre tr"><span class="ell">@g.Libelle</span>@if (g.Compteur is { } n){<span class="sb-badge">@n</span>}<sb-icone nom="chevron" taille="18" /></summary>
                             <div class="sb-groupe-liens">
                                 @foreach (var lien in g.Liens.Concat(g.Raccourcis))
                                 {
@@ -48,27 +48,24 @@
                 }
             </nav>
             <div class="sb-session">
-                <a href="/Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="18" />Aide</a>
+                <a href="/Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="22" />Aide</a>
                 <form method="post" asp-page="/Deconnexion" asp-area="">
-                    <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="cadenas" taille="18" />Verrouiller le poste</button>
+                    <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="cadenas" taille="22" />Verrouiller le poste</button>
                 </form>
-                <p class="sb-session-etat"><span class="point-ok" aria-hidden="true"></span><span>@menu.ExpireDans<span class="sb-session-poste">@menu.Poste</span></span></p>
+                <p class="sb-session-etat"><span class="point-ok" aria-hidden="true"></span><span>@menu.ExpireDans</span><span class="sb-session-poste ell" title="@menu.Poste">@menu.Poste</span></p>
             </div>
         </aside>
         <main class="sb-main">
             <div class="sb-top">
-                <nav class="sb-crumb" aria-label="Fil d'Ariane"><a href="/">StarBank</a><sb-icone nom="suivant" taille="16" /><span>@fil</span><sb-icone nom="suivant" taille="16" /><span class="sb-crumb-courant">@ViewData["Title"]</span></nav>
+                <nav class="sb-crumb" aria-label="Fil d'Ariane"><a href="/">StarBank</a><sb-icone nom="suivant" taille="18" /><span>@fil</span><sb-icone nom="suivant" taille="18" /><span class="sb-crumb-courant">@ViewData["Title"]</span></nav>
                 @if (menu.UrlRecherche is not null)
                 {
                     <form method="get" action="@menu.UrlRecherche" role="search" class="sb-recherche">
-                        <label class="sb-search">
-                            <sb-icone nom="recherche" taille="18" />
-                            <input type="search" name="q" aria-label="Rechercher" placeholder="Rechercher">
-                        </label>
+                        <sb-recherche libelle="Rechercher" indication="Rechercher" />
                     </form>
                 }
                 <div class="sb-top-actions">
-                    <p class="sb-date"><sb-icone nom="calendrier" taille="16" />@menu.Aujourdhui</p>
+                    <p class="sb-date"><sb-icone nom="calendrier" taille="18" />@menu.Aujourdhui</p>
                     <a href="/Notifications" class="ib ib--nu tr" aria-label="@(menu.Annonces.Count == 0 ? "Notifications" : $"Notifications : {menu.Annonces.Count} à traiter")"><sb-icone nom="cloche" taille="28" />@if (menu.Annonces.Count > 0){<span class="ib-point" aria-hidden="true"></span>}</a>
                     <p class="sb-role" title="@menu.NomEmploye">@menu.LibelleRole</p>
                     @if (menu.ActionPrincipale is { } action)

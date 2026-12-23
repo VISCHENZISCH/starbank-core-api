@@ -204,7 +204,7 @@ public static class FormatTableau
         Millions, v => (v / 1_000_000m).ToString("#,0.##", Nombres) + "\u00A0M",
         (avant, apres) => avant.Valeur == 0 ? $"contre 0 en {avant.Libelle.ToLowerInvariant()}"
             : $"{Signe(apres.Valeur - avant.Valeur)}{Math.Abs((apres.Valeur - avant.Valeur) / avant.Valeur * 100m).ToString("0.0", Nombres)} % sur {avant.Libelle.ToLowerInvariant()}",
-        plusPetitPas: 10_000, depuisZero: false);
+        plusPetitPas: 10_000, depuisZero: false, courbe: true);
 
     public static TacheVue Tache(TacheConseiller t) => new(t.Titre, t.Detail,
         t.Type switch

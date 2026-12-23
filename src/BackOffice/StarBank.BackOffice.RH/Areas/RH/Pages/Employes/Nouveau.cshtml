@@ -7,7 +7,7 @@
 
 <div class="sb-entete-ligne">
     <div class="sb-entete-id">
-        <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@LiensRH.Employes" class="ib tr" aria-label="Retour aux employés"><sb-icone nom="retour" taille="20" /></a>
         <div class="sb-entete">
             <h1 class="sb-h1">Nouvel employé</h1>
         </div>
@@ -16,7 +16,7 @@
         @foreach (var e in VueNouvelEmploye.Etapes(Model.Etape))
         {
             <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
-                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="16" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
             </li>
         }
     </ol>

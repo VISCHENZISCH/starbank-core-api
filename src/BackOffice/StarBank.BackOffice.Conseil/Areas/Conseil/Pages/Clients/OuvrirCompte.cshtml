@@ -14,9 +14,9 @@
 
 <div class="sb-entete-ligne">
     <div class="sb-entete-id">
-        <a href="@retour" class="ib tr" aria-label="@(vue is null ? "Retour à mes clients" : "Retour à la fiche client")"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@retour" class="ib tr" aria-label="@(vue is null ? "Retour à mes clients" : "Retour à la fiche client")"><sb-icone nom="retour" taille="20" /></a>
         <div class="sb-entete">
-            <p class="sb-caption fil">Nouveau compte @if (vue is not null){<sb-icone nom="suivant" taille="14" /><span class="mono">@vue.Numero</span>}</p>
+            <p class="sb-caption fil">Nouveau compte @if (vue is not null){<sb-icone nom="suivant" taille="16" /><span class="mono">@vue.Numero</span>}</p>
             <h1 class="sb-h1">Ouvrir un compte</h1>
         </div>
     </div>
@@ -24,7 +24,7 @@
         @foreach (var e in VueOuvertureCompte.Etapes(Model.Etape))
         {
             <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
-                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="16" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
             </li>
         }
     </ol>
@@ -43,11 +43,7 @@ else if (Model.Etape == EtapeOuverture.Client)
                 <p class="sb-meta">Seuls les clients de votre portefeuille apparaissent.</p>
             </div>
             <form method="get" action="@LiensConseil.OuvrirCompte" role="search">
-                <label class="fw tr fw--recherche">
-                    <sb-icone nom="recherche" taille="18" />
-                    <input type="search" name="q" value="@Model.Q" aria-label="Rechercher un client" placeholder="Nom ou n° client…" maxlength="@VueMesClients.LongueurMaxRecherche" autocomplete="off">
-                </label>
-                <button type="submit" class="sr-only">Rechercher</button>
+                <sb-recherche libelle="Rechercher un client" indication="Nom ou n° client…" valeur="@Model.Q" longueur-max="@VueMesClients.LongueurMaxRecherche" />
             </form>
         </div>
         @if (Model.Choix.Count == 0)
@@ -68,7 +64,7 @@ else if (Model.Etape == EtapeOuverture.Client)
                             <span class="ell op-libelle">@c.Nom</span>
                             <span class="ell op-meta">@c.Ligne</span>
                         </span>
-                        <span class="ra"><sb-icone nom="suivant" taille="16" /></span>
+                        <span class="ra"><sb-icone nom="suivant" taille="18" /></span>
                     </a>
                 }
             </div>

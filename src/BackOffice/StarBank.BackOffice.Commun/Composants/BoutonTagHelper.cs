@@ -62,11 +62,11 @@ public sealed class BoutonTagHelper : TagHelper
         if (rondNoir)
         {
             var trait = Icone == "plus" ? 2.6 : 2.4;
-            output.Content.SetHtmlContent($"{contenu}<span class=\"bp-rond\">{Icones.Svg(Icone!, 16, trait)}</span>");
+            output.Content.SetHtmlContent($"{contenu}<span class=\"bp-rond\">{Icones.Svg(Icone!, 18, trait)}</span>");
         }
         else if (Icone is not null)
         {
-            output.Content.SetHtmlContent($"{Icones.Svg(Icone, 16)}{contenu}");
+            output.Content.SetHtmlContent($"{Icones.Svg(Icone, 18)}{contenu}");
         }
         else
         {

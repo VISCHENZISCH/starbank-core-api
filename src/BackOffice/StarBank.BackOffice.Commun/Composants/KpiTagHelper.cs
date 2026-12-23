@@ -58,7 +58,7 @@ public sealed class KpiTagHelper : TagHelper
         output.Attributes.SetAttribute("class", "sb-kpi");
 
         var icone = Icone ?? IconesParLibelle.GetValueOrDefault(Libelle);
-        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone, 16)}</span>";
+        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone, 20)}</span>";
         var html = $"<div class=\"sb-kpi-tete\">{pictogramme}<p class=\"sb-caption\">{Html.E(Libelle)}</p></div>";
         if (Chargement)
         {
@@ -77,7 +77,7 @@ public sealed class KpiTagHelper : TagHelper
             html += $"<p class=\"sb-kpi-valeur{(vide ? " sb-kpi-valeur--vide" : "")}\">{Html.E(Valeur ?? "—")}<span class=\"sb-unite\">{Html.E(Unite ?? "")}</span></p>";
             if (Jauge is { } part)
                 html += $"<div class=\"jauge\" aria-hidden=\"true\"><span class=\"l-{Math.Clamp(part, 0, 100)}\"></span></div>";
-            var fleche = Tendance == TendanceKpi.Hausse ? Icones.Svg("fleche", 14) : "";
+            var fleche = Tendance == TendanceKpi.Hausse ? Icones.Svg("fleche", 16) : "";
             html += $"<p class=\"{classeSous}\">{fleche}{Html.E(Sous ?? "")}</p>";
         }
         output.Content.SetHtmlContent(html);

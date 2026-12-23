@@ -8,7 +8,7 @@
 @if (vue is null)
 {
     <div class="sb-entete-id">
-        <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="20" /></a>
         <div class="sb-entete">
             <p class="sb-caption">Comptes</p>
             <h1 class="sb-h1">Compte</h1>
@@ -20,9 +20,9 @@
 
 <div class="sb-entete-ligne">
     <div class="sb-entete-id">
-        <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@LiensConseil.Comptes" class="ib tr" aria-label="Retour aux comptes"><sb-icone nom="retour" taille="20" /></a>
         <div class="sb-entete">
-            <p class="sb-caption fil">Comptes<sb-icone nom="suivant" taille="14" /><span class="mono">@vue.NumeroClient</span></p>
+            <p class="sb-caption fil">Comptes<sb-icone nom="suivant" taille="16" /><span class="mono">@vue.NumeroClient</span></p>
             <h1 class="sb-h1">@vue.Libelle <span class="mono titre-mono">@vue.Numero</span></h1>
             <div class="sb-rangee">
                 <span class="sb-texte-2">@vue.Titulaire</span>
@@ -78,7 +78,7 @@
                     @foreach (var o in vue.Operations)
                     {
                         <li class="op">
-                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                            <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="20" /></span>
                             <span class="op-corps">
                                 <span class="ell op-libelle">@o.Libelle</span>
                                 <span class="ell op-meta">@o.Quand</span>
@@ -100,7 +100,7 @@
                     <span class="ell op-libelle">@vue.Titulaire</span>
                     <span class="ell op-meta">@vue.LigneTitulaire</span>
                 </span>
-                <span class="ra"><sb-icone nom="suivant" taille="16" /></span>
+                <span class="ra"><sb-icone nom="suivant" taille="18" /></span>
             </a>
             <sb-bouton variante="Secondaire" href="@vue.UrlOuvrirCompte" icone="carte" compact class="self-start">Ouvrir un autre compte</sb-bouton>
         </section>
@@ -140,7 +140,7 @@
                       placeholder="@(bloquer ? "Ex. soupçon de fraude signalé par le client à l'agence" : "Ex. vérifications terminées, identité du client confirmée")" />
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 @(bloquer ? $"Je confirme le blocage du compte {vue.Numero}" : $"Je confirme le déblocage du compte {vue.Numero}")
             </label>
             @if (Model.ConfirmationManquante)

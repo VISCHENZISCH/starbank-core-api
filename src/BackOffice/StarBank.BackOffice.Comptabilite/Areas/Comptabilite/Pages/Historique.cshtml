@@ -35,11 +35,7 @@
                 }
             </fieldset>
         </div>
-        <label class="fw tr fw--recherche">
-            <sb-icone nom="recherche" taille="18" />
-            <input id="q-historique" type="search" name="q" value="@vue.Texte" aria-label="Rechercher une décision" placeholder="Réf., client, compte ou employé…" maxlength="@VueHistorique.LongueurMaxRecherche" autocomplete="off">
-        </label>
-        <button type="submit" class="sr-only">Rechercher</button>
+        <sb-recherche champ="q-historique" libelle="Rechercher une décision" indication="Réf., client, compte ou employé…" valeur="@vue.Texte" longueur-max="@VueHistorique.LongueurMaxRecherche" />
     </form>
     <div id="resultats-historique" class="resultats">
         <partial name="@StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.HistoriqueModel.VueResultats" model="vue" />

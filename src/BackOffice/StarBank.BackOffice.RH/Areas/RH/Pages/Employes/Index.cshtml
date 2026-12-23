@@ -28,11 +28,7 @@
                 <label class="fp tr"><input type="radio" name="filtre" value="@f.Valeur" checked="@f.Actif">@f.Libelle</label>
             }
         </fieldset>
-        <label class="fw tr fw--recherche">
-            <sb-icone nom="recherche" taille="18" />
-            <input id="q-employes" type="search" name="q" value="@vue.Texte" aria-label="Rechercher un employé" placeholder="Nom, matricule, identifiant…" maxlength="@VueEmployes.LongueurMaxRecherche" autocomplete="off">
-        </label>
-        <button type="submit" class="sr-only">Rechercher</button>
+        <sb-recherche champ="q-employes" libelle="Rechercher un employé" indication="Nom, matricule, identifiant…" valeur="@vue.Texte" longueur-max="@VueEmployes.LongueurMaxRecherche" />
     </form>
     <div id="resultats-employes" class="resultats">
         <partial name="@StarBank.BackOffice.RH.Areas.RH.Pages.Employes.IndexModel.VueResultats" model="vue" />

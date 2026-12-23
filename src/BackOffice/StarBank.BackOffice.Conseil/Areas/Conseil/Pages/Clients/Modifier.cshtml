@@ -6,13 +6,13 @@
     var generale = ViewData.ModelState.TryGetValue(VueModificationClient.ErreurGenerale, out var g) && g.Errors.Count > 0 ? g.Errors[0].ErrorMessage : null;
 }
 <div class="sb-entete-id">
-    <a href="@(vue?.UrlFiche ?? LiensConseil.MesClients)" class="ib tr" aria-label="Retour à la fiche client"><sb-icone nom="retour" taille="18" /></a>
+    <a href="@(vue?.UrlFiche ?? LiensConseil.MesClients)" class="ib tr" aria-label="Retour à la fiche client"><sb-icone nom="retour" taille="20" /></a>
     @if (vue is not null)
     {
         <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
     }
     <div class="sb-entete">
-        <p class="sb-caption fil">Mes clients<sb-icone nom="suivant" taille="14" />@if (vue is not null){<span class="mono">@vue.Numero</span>}else{<text>Fiche</text>}</p>
+        <p class="sb-caption fil">Mes clients<sb-icone nom="suivant" taille="16" />@if (vue is not null){<span class="mono">@vue.Numero</span>}else{<text>Fiche</text>}</p>
         <h1 class="sb-h1">Modifier la fiche</h1>
         @if (vue is not null)
         {
@@ -53,7 +53,7 @@
                       placeholder="Ex. changement de numéro signalé par le client en agence, pièce présentée" />
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 J'ai vérifié l'identité de @vue.Nom avant de modifier ses coordonnées
             </label>
             @if (Model.ConfirmationManquante)

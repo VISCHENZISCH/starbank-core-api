@@ -32,10 +32,7 @@
                     <label class="fp tr"><input type="radio" name="type" value="@f.Valeur" checked="@f.Actif">@f.Libelle</label>
                 }
             </fieldset>
-            <label class="fw tr fw--recherche">
-                <sb-icone nom="recherche" taille="18" />
-                <input id="q-comptes" type="search" name="q" value="@vue.Texte" aria-label="Rechercher un compte" placeholder="N° de compte, titulaire…" maxlength="@VueMesClients.LongueurMaxRecherche" autocomplete="off">
-            </label>
+            <sb-recherche champ="q-comptes" libelle="Rechercher un compte" indication="N° de compte, titulaire…" valeur="@vue.Texte" longueur-max="@VueMesClients.LongueurMaxRecherche" />
         </div>
         <fieldset id="statuts-comptes" class="seg seg--nuit seg--debut">
             <legend class="sr-only">Statut</legend>

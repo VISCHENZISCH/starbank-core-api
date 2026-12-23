@@ -12,9 +12,9 @@
 
 <div class="sb-entete-ligne">
     <div class="sb-entete-id">
-        <a href="@LiensGuichet.Caisse" class="ib tr" aria-label="Retour à la caisse"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@LiensGuichet.Caisse" class="ib tr" aria-label="Retour à la caisse"><sb-icone nom="retour" taille="20" /></a>
         <div class="sb-entete">
-            <p class="sb-caption fil">Guichet @if (vue is not null){<sb-icone nom="suivant" taille="14" /><span class="mono">@vue.Numero</span>}</p>
+            <p class="sb-caption fil">Guichet @if (vue is not null){<sb-icone nom="suivant" taille="16" /><span class="mono">@vue.Numero</span>}</p>
             <h1 class="sb-h1">@titre</h1>
         </div>
     </div>
@@ -22,7 +22,7 @@
         @foreach (var e in VueOperation.Etapes(Model.Etape, Model.Sens))
         {
             <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
-                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="14" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
+                <span class="etape-n">@if (e.Faite){<sb-icone nom="coche" taille="16" trait="2.6" />}else{@e.Numero}</span>@e.Libelle
             </li>
         }
     </ol>
@@ -42,11 +42,7 @@ else if (Model.Etape == EtapeOperation.Compte)
             </div>
             <form method="get" action="@LiensGuichet.Operation" role="search" class="guichet-recherche">
                 <input type="hidden" name="sens" value="@code">
-                <label class="fw tr fw--recherche">
-                    <sb-icone nom="recherche" taille="18" />
-                    <input type="search" name="q" value="@Model.Q" aria-label="Rechercher un compte" placeholder="N° de compte ou titulaire…" maxlength="@VueComptesGuichet.LongueurMaxRecherche" autocomplete="off">
-                </label>
-                <sb-bouton variante="Secondaire" type="submit" compact>Rechercher</sb-bouton>
+                <sb-recherche libelle="Rechercher un compte" indication="N° de compte ou titulaire…" valeur="@Model.Q" longueur-max="@VueComptesGuichet.LongueurMaxRecherche" />
             </form>
         </div>
         @if (Model.Choix.Count == 0)
@@ -71,7 +67,7 @@ else if (Model.Etape == EtapeOperation.Compte)
                         {
                             <sb-pastille statut="Erreur">Bloqué</sb-pastille>
                         }
-                        <span class="ra"><sb-icone nom="suivant" taille="16" /></span>
+                        <span class="ra"><sb-icone nom="suivant" taille="18" /></span>
                     </a>
                 }
             </div>
@@ -231,7 +227,7 @@ else if (vue is not null)
                 <input type="hidden" name="Cle" value="@d.Cle">
                 <label class="cb tr">
                     <input type="checkbox" name="Confirme" value="true" class="sr-only" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
-                    <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                    <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                     @vue.Confirmation
                 </label>
                 @if (Model.ConfirmationManquante)

@@ -8,7 +8,7 @@
 @if (vue is null)
 {
     <div class="sb-entete-id">
-        <a href="@LiensConseil.MesClients" class="ib tr" aria-label="Retour à mes clients"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@LiensConseil.MesClients" class="ib tr" aria-label="Retour à mes clients"><sb-icone nom="retour" taille="20" /></a>
         <div class="sb-entete">
             <p class="sb-caption">Mes clients</p>
             <h1 class="sb-h1">Fiche client</h1>
@@ -20,10 +20,10 @@
 
 <div class="sb-entete-ligne">
     <div class="sb-entete-id">
-        <a href="@LiensConseil.MesClients" class="ib tr" aria-label="Retour à mes clients"><sb-icone nom="retour" taille="18" /></a>
+        <a href="@LiensConseil.MesClients" class="ib tr" aria-label="Retour à mes clients"><sb-icone nom="retour" taille="20" /></a>
         <span class="avatar avatar--64" aria-hidden="true">@vue.Initiales</span>
         <div class="sb-entete">
-            <p class="sb-caption fil">Mes clients<sb-icone nom="suivant" taille="14" /><span class="mono">@vue.Numero</span></p>
+            <p class="sb-caption fil">Mes clients<sb-icone nom="suivant" taille="16" /><span class="mono">@vue.Numero</span></p>
             <h1 class="sb-h1">@vue.Nom</h1>
             <div class="sb-rangee">
                 <span class="sb-texte-2">@vue.SousTitre</span>
@@ -48,7 +48,6 @@
                     <h2 id="t-comptes" class="sb-caption">@vue.TitreEncours</h2>
                     <p class="sb-display">@vue.Encours<span class="sb-unite"> FCFA</span></p>
                 </div>
-                <div class="spark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
             @foreach (var c in vue.Comptes)
             {
@@ -58,7 +57,7 @@
                         <p class="compte-meta">@c.Meta</p>
                     </div>
                     <p class="compte-solde">@c.Solde</p>
-                    <a href="@c.Href" class="ra tr" aria-label="Ouvrir le compte @c.Numero"><sb-icone nom="suivant" taille="16" /></a>
+                    <a href="@c.Href" class="ra tr" aria-label="Ouvrir le compte @c.Numero"><sb-icone nom="suivant" taille="18" /></a>
                 </div>
             }
         </section>
@@ -180,7 +179,7 @@
                       placeholder="@(geler ? "Ex. perte du téléphone signalée par le client à l'agence" : "Ex. téléphone retrouvé, identité vérifiée au guichet")" />
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 @(geler ? $"Je confirme le gel de l'accès en ligne de {vue.Nom}" : $"Je confirme la réactivation de l'accès en ligne de {vue.Nom}")
             </label>
             @if (Model.ConfirmationManquante)
@@ -225,7 +224,7 @@
             }
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-code-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 J'ai vérifié l'identité de @vue.Nom
             </label>
             @if (Model.ConfirmationManquante)
@@ -263,7 +262,7 @@
             }
             <label class="cb tr">
                 <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-demande-err" : null)">
-                <span class="cb-case"><sb-icone nom="coche" taille="14" trait="3" /></span>
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
                 J'ai vérifié l'identité de @vue.Nom
             </label>
             @if (Model.ConfirmationManquante)

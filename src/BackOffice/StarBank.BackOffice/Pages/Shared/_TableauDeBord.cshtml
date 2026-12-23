@@ -27,7 +27,7 @@
         <form method="get" action="/" hx-get="/">
             <input type="hidden" name="periode" value="@Model.CodePeriode">
             <input type="hidden" name="echelle" value="@Model.CodeEchelle">
-            <button type="submit" class="ib tr" aria-label="Actualiser"><sb-icone nom="actualiser" taille="18" /></button>
+            <button type="submit" class="ib tr" aria-label="Actualiser"><sb-icone nom="actualiser" taille="20" /></button>
         </form>
     </div>
 </div>
@@ -102,12 +102,12 @@
                 @foreach (var t in Model.Taches)
                 {
                     <a href="@t.Href" class="tk tr">
-                        <span class="op-icone"><sb-icone nom="@t.Icone" taille="18" /></span>
+                        <span class="op-icone"><sb-icone nom="@t.Icone" taille="20" /></span>
                         <span class="op-corps">
                             <span class="ell op-libelle">@t.Titre</span>
                             <span class="ell op-meta">@t.Detail</span>
                         </span>
-                        <span class="tk-suite"><sb-icone nom="suivant" taille="16" /></span>
+                        <span class="tk-suite"><sb-icone nom="suivant" taille="18" /></span>
                     </a>
                 }
             </div>
@@ -125,7 +125,7 @@
         else
         {
             <div class="vide vide--taches">
-                <span class="vide-ok"><sb-icone nom="coche" taille="18" trait="2.6" /></span>
+                <span class="vide-ok"><sb-icone nom="coche" taille="20" trait="2.6" /></span>
                 <p class="vide-titre">Rien à traiter</p>
                 <p class="vide-texte">Les demandes d'accès en ligne et les dépôts à confirmer apparaîtront ici.</p>
             </div>
@@ -136,7 +136,7 @@
 <section aria-labelledby="@p-activite" class="sb-carte sb-carte--tableau">
     <div class="sb-carte-tete">
         <h2 id="@p-activite" class="sb-titre-carte">Activité récente</h2>
-        <a href="@VueTableauDeBord.UrlMesClients" class="carte-lien carte-lien--tete tr">Voir mes clients <sb-icone nom="suivant" taille="16" /></a>
+        <a href="@VueTableauDeBord.UrlMesClients" class="carte-lien carte-lien--tete tr">Voir mes clients <sb-icone nom="suivant" taille="18" /></a>
     </div>
     @if (donnees && Model.Activites.Count > 0)
     {

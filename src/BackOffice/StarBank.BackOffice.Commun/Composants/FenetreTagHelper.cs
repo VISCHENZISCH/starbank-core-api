@@ -46,7 +46,7 @@ public sealed class FenetreTagHelper : TagHelper
         var tete = $"<h2 id=\"{Html.E(idTitre)}\" class=\"sb-h1\">{Html.E(Titre)}</h2>";
         if (SurTitre is not null) tete = $"<div class=\"sb-pile\"><p class=\"{classeSurTitre}\">{Html.E(SurTitre)}</p>{tete}</div>";
         if (FermerHref is not null)
-            tete = $"<div class=\"fenetre-tete\">{tete}<a href=\"{Html.E(FermerHref)}\" class=\"ib ib--s2 tr\" aria-label=\"Fermer\">{Icones.Svg("fermer", 18)}</a></div>";
+            tete = $"<div class=\"fenetre-tete\">{tete}<a href=\"{Html.E(FermerHref)}\" class=\"ib ib--s2 tr\" aria-label=\"Fermer\">{Icones.Svg("fermer", 20)}</a></div>";
         if (Succes) tete = $"<span class=\"fenetre-ok\">{Icones.Svg("coche", 22, 2.6)}</span>{tete}";
 
         var classes = "fenetre" + (Large ? " fenetre--640" : "") + (Serree ? " fenetre--g16" : "");

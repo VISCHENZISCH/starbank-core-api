@@ -43,11 +43,7 @@
                 }
             </fieldset>
         </div>
-        <label class="fw tr fw--recherche">
-            <sb-icone nom="recherche" taille="18" />
-            <input id="q-journal" type="search" name="q" value="@vue.Texte" aria-label="Rechercher dans le journal" placeholder="Employé, action, ressource ou adresse IP…" maxlength="@VueJournalAudit.LongueurMaxRecherche" autocomplete="off">
-        </label>
-        <button type="submit" class="sr-only">Rechercher</button>
+        <sb-recherche champ="q-journal" libelle="Rechercher dans le journal" indication="Employé, action, ressource ou adresse IP…" valeur="@vue.Texte" longueur-max="@VueJournalAudit.LongueurMaxRecherche" />
     </form>
     <div id="resultats-journal" class="resultats">
         <partial name="@StarBank.BackOffice.Administration.Areas.Administration.Pages.JournalModel.VueResultats" model="vue" />

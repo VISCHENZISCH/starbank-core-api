@@ -26,7 +26,7 @@ public sealed class BandeauErreurTagHelper : TagHelper
         var bouton = ReessayerHref is null ? "" :
             $"<a href=\"{Html.E(ReessayerHref)}\" class=\"bp tr\">Réessayer</a>";
         output.Content.SetHtmlContent(
-            $"<span class=\"bandeau-err-icone\">{Icones.Svg("alerte", 18)}</span>" +
+            $"<span class=\"bandeau-err-icone\">{Icones.Svg("alerte", 20)}</span>" +
             $"<div class=\"bandeau-err-corps\"><p class=\"bandeau-err-titre\">{Html.E(Titre)}</p><p class=\"bandeau-err-texte\">{texte}</p></div>" +
             bouton);
     }

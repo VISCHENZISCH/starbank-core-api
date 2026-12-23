@@ -18,19 +18,19 @@
         <nav class="sb-rangee" aria-label="Changer de jour">
             @if (vue.UrlPrecedent is { } precedent)
             {
-                <a href="@precedent" class="ib tr" aria-label="Jour précédent"><sb-icone nom="retour" taille="18" /></a>
+                <a href="@precedent" class="ib tr" aria-label="Jour précédent"><sb-icone nom="retour" taille="20" /></a>
             }
             else
             {
-                <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="retour" taille="18" /></span>
+                <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="retour" taille="20" /></span>
             }
             @if (vue.UrlSuivant is { } suivant)
             {
-                <a href="@suivant" class="ib tr" aria-label="Jour suivant"><sb-icone nom="suivant" taille="18" /></a>
+                <a href="@suivant" class="ib tr" aria-label="Jour suivant"><sb-icone nom="suivant" taille="20" /></a>
             }
             else
             {
-                <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="suivant" taille="18" /></span>
+                <span class="ib ib--inactif" aria-hidden="true"><sb-icone nom="suivant" taille="20" /></span>
             }
         </nav>
         @if (vue.PeutExporter)

@@ -11,7 +11,7 @@ else
         @foreach (var o in Model.Operations)
         {
             <li class="op">
-                <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="18" /></span>
+                <span class="op-icone @(o.Credit ? "op-icone--credit" : "op-icone--debit")"><sb-icone nom="@(o.Credit ? "credit" : "debit")" taille="20" /></span>
                 <span class="op-corps">
                     <span class="ell op-libelle">@o.Libelle</span>
                     <span class="ell op-meta">@o.Quand · <span class="mono">@o.Compte</span></span>

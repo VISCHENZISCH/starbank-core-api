@@ -15,7 +15,7 @@
     </div>
     <div class="sb-entete-actions">
         <sb-bouton variante="Secondaire" href="@LiensAdministration.Journal" icone="bouclier">Journal d'audit</sb-bouton>
-        <a href="@LiensAdministration.TableauDeBord" class="ib tr" aria-label="Actualiser"><sb-icone nom="actualiser" taille="18" /></a>
+        <a href="@LiensAdministration.TableauDeBord" class="ib tr" aria-label="Actualiser"><sb-icone nom="actualiser" taille="20" /></a>
     </div>
 </div>
 
@@ -39,7 +39,7 @@
                 <h2 id="t-parjour" class="sb-titre-carte">Actions sensibles par jour</h2>
                 <p class="sb-meta">@(vue.Chaleur is { } c0 ? $"{c0.Resume} au total sur la période" : "Journal indisponible")</p>
             </div>
-            <a href="@(LiensAdministration.Journal)?periode=7j&amp;filtre=sensibles" class="carte-lien carte-lien--tete tr">Voir le détail <sb-icone nom="suivant" taille="16" /></a>
+            <a href="@(LiensAdministration.Journal)?periode=7j&amp;filtre=sensibles" class="carte-lien carte-lien--tete tr">Voir le détail <sb-icone nom="suivant" taille="18" /></a>
         </div>
         @if (vue.Chaleur?.ParJour is { } parJour)
         {
@@ -81,7 +81,7 @@
             </div>
             @if (tr.EnAttente > 0)
             {
-                <a href="/Comptabilite/TransactionsEnAttente" class="carte-lien tr">@VueTableauDeBordAdmin.Nombre(tr.EnAttente, "transaction") à décider <sb-icone nom="suivant" taille="16" /></a>
+                <a href="/Comptabilite/TransactionsEnAttente" class="carte-lien tr">@VueTableauDeBordAdmin.Nombre(tr.EnAttente, "transaction") à décider <sb-icone nom="suivant" taille="18" /></a>
             }
             else
             {
@@ -134,7 +134,7 @@
         {
             <div class="vide vide--centre vide--plein"><p class="sb-texte-2">Le journal n'a pas répondu, ou il contient trop d'actions pour être résumé ici.</p></div>
         }
-        <a href="@(LiensAdministration.Journal)?periode=7j&amp;filtre=sensibles" class="carte-lien tr">Voir ces actions dans le journal <sb-icone nom="suivant" taille="16" /></a>
+        <a href="@(LiensAdministration.Journal)?periode=7j&amp;filtre=sensibles" class="carte-lien tr">Voir ces actions dans le journal <sb-icone nom="suivant" taille="18" /></a>
     </section>
 
     <section aria-labelledby="t-securite" class="sb-carte">
@@ -277,7 +277,7 @@
     <section aria-labelledby="t-echecs" class="sb-carte sb-carte--tableau">
         <div class="sb-carte-tete">
             <h2 id="t-echecs" class="sb-titre-carte">Échecs de connexion récents</h2>
-            <a href="@LiensAdministration.Journal" class="carte-lien carte-lien--tete tr">Voir le journal d'audit <sb-icone nom="suivant" taille="16" /></a>
+            <a href="@LiensAdministration.Journal" class="carte-lien carte-lien--tete tr">Voir le journal d'audit <sb-icone nom="suivant" taille="18" /></a>
         </div>
         @if (vue.Echecs.Count == 0 && vue.EchecsAdresses.Count == 0)
         {

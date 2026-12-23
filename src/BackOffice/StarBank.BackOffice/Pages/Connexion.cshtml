@@ -27,8 +27,8 @@
                         <form method="post" class="cx-form" novalidate>
                             <input type="hidden" name="retour" value="@Model.Retour">
                             <ol class="cx-etapes" aria-label="Étape 1 sur 2">
-                                <li aria-current="step"><sb-icone nom="badge" taille="16" />Identifiants</li>
-                                <li><sb-icone nom="code-otp" taille="16" />Code</li>
+                                <li aria-current="step"><sb-icone nom="badge" taille="18" />Identifiants</li>
+                                <li><sb-icone nom="code-otp" taille="18" />Code</li>
                             </ol>
 
                             <div class="cx-entete">
@@ -45,8 +45,8 @@
                                 <input id="MotDePasse" name="MotDePasse" type="password" class="cx-saisie" autocomplete="current-password" placeholder="••••••••••••" maxlength="128" required autofocus="@(!string.IsNullOrEmpty(Model.Identifiant))">
                                 <label for="MotDePasse">Mot de passe</label>
                                 <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="MotDePasse" aria-pressed="false" data-sb-oeil>
-                                    <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="18" /></span>
-                                    <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="18" /></span>
+                                    <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="20" /></span>
+                                    <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="20" /></span>
                                 </button>
                             </div>
 
@@ -70,8 +70,8 @@
                     {
                         <form method="post" asp-page-handler="Code" asp-route-retour="@Model.Retour" class="cx-form" novalidate>
                             <ol class="cx-etapes" aria-label="Étape 2 sur 2">
-                                <li class="cx-etape-faite"><sb-icone nom="badge" taille="16" />Identifiants</li>
-                                <li aria-current="step"><sb-icone nom="code-otp" taille="16" />Code</li>
+                                <li class="cx-etape-faite"><sb-icone nom="badge" taille="18" />Identifiants</li>
+                                <li aria-current="step"><sb-icone nom="code-otp" taille="18" />Code</li>
                             </ol>
 
                             @if (Model.Enrolement)

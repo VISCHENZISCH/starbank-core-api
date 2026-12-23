@@ -337,7 +337,7 @@ public class MesClientsIntegrationTests(UsineBackOffice usine) : IClassFixture<U
         Assert.Contains("<form method=\"get\" action=\"/Conseil/Clients\" hx-get=\"/Conseil/Clients\"", html);
         Assert.Contains("type=\"radio\" name=\"filtre\"", html);
         Assert.Contains("type=\"search\" name=\"q\"", html);
-        Assert.Contains("<button type=\"submit\" class=\"sr-only\">Rechercher</button>", html);
+        Assert.Contains("<button type=\"submit\" class=\"rech-bouton tr\" aria-label=\"Lancer la recherche\">", html);
         Assert.Contains("hx-target=\"#resultats-clients\"", html);
     }
 

@@ -1,6 +1,6 @@
 @model StarBank.BackOffice.Commun.Composants.HistogrammeVue
 <div class="hg-defil">
-    <div class="hg">
+    <div class="hg@(Model.Ligne is null ? "" : " hg--courbe")">
         <div class="hg-echelle" aria-hidden="true">
             @foreach (var g in Model.Graduations)
             {
@@ -8,18 +8,25 @@
             }
         </div>
         <div class="hg-zone">
-            <svg class="hg-pentes" viewBox="@Model.Cadre" preserveAspectRatio="none" aria-hidden="true"><path d="@Model.Pentes" /></svg>
+            @if (Model.Ligne is not null)
+            {
+                <svg class="hg-trace" viewBox="@Model.Cadre" preserveAspectRatio="none" aria-hidden="true">
+                    <defs><linearGradient id="hg-fondu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6A1F" stop-opacity=".34" /><stop offset="1" stop-color="#FF6A1F" stop-opacity="0" /></linearGradient></defs>
+                    <path class="hg-aire" d="@Model.Aire" />
+                    <path class="hg-ligne" d="@Model.Ligne" />
+                </svg>
+            }
             <div class="hg-cols" role="list" aria-label="@Model.Titre">
                 @foreach (var c in Model.Colonnes)
                 {
-                    <div class="hg-col@(c.Active ? " hg-col--active" : "")@(c.Niveau > 62 ? " hg-col--haute" : "")" role="listitem" tabindex="0" aria-label="@c.LibelleComplet : @c.Valeur@(Model.Unite)@(c.Evolution is null ? "" : ", " + c.Evolution)">
-                        <p class="hg-libelle" aria-hidden="true">@c.Libelle</p>
-                        <p class="hg-valeur" aria-hidden="true">@c.Valeur</p>
+                    <div class="hg-col@(c.Active ? " hg-col--active" : "")@(c.Niveau > 72 ? " hg-col--haute" : "")" role="listitem" tabindex="0" aria-label="@c.LibelleComplet : @c.Valeur@(Model.Unite)@(c.Evolution is null ? "" : ", " + c.Evolution)">
                         <div class="hg-fosse" aria-hidden="true">
                             <div class="hg-barre h-@c.Niveau">
                                 <p class="hg-bulle"><strong>@c.Valeur@(Model.Unite)</strong><span>@(c.Evolution ?? c.LibelleComplet)</span></p>
                             </div>
                         </div>
+                        <p class="hg-libelle" aria-hidden="true">@c.Libelle</p>
+                        <p class="hg-valeur" aria-hidden="true">@c.Valeur</p>
                     </div>
                 }
             </div>
