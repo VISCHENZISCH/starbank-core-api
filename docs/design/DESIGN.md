@@ -119,7 +119,8 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône cerclée et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
 | Histogramme (`_Histogramme`, `.hg`) | Évolution ou répartition : barres hachurées, pente vers la suivante, valeur en tête de colonne, bulle en verre au survol ou au clavier, sans script. L'échelle part de zéro ; sinon la page l'écrit. Trois colonnes au moins. |
-| Écran sans contenu (`.etat-carte`) | Erreur, page introuvable, accès refusé, écran non livré : une carte de 560 px au plus, un titre, une explication, une seule action. Sans menu (`.etat-page`), elle est centrée et porte le logo. |
+| Écran de lecture (`.carte-lecture`, `.faq`) | Aide et Notifications : une carte de 820 px au plus ; une question par ligne, réponse dépliée au clic. |
+| Écran sans contenu (`.etat-carte`) | Erreur, page introuvable, accès refusé : une carte de 560 px au plus, un titre, une explication, une seule action. Sans menu (`.etat-page`), elle est centrée et porte le logo. |
 | Carte de chaleur (`.chaleur`) | Volume par jour et par créneau de 2 h. C'est un vrai tableau. Une seule teinte, du brun à l'orange. |
 | Anneau (`.anneau`) | Répartition d'un total en 4 parts au plus, dans l'ordre orange, blanc, gris, ambre ; la légende donne les chiffres. |
 | Jauge hachurée (`.jauge`) et repères (`.unites`) | Part d'un total ; un repère par personne quand elles sont 16 au plus. |

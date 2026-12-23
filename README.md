@@ -41,8 +41,8 @@ Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de
 |---|---|
 |  **Banque** | Clients, comptes courant/épargne, dépôts, retraits, virements |
 |  **Validation** | Les transactions sont saisies puis validées : le saisisseur ne peut pas valider sa propre opération (principe des quatre yeux) |
-|  **Sécurité** | Jeton JWT, droits par rôle, révocation immédiate, limite de tentatives de connexion, mot de passe provisoire à changer |
-|  **Audit** | Chaque appel est journalisé ; export XML signé d'une empreinte SHA-256 vérifiable |
+|  **Sécurité** | Mot de passe puis code d'une application d'authentification, jeton JWT, droits par rôle, révocation immédiate, limite de tentatives de connexion, mot de passe provisoire à changer |
+|  **Audit** | Chaque appel est journalisé ; export XML signé (HMAC-SHA256) et vérifiable |
 |  **Admin** | Tableau de bord, recherche globale, détection de force brute, déconnexion forcée |
 
 ## Architecture
@@ -84,8 +84,8 @@ Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) con
 
 | Rôle | Droits |
 |---|---|
-| Guichetier | Consulter, saisir des opérations |
-| Conseiller | Consulter, gérer clients et comptes, saisir des opérations |
+| Guichetier | Consulter, tenir sa caisse, saisir dépôts et retraits d'espèces |
+| Conseiller | Gérer les clients et comptes de son portefeuille, saisir des virements |
 | Comptable | Consulter, valider ou rejeter les opérations |
 | RH | Gérer les employés (hors administrateurs) |
 | Administrateur | Tout, plus `/api/admin` et l'audit |
@@ -94,9 +94,11 @@ Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) con
 
 | Préfixe | Contenu |
 |---|---|
-| `/api/auth` | Connexion, profil, changement de mot de passe |
+| `/api/auth` | Connexion en deux étapes, profil, changement de mot de passe |
 | `/api/clients` · `/api/comptes` | Clientèle et comptes |
-| `/api/transactions` | Saisie, validation, rejet |
+| `/api/conseillers` · `/api/demandes-acces` | Portefeuille du conseiller, accès en ligne des clients |
+| `/api/guichet` | Caisse, dépôts et retraits d'espèces |
+| `/api/transactions` | Virements, validation, rejet, décisions |
 | `/api/employes` | Création, rôle, désactivation, réinitialisation |
 | `/api/audit` · `/api/admin` | Journal, statistiques, sécurité, export |
 | `/health` | Sonde de santé (sans authentification) |
@@ -166,10 +168,13 @@ Mot de passe `starbank-demo` et code `123456` pour tous les comptes : `admin` (t
 
 En développement, back-office et API tournent sur localhost : le loopback est de confiance, rien à configurer. En production, le back-office doit être déclaré dans `Reseau:ProxysDeConfiance` côté API (voir Production), et ses propres proxys dans `BackOffice:ProxysDeConfiance` pour qu'il voie l'adresse réelle du poste.
 
-Les écrans dont l'API Core n'expose pas encore les routes utilisent des données de démonstration, activées par `ApiCore:Factices:<Nom>` dans `appsettings.Development.json`. Pour voir les autres états du tableau de bord : `--ApiCore:Demo:EtatTableauDeBord=vide` (ou `erreur`) au lancement.
+`ApiCore:Factices:<Nom>` remplace, écran par écran, l'API par des données de démonstration ; `appsettings.Development.json` les active toutes, sauf la connexion. L'écran Rapprochements n'existe qu'en démonstration : l'API n'a pas encore ces routes, et sans ce réglage il disparaît du menu. Pour voir les autres états du tableau de bord : `--ApiCore:Demo:EtatTableauDeBord=vide` (ou `erreur`) au lancement.
 
-### Tests
+## Tests
+
+Sans base de données ni serveur :
 
 ```bash
+dotnet test src/ApiCore/StarBank.Api.Tests
 dotnet test src/BackOffice/StarBank.BackOffice.Tests
 ```
