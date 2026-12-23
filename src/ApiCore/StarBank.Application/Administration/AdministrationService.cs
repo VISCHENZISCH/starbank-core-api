@@ -98,7 +98,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
 
     public async Task<TransactionPageDto> RechercherTransactionsAsync(FiltreTransactions f, CancellationToken ct)
     {
-        var (page, taille) = Pagination(f.Page, f.Taille);
+        var (page, taille) = Pagination.Borner(f.Page, f.Taille, TailleMax);
         var q = db.Transactions.AsNoTracking();
         if (f.Statut is not null) q = q.Where(t => t.Statut == f.Statut);
         if (f.Type is not null) q = q.Where(t => t.Type == f.Type);
@@ -110,8 +110,8 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
         if (f.MontantMax is not null) q = q.Where(t => t.Montant <= f.MontantMax);
 
         var total = await q.CountAsync(ct);
-        var elements = await q.OrderByDescending(t => t.DateOperation)
-            .Skip((page - 1) * taille).Take(taille).ToListAsync(ct);
+        var elements = await q.OrderByDescending(t => t.DateOperation).ThenByDescending(t => t.Id)
+            .Skip(Pagination.Decalage(page, taille)).Take(taille).ToListAsync(ct);
         return new TransactionPageDto
         {
             Total = total, Page = page, Taille = taille,
@@ -123,7 +123,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
 
     public async Task<ComptePageDto> RechercherComptesAsync(FiltreComptes f, CancellationToken ct)
     {
-        var (page, taille) = Pagination(f.Page, f.Taille);
+        var (page, taille) = Pagination.Borner(f.Page, f.Taille, TailleMax);
         var q = db.Comptes.AsNoTracking();
         if (f.Bloque is not null) q = q.Where(c => c.Bloque == f.Bloque);
         if (f.Type is not null) q = q.Where(c => c.Type == f.Type);
@@ -134,7 +134,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
 
         var total = await q.CountAsync(ct);
         var elements = await q.OrderBy(c => c.NumeroCompte)
-            .Skip((page - 1) * taille).Take(taille).ToListAsync(ct);
+            .Skip(Pagination.Decalage(page, taille)).Take(taille).ToListAsync(ct);
         return new ComptePageDto
         {
             Total = total, Page = page, Taille = taille,
@@ -254,7 +254,7 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
         }
         filtres = description.Count == 0 ? null : string.Join(';', description);
         return requete
-            .OrderBy(j => j.Horodatage)
+            .OrderBy(j => j.Horodatage).ThenBy(j => j.Id)
             .Select(j => new JournalAuditDto
             {
                 Id = j.Id, Horodatage = j.Horodatage, EmployeId = j.EmployeId,
@@ -314,7 +314,4 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
             Algorithme = algorithme
         };
     }
-
-    private static (int Page, int Taille) Pagination(int page, int taille) =>
-        (Math.Max(page, 1), Math.Clamp(taille, 1, TailleMax));
 }

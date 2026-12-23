@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Xml.Serialization;
 using StarBank.Application.Auth;
+using StarBank.Application.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -29,10 +30,8 @@ public class EmployeDto
     /// <summary>Vrai une fois le second facteur enrôlé ; faux = à enrôler à la prochaine connexion.</summary>
     public bool SecondFacteurActif { get; set; }
 
-    /// <summary>Vrai après trop d'échecs de code : seule une réinitialisation par la RH débloque.</summary>
+    /// <summary>Vrai après trop d'échecs de code : seule une réinitialisation par un administrateur débloque.</summary>
     public bool SecondFacteurBloque { get; set; }
-
-    public const int EchecsSecondFacteurMax = 5;
 
     internal static EmployeDto From(Employe e) => new()
     {
@@ -42,7 +41,7 @@ public class EmployeDto
         DerniereConnexion = e.DerniereConnexion is { } c ? DateTime.SpecifyKind(c, DateTimeKind.Utc) : null,
         DerniereAdresseIp = e.DerniereAdresseIp,
         SecondFacteurActif = e.SecondFacteurActif,
-        SecondFacteurBloque = e.EchecsSecondFacteur >= EchecsSecondFacteurMax
+        SecondFacteurBloque = e.EchecsSecondFacteur >= Employe.EchecsSecondFacteurMax
     };
 }
 
@@ -82,34 +81,29 @@ public class NouvelEmployeRequest
 {
     [Required, StringLength(20)] public string Matricule { get; set; } = string.Empty;
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
-    [Required, StringLength(50)] public string Login { get; set; } = string.Empty;
+    /// <summary>Lettres sans accent, chiffres, point, tiret et soulignement : lisible sans ambiguïté dans le journal d'audit.</summary>
+    [Required, StringLength(50), RegularExpression("^[A-Za-z0-9._-]+$", ErrorMessage = "L'identifiant n'accepte que des lettres sans accent, des chiffres, le point, le tiret et le soulignement.")]
+    public string Login { get; set; } = string.Empty;
     [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)] public string MotDePasse { get; set; } = string.Empty;
-    public Role Role { get; set; }
+
+    /// <summary>Nullable : un rôle absent est refusé (400) au lieu de valoir Guichetier par défaut.</summary>
+    [Required] public Role? Role { get; set; }
 }
 
 [XmlRoot("ChangementRole")]
 public class ChangerRoleRequest
 {
-    public Role Role { get; set; }
+    /// <summary>Nullable : un rôle absent est refusé (400) au lieu de valoir Guichetier par défaut.</summary>
+    [Required] public Role? Role { get; set; }
 }
 
 /// <summary>Motif obligatoire d'une action sensible sur un compte (lu par l'audit).</summary>
 [XmlRoot("ChangementEtat")]
 public class ChangementEtatRequest : IValidatableObject
 {
-    public const int MotifMin = 20;
-    public const int MotifMax = 500;
-
     public string Motif { get; set; } = string.Empty;
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => ValiderMotif(Motif);
-
-    internal static IEnumerable<ValidationResult> ValiderMotif(string? motif)
-    {
-        var longueur = motif?.Trim().Length ?? 0;
-        if (longueur is < MotifMin or > MotifMax)
-            yield return new ValidationResult($"Le motif doit faire entre {MotifMin} et {MotifMax} caractères.", [nameof(Motif)]);
-    }
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => Common.Motif.Verifier(Motif);
 }
 
 [XmlRoot("Reinitialisation")]
@@ -117,7 +111,7 @@ public class ReinitialiserMotDePasseRequest : IValidatableObject
 {
     public string Motif { get; set; } = string.Empty;
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => ChangementEtatRequest.ValiderMotif(Motif);
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => Common.Motif.Verifier(Motif);
 
     [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)] public string NouveauMotDePasse { get; set; } = string.Empty;
 }

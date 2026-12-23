@@ -1,14 +1,25 @@
 @host = http://localhost:5025
+@conseillerId = 00000000-0000-0000-0000-000000000000
 @clientId = 00000000-0000-0000-0000-000000000000
+@demandeId = 00000000-0000-0000-0000-000000000000
 @compteId = 00000000-0000-0000-0000-000000000000
 @compteDestId = 00000000-0000-0000-0000-000000000000
+@numeroCompte = A_REMPLIR
 @transactionId = 00000000-0000-0000-0000-000000000000
 @employeId = 00000000-0000-0000-0000-000000000000
+@sessionId = 00000000-0000-0000-0000-000000000000
 # Mot de passe admin : dotnet user-secrets list --project StarBank.Api
 @motDePasse = A_REMPLIR
-@jeton = {{connexion.response.body.//Jeton}}
+# Code à 6 chiffres de l'application d'authentification, à saisir juste avant l'étape 2
+@code = 000000
+@defi = {{connexion.response.body.//Defi}}
+@jeton = {{session.response.body.//Jeton}}
 
-### Connexion (à lancer en premier : le jeton est réutilisé par les requêtes suivantes)
+# Une requête par route. Partout où un motif est demandé : 20 à 500 caractères, inscrit au journal d'audit.
+
+### ===== Connexion (deux étapes, à lancer en premier) =====
+
+### 1. Identifiant et mot de passe : renvoie un défi, et le secret à enrôler la première fois
 # @name connexion
 POST {{host}}/api/auth/connexion
 Content-Type: application/xml
@@ -18,9 +29,28 @@ Content-Type: application/xml
   <MotDePasse>{{motDePasse}}</MotDePasse>
 </Connexion>
 
+### 2. Code du second facteur : ouvre la session et renvoie le jeton
+# @name session
+POST {{host}}/api/auth/second-facteur
+Content-Type: application/xml
+
+<SecondFacteur>
+  <Defi>{{defi}}</Defi>
+  <Code>{{code}}</Code>
+</SecondFacteur>
+
 ### Employé connecté
 GET {{host}}/api/auth/moi
 Authorization: Bearer {{jeton}}
+
+### Vérifier son mot de passe avant une action critique
+POST {{host}}/api/auth/verification
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<Verification>
+  <MotDePasse>{{motDePasse}}</MotDePasse>
+</Verification>
 
 ### Changer son mot de passe
 POST {{host}}/api/auth/mot-de-passe
@@ -32,11 +62,29 @@ Content-Type: application/xml
   <NouveauMotDePasse>Nouveau-Mot-De-Passe-2026</NouveauMotDePasse>
 </ChangementMotDePasse>
 
-### Créer un employé (conseiller)
-POST {{host}}/api/employes
-Content-Type: application/xml
+### Se déconnecter (le jeton ne sert plus)
+POST {{host}}/api/auth/deconnexion
 Authorization: Bearer {{jeton}}
-Accept: application/xml
+
+### ===== Employés (RH, administrateur) =====
+
+### Lister les employés
+GET {{host}}/api/employes
+Authorization: Bearer {{jeton}}
+
+### Un employé
+GET {{host}}/api/employes/{{employeId}}
+Authorization: Bearer {{jeton}}
+
+### Journal d'un employé (50 dernières entrées)
+GET {{host}}/api/employes/{{employeId}}/journal
+Authorization: Bearer {{jeton}}
+
+### Créer un employé ; rejouer la même clé renvoie le compte déjà créé
+POST {{host}}/api/employes
+Authorization: Bearer {{jeton}}
+Idempotency-Key: 5b0c1e6a-6d0e-4c39-9f0e-2a1d6f3b7c10
+Content-Type: application/xml
 
 <NouvelEmploye>
   <Matricule>EMP0001</Matricule>
@@ -46,53 +94,290 @@ Accept: application/xml
   <Role>Conseiller</Role>
 </NouvelEmploye>
 
-### Lister les employés
-GET {{host}}/api/employes
+### Désactiver un employé (coupe aussi ses sessions)
+POST {{host}}/api/employes/{{employeId}}/desactiver
 Authorization: Bearer {{jeton}}
-Accept: application/xml
-
-### Créer un client (ouvre son compte principal)
-POST {{host}}/api/clients
 Content-Type: application/xml
+
+<ChangementEtat>
+  <Motif>Demande de la direction des ressources humaines</Motif>
+</ChangementEtat>
+
+### Réactiver un employé
+POST {{host}}/api/employes/{{employeId}}/reactiver
 Authorization: Bearer {{jeton}}
-Accept: application/xml
+Content-Type: application/xml
+
+<ChangementEtat>
+  <Motif>Demande de la direction des ressources humaines</Motif>
+</ChangementEtat>
+
+### Changer le rôle (Comptable et Administrateur : administrateur uniquement)
+PUT {{host}}/api/employes/{{employeId}}/role
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ChangementRole>
+  <Role>Guichetier</Role>
+</ChangementRole>
+
+### Donner un mot de passe provisoire
+POST {{host}}/api/employes/{{employeId}}/reinitialiser-mot-de-passe
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<Reinitialisation>
+  <Motif>Demande de la direction des ressources humaines</Motif>
+  <NouveauMotDePasse>Temporaire-A-Changer-2026</NouveauMotDePasse>
+</Reinitialisation>
+
+### Effacer le second facteur (téléphone perdu)
+POST {{host}}/api/employes/{{employeId}}/reinitialiser-second-facteur
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ChangementEtat>
+  <Motif>Demande de la direction des ressources humaines</Motif>
+</ChangementEtat>
+
+### ===== Clients =====
+
+### Liste, une page à la fois (50 par défaut, 200 au plus ; Total, Page et Taille en attributs)
+GET {{host}}/api/clients?page=1&taille=50
+Authorization: Bearer {{jeton}}
+
+### Un client et ses comptes
+GET {{host}}/api/clients/{{clientId}}
+Authorization: Bearer {{jeton}}
+
+### Créer un client (ouvre son compte principal). ConseillerId : au choix pour un administrateur, soi-même pour un conseiller
+POST {{host}}/api/clients
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
 
 <NouveauClient>
   <Nom>Ndiaye</Nom>
   <Prenom>Awa</Prenom>
   <Email>awa.ndiaye@example.com</Email>
   <Telephone>+221770000000</Telephone>
+  <Adresse>Dakar, Plateau</Adresse>
+  <DateNaissance>1990-05-14</DateNaissance>
+  <ConseillerId>{{conseillerId}}</ConseillerId>
+  <Type>Particulier</Type>
+  <TypePiece>Passeport</TypePiece>
+  <NumeroPiece>AB123456</NumeroPiece>
   <TypeComptePrincipal>Courant</TypeComptePrincipal>
   <Devise>XOF</Devise>
 </NouveauClient>
 
-### Liste des clients, une page à la fois (taille 50 par défaut, 200 au plus ; Total, Page et Taille en attributs)
-GET {{host}}/api/clients?page=1&taille=50
+### Modifier l'identité, le conseiller ou l'état
+PUT {{host}}/api/clients/{{clientId}}
 Authorization: Bearer {{jeton}}
-Accept: application/xml
-
-### Détail d'un client et de ses comptes
-GET {{host}}/api/clients/{{clientId}}
-Authorization: Bearer {{jeton}}
-Accept: application/xml
-
-### Ouvrir un compte épargne
-POST {{host}}/api/comptes
 Content-Type: application/xml
+
+<ModificationClient>
+  <Nom>Ndiaye</Nom>
+  <Prenom>Awa</Prenom>
+  <ConseillerId>{{conseillerId}}</ConseillerId>
+  <Actif>true</Actif>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</ModificationClient>
+
+### Modifier les coordonnées (le client est prévenu par e-mail)
+PUT {{host}}/api/clients/{{clientId}}/coordonnees
 Authorization: Bearer {{jeton}}
-Accept: application/xml
+Content-Type: application/xml
+
+<ModificationCoordonnees>
+  <Telephone>+221770000001</Telephone>
+  <Email>awa.ndiaye@example.com</Email>
+  <Adresse>Dakar, Almadies</Adresse>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</ModificationCoordonnees>
+
+### Enregistrer la pièce d'identité
+PUT {{host}}/api/clients/{{clientId}}/piece
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<PieceClient>
+  <Type>Passeport</Type>
+  <Numero>AB123456</Numero>
+</PieceClient>
+
+### ===== Portefeuille d'un conseiller =====
+
+### Ses clients
+GET {{host}}/api/conseillers/{{conseillerId}}/clients?page=1&taille=20
+Authorization: Bearer {{jeton}}
+
+### Fiche d'un client
+GET {{host}}/api/conseillers/{{conseillerId}}/clients/{{clientId}}
+Authorization: Bearer {{jeton}}
+
+### Ses comptes
+GET {{host}}/api/conseillers/{{conseillerId}}/comptes?page=1&taille=20
+Authorization: Bearer {{jeton}}
+
+### Détail d'un compte
+GET {{host}}/api/conseillers/{{conseillerId}}/comptes/{{numeroCompte}}
+Authorization: Bearer {{jeton}}
+
+### Accès en ligne de ses clients
+GET {{host}}/api/conseillers/{{conseillerId}}/acces-en-ligne?page=1&taille=20
+Authorization: Bearer {{jeton}}
+
+### Nombre de demandes d'accès à traiter
+GET {{host}}/api/conseillers/{{conseillerId}}/demandes-acces/nombre
+Authorization: Bearer {{jeton}}
+
+### Tableau de bord
+GET {{host}}/api/conseillers/{{conseillerId}}/tableau-de-bord
+Authorization: Bearer {{jeton}}
+
+### ===== Accès en ligne des clients =====
+
+### Demander un accès
+POST {{host}}/api/clients/{{clientId}}/demandes-acces
+Authorization: Bearer {{jeton}}
+
+### Activer une demande (envoie le code par e-mail)
+POST {{host}}/api/demandes-acces/{{demandeId}}/activation
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<DecisionAcces>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</DecisionAcces>
+
+### Refuser une demande
+POST {{host}}/api/demandes-acces/{{demandeId}}/refus
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<DecisionAcces>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</DecisionAcces>
+
+### Geler un accès
+POST {{host}}/api/clients/{{clientId}}/acces-en-ligne/gel
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<DecisionAcces>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</DecisionAcces>
+
+### Réactiver un accès
+POST {{host}}/api/clients/{{clientId}}/acces-en-ligne/reactivation
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<DecisionAcces>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</DecisionAcces>
+
+### Envoyer un nouveau code
+POST {{host}}/api/clients/{{clientId}}/acces-en-ligne/nouveau-code
+Authorization: Bearer {{jeton}}
+
+### ===== Comptes =====
+
+### Un compte
+GET {{host}}/api/comptes/{{compteId}}
+Authorization: Bearer {{jeton}}
+
+### Historique d'un compte (50 par défaut, 200 au plus)
+GET {{host}}/api/comptes/{{compteId}}/transactions?page=1&taille=50
+Authorization: Bearer {{jeton}}
+
+### Ouvrir un compte épargne (dépôt en espèces attendu au guichet)
+POST {{host}}/api/comptes
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
 
 <OuvertureCompte>
   <ClientId>{{clientId}}</ClientId>
   <Type>Epargne</Type>
   <Devise>XOF</Devise>
+  <Intitule>Épargne Awa Ndiaye</Intitule>
+  <DepotInitial>25000</DepotInitial>
+  <Origine>Especes</Origine>
+  <Motif>Demande écrite du client reçue en agence</Motif>
 </OuvertureCompte>
 
-### Virement (en attente ; conseiller ou administrateur). Dépôts et retraits : POST api/guichet/operations
-POST {{host}}/api/transactions
-Content-Type: application/xml
+### Bloquer un compte
+POST {{host}}/api/comptes/{{compteId}}/bloquer
 Authorization: Bearer {{jeton}}
-Accept: application/xml
+Content-Type: application/xml
+
+<DecisionAcces>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</DecisionAcces>
+
+### Débloquer un compte
+POST {{host}}/api/comptes/{{compteId}}/debloquer
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<DecisionAcces>
+  <Motif>Demande écrite du client reçue en agence</Motif>
+</DecisionAcces>
+
+### ===== Guichet (guichetier, administrateur) =====
+
+### Sa caisse du jour et ses opérations
+GET {{host}}/api/guichet/caisse
+Authorization: Bearer {{jeton}}
+
+### Ouvrir la caisse
+POST {{host}}/api/guichet/caisse/ouvrir
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<OuvertureCaisse>
+  <FondsOuverture>500000</FondsOuverture>
+</OuvertureCaisse>
+
+### Chercher un compte
+GET {{host}}/api/guichet/comptes?q=ndiaye
+Authorization: Bearer {{jeton}}
+
+### Un compte par son numéro
+GET {{host}}/api/guichet/comptes/{{numeroCompte}}
+Authorization: Bearer {{jeton}}
+
+### Dépôt ou retrait d'espèces. Cle : une par opération ; la rejouer ne crée rien. Pièce exigée pour un retrait
+POST {{host}}/api/guichet/operations
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<OperationGuichet>
+  <Cle>{{$guid}}</Cle>
+  <NumeroCompte>{{numeroCompte}}</NumeroCompte>
+  <Sens>Retrait</Sens>
+  <Montant>20000</Montant>
+  <Piece>
+    <Type>Passeport</Type>
+    <Numero>AB123456</Numero>
+  </Piece>
+</OperationGuichet>
+
+### Clôturer la caisse (définitif pour la journée)
+POST {{host}}/api/guichet/caisse/cloturer
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ClotureCaisse>
+  <EspecesComptees>480000</EspecesComptees>
+</ClotureCaisse>
+
+### ===== Transactions =====
+
+### Saisir un virement, en attente d'un comptable (conseiller, administrateur)
+POST {{host}}/api/transactions
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
 
 <NouvelleTransaction>
   <Type>Virement</Type>
@@ -102,93 +387,89 @@ Accept: application/xml
   <CompteDestinationId>{{compteDestId}}</CompteDestinationId>
 </NouvelleTransaction>
 
-### Valider une transaction (applique les mouvements)
+### Une transaction
+GET {{host}}/api/transactions/{{transactionId}}
+Authorization: Bearer {{jeton}}
+
+### À valider (comptable, administrateur)
+GET {{host}}/api/transactions/en-attente
+Authorization: Bearer {{jeton}}
+
+### Valider : applique les mouvements (motif facultatif)
 POST {{host}}/api/transactions/{{transactionId}}/valider
 Authorization: Bearer {{jeton}}
-Accept: application/xml
 
-### Rejeter une transaction
+### Rejeter
 POST {{host}}/api/transactions/{{transactionId}}/rejeter
-Content-Type: application/xml
 Authorization: Bearer {{jeton}}
-Accept: application/xml
+Content-Type: application/xml
 
 <Rejet>
-  <Motif>Pièce d'identité non conforme</Motif>
+  <Motif>Justificatif du virement manquant</Motif>
 </Rejet>
 
-### Historique d'un compte
-GET {{host}}/api/comptes/{{compteId}}/transactions
-Authorization: Bearer {{jeton}}
-Accept: application/xml
-
-### Bloquer un compte
-POST {{host}}/api/comptes/{{compteId}}/bloquer
-Authorization: Bearer {{jeton}}
-Accept: application/xml
-
-### Désactiver un employé (RH ou admin ; coupe aussi ses jetons en cours)
-POST {{host}}/api/employes/{{employeId}}/desactiver
+### Décision prise sur une transaction
+GET {{host}}/api/transactions/{{transactionId}}/decision
 Authorization: Bearer {{jeton}}
 
-### Réactiver un employé
-POST {{host}}/api/employes/{{employeId}}/reactiver
+### Décisions d'une période (31 jours au plus)
+GET {{host}}/api/transactions/decisions?depuis=2026-12-01T00:00:00Z&jusqua=2026-12-31T23:59:59Z&statut=Rejetee
 Authorization: Bearer {{jeton}}
 
-### Changer le rôle d'un employé (Administrateur : admin uniquement)
-PUT {{host}}/api/employes/{{employeId}}/role
+### Opérations d'espèces exécutées sans validation (31 jours au plus)
+GET {{host}}/api/transactions/executees?depuis=2026-12-01T00:00:00Z&jusqua=2026-12-31T23:59:59Z
 Authorization: Bearer {{jeton}}
-Content-Type: application/xml
 
-<ChangementRole>
-  <Role>Comptable</Role>
-</ChangementRole>
+### ===== Audit et administration (administrateur) =====
 
-### Réinitialiser le mot de passe d'un employé
-POST {{host}}/api/employes/{{employeId}}/reinitialiser-mot-de-passe
-Authorization: Bearer {{jeton}}
-Content-Type: application/xml
-
-<Reinitialisation>
-  <NouveauMotDePasse>Temporaire-A-Changer-2026</NouveauMotDePasse>
-</Reinitialisation>
-
-### Journal d'audit (admin uniquement) — filtres : employeId, depuis, jusqua, resultat, page, taille
+### Journal d'audit (employeId, depuis, jusqua, resultat, page, taille)
 GET {{host}}/api/audit?resultat=403&taille=20
 Authorization: Bearer {{jeton}}
 
-### ===== Administration (admin uniquement) =====
-
-### 1. Tableau de bord
+### Statistiques
 GET {{host}}/api/admin/statistiques
 Authorization: Bearer {{jeton}}
 
-### 2. Toutes les transactions (statut, type, employeId, compteId, depuis, jusqua, montantMin, montantMax, page, taille)
+### Toutes les transactions (statut, type, employeId, compteId, depuis, jusqua, montantMin, montantMax, page, taille)
 GET {{host}}/api/admin/transactions?statut=EnAttente&taille=50
 Authorization: Bearer {{jeton}}
 
-### 3. Tous les comptes (bloque, type, devise, clientId, soldeMin, soldeMax, page, taille)
+### Tous les comptes (bloque, type, devise, clientId, soldeMin, soldeMax, page, taille)
 GET {{host}}/api/admin/comptes?bloque=true
 Authorization: Bearer {{jeton}}
 
-### 4. Échecs de connexion par login et par IP (24 h par défaut)
+### Échecs de connexion par login et par IP (24 h par défaut)
 GET {{host}}/api/admin/securite/echecs-connexion?seuil=3
 Authorization: Bearer {{jeton}}
 
-### 5. Déconnecter de force un employé (tous ses jetons)
+### Sessions ouvertes
+GET {{host}}/api/admin/sessions
+Authorization: Bearer {{jeton}}
+
+### Fermer une session
+POST {{host}}/api/admin/sessions/{{sessionId}}/fermer
+Authorization: Bearer {{jeton}}
+
+### Fermer toutes les sessions d'un employé
 POST {{host}}/api/admin/employes/{{employeId}}/revoquer-sessions
 Authorization: Bearer {{jeton}}
 
-### 6. Export du journal d'audit (fichier XML, 366 jours max)
+### Paramètres de sécurité en vigueur
+GET {{host}}/api/admin/parametres
+Authorization: Bearer {{jeton}}
+
+### Exporter le journal d'audit (fichier XML signé, 366 jours au plus)
 GET {{host}}/api/admin/audit/export?depuis=2026-12-01T00:00:00Z&jusqua=2026-12-31T23:59:59Z
 Authorization: Bearer {{jeton}}
 
-### 6 bis. Vérifier un fichier d'export (envoyer le fichier tel quel)
+### Vérifier un export (envoyer le fichier tel quel)
 POST {{host}}/api/admin/audit/export/verifier
 Authorization: Bearer {{jeton}}
 Content-Type: application/xml
 
 < ./audit-export.xml
 
-### Santé (pour nginx / supervision)
+### ===== Supervision =====
+
+### Sonde de santé (sans authentification)
 GET {{host}}/health

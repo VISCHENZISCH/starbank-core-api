@@ -187,7 +187,7 @@ public class CreationEtOuvertureTests
     {
         await using var c = await ContexteConseil.CreerAsync();
         var (client, compte) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", solde: 20_000m);
-        var modification = UsineApi.Xml($"<ModificationClient><Nom>Dossou</Nom><Prenom>Élodie</Prenom><ConseillerId>{c.B.Id}</ConseillerId><Actif>true</Actif></ModificationClient>");
+        var modification = UsineApi.Xml($"<ModificationClient><Nom>Dossou</Nom><Prenom>Élodie</Prenom><ConseillerId>{c.B.Id}</ConseillerId><Actif>true</Actif><Motif>Changement de conseiller demandé.</Motif></ModificationClient>");
         var piece = UsineApi.Xml("<PieceClient><Type>Passeport</Type><Numero>ZZ999999</Numero></PieceClient>");
 
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilB.GetAsync($"api/clients/{client.Id}")).StatusCode);

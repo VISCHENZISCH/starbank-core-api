@@ -312,19 +312,7 @@ public class DecisionAccesRequest : IValidatableObject
 {
     [Required(AllowEmptyStrings = false)] public string Motif { get; set; } = string.Empty;
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ValiderMotif(Motif).Select(e => new ValidationResult(e.Message, [e.Champ]));
-
-    public const int MotifMin = 20;
-    public const int MotifMax = 500;
-
-    public static IReadOnlyList<(string Champ, string Message)> ValiderMotif(string? motif, string champ = nameof(Motif))
-    {
-        var m = string.IsNullOrWhiteSpace(motif) ? null : motif.Trim();
-        return m is null || m.Length < MotifMin || m.Length > MotifMax
-            ? [(champ, $"Le motif doit faire entre {MotifMin} et {MotifMax} caractères.")]
-            : [];
-    }
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) => Common.Motif.Verifier(Motif);
 }
 
 [XmlRoot("NouveauCodeEnvoye")]
@@ -367,7 +355,7 @@ public class ModifierCoordonneesRequest : IValidatableObject
     [Required(AllowEmptyStrings = false)] public string Motif { get; set; } = string.Empty;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        DecisionAccesRequest.ValiderMotif(Motif).Select(e => new ValidationResult(e.Message, [e.Champ]));
+        Common.Motif.Verifier(Motif);
 }
 
 [XmlRoot("CoordonneesModifiees")]

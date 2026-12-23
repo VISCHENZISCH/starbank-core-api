@@ -164,8 +164,9 @@ public class AdministrationController(
                 empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "", filtres);
             await lecteur.ReadAsync();
 
-            while (!lecteur.EOF && !ct.IsCancellationRequested)
+            while (!lecteur.EOF)
             {
+                ct.ThrowIfCancellationRequested();
                 if (lecteur.NodeType != XmlNodeType.Element) { await lecteur.ReadAsync(); continue; }
                 switch (lecteur.LocalName)
                 {

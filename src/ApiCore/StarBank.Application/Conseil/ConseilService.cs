@@ -26,6 +26,7 @@ public partial class ConseilService(
     public const string CodeDemandeDejaTraitee = DemandeAccesEnLigne.CodeDejaTraitee;
     public const string CodeCourrielManquant = "CourrielManquant";
     public const string CodeCourrielRecent = "CourrielRecent";
+    public const string CodeClientInactif = "ClientInactif";
 
     /// <summary>
     /// Après un changement d'adresse e-mail, aucun code d'accès en ligne n'est envoyé pendant ce délai : un employé qui
@@ -410,6 +411,7 @@ public partial class ConseilService(
     {
         var client = await ChargerClientAsync(portee, clientId, ct);
         var acces = client.Acces ?? throw new ConflitMetierException(CodeAccesInexistant, "Ce client n'a pas d'accès en ligne.");
+        if (cible == EtatAcces.Actif) VerifierActif(client);
         if (acces.Etat == cible)
             throw cible == EtatAcces.Gele
                 ? new ConflitMetierException(CodeAccesDejaGele, "L'accès en ligne de ce client est déjà gelé.")
@@ -425,21 +427,29 @@ public partial class ConseilService(
         var acces = client.Acces;
         if (acces is null || acces.Etat != EtatAcces.Actif)
             throw new ConflitMetierException(CodeAccesNonActif, "Un nouveau code ne peut être envoyé que pour un accès en ligne actif.");
+        VerifierActif(client);
         VerifierCourriel(client);
 
-        var code = await EmettreCodeAsync(client, acces, ct);
+        var code = TirerCode(acces, client.Id, Maintenant());
+        await db.SaveChangesAsync(ct);
         await courriels.EnvoyerAsync(client.Email.Trim(), SujetCode, MessageCode(code), ct);
         return new NouveauCodeEnvoyeDto { EnvoyeLe = Utc(acces.CodeEnvoyeLe!.Value), Courriel = Texte.MasquerCourriel(client.Email) };
     }
 
-    /// <summary>Tire un code à 6 chiffres, n'en garde que l'empreinte (l'ancien code cesse de fonctionner) et enregistre.</summary>
-    private async Task<string> EmettreCodeAsync(Client client, AccesEnLigne acces, CancellationToken ct)
+    /// <summary>Tire un code à 6 chiffres et n'en garde que l'empreinte (l'ancien code cesse de fonctionner) ; l'appelant enregistre, puis envoie.</summary>
+    private string TirerCode(AccesEnLigne acces, Guid clientId, DateTime maintenant)
     {
         var code = Generateur.Chiffres(6);
-        acces.CodeEmpreinte = empreintes.Calculer($"ACCES:{client.Id:N}:{code}");
-        acces.CodeEnvoyeLe = Maintenant();
-        await db.SaveChangesAsync(ct);
+        acces.CodeEmpreinte = empreintes.Calculer($"ACCES:{clientId:N}:{code}");
+        acces.CodeEnvoyeLe = maintenant;
         return code;
+    }
+
+    /// <summary>Un client inactif n'obtient aucun accès en ligne, même si la demande date d'avant sa désactivation. Le gel reste possible.</summary>
+    private static void VerifierActif(Client client)
+    {
+        if (!client.Actif)
+            throw new DomainException("Ce client est inactif : aucun accès en ligne ne peut lui être ouvert.", CodeClientInactif);
     }
 
     private static string MessageCode(string code) => $"StarBank : votre code d'activation est {code}. Ne le communiquez à personne.";
@@ -451,7 +461,7 @@ public partial class ConseilService(
         if (client.CourrielModifieLe is { } modifie && Maintenant() < modifie + DelaiCodeApresChangementCourriel)
         {
             var possible = DateTime.SpecifyKind(modifie + DelaiCodeApresChangementCourriel, DateTimeKind.Utc).Add(Agence.DecalageUtc)
-                .ToString("dd/MM/yyyy 'à' HH'h'mm", System.Globalization.CultureInfo.InvariantCulture);
+                .ToString("dd/MM/yyyy 'à' HH'h'mm", CultureInfo.InvariantCulture);
             throw new DomainException(
                 $"Adresse e-mail modifiée il y a moins de 24 h : aucun code n'est envoyé avant le {possible}. L'ancienne adresse a été avertie du changement.",
                 CodeCourrielRecent);
@@ -461,7 +471,7 @@ public partial class ConseilService(
     public async Task<DemandeAccesCreeeDto> CreerDemandeAsync(Portee portee, Guid clientId, CancellationToken ct)
     {
         var client = await ChargerClientAsync(portee, clientId, ct);
-        if (!client.Actif) throw new DomainException("Impossible de demander un accès en ligne pour un client inactif.");
+        VerifierActif(client);
         if (client.Acces is not null)
             throw new ConflitMetierException(CodeAccesExistant, "Ce client a déjà un accès en ligne.");
         if (await db.DemandesAcces.AnyAsync(d => d.ClientId == clientId && d.Statut == StatutDemandeAcces.EnAttente, ct))
@@ -500,26 +510,21 @@ public partial class ConseilService(
         if (demande.Statut != StatutDemandeAcces.EnAttente)
             throw new ConflitMetierException(CodeDemandeDejaTraitee, "Cette demande d'accès en ligne a déjà été traitée.");
 
+        var maintenant = Maintenant();
         var client = demande.Client!;
         AccesEnLigne? acces = null;
         if (activer)
         {
             if (client.Acces is not null)
                 throw new ConflitMetierException(CodeAccesExistant, "Ce client a déjà un accès en ligne.");
+            VerifierActif(client);
             VerifierCourriel(client);
-            acces = new AccesEnLigne { ClientId = client.Id, Etat = EtatAcces.Actif, ActiveLe = Maintenant() };
+            acces = new AccesEnLigne { ClientId = client.Id, Etat = EtatAcces.Actif, ActiveLe = maintenant };
             db.AccesEnLigne.Add(acces);
         }
 
-        var maintenant = Maintenant();
         demande.Traiter(activer ? StatutDemandeAcces.Activee : StatutDemandeAcces.Refusee, employeId, maintenant, motif.Trim());
-        string? code = null;
-        if (acces is not null)
-        {
-            code = Generateur.Chiffres(6);
-            acces.CodeEmpreinte = empreintes.Calculer($"ACCES:{client.Id:N}:{code}");
-            acces.CodeEnvoyeLe = maintenant;
-        }
+        var code = acces is null ? null : TirerCode(acces, client.Id, maintenant);
         try
         {
             await db.SaveChangesAsync(ct);

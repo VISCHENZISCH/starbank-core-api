@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Xml.Serialization;
+using StarBank.Application.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -35,19 +36,31 @@ public class TransactionDto
 [XmlRoot("Transactions")]
 public class TransactionListeDto
 {
+    /// <summary>Nombre de transactions du compte, toutes pages comprises.</summary>
+    [XmlAttribute] public int Total { get; set; }
+    [XmlAttribute] public int Page { get; set; }
+    [XmlAttribute] public int Taille { get; set; }
+
     [XmlElement("Transaction")]
     public List<TransactionDto> Elements { get; set; } = new();
 }
 
 [XmlRoot("NouvelleTransaction")]
-public class NouvelleTransactionRequest
+public class NouvelleTransactionRequest : IValidatableObject
 {
-    public TypeTransaction Type { get; set; }
+    /// <summary>Nullable : un type absent est refusé (400) au lieu de valoir Depot par défaut.</summary>
+    [Required] public TypeTransaction? Type { get; set; }
     [Range(typeof(decimal), "0.01", "999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal Montant { get; set; }
     [StringLength(255)] public string Libelle { get; set; } = string.Empty;
     [Required] public Guid CompteSourceId { get; set; }
-    /// <summary>Obligatoire pour un virement, interdit sinon.</summary>
+    /// <summary>Compte crédité : obligatoire, puisque seul un virement se saisit ici.</summary>
     public Guid? CompteDestinationId { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
+    {
+        if (decimal.Round(Montant, 2) != Montant)
+            yield return new ValidationResult("Le montant ne peut pas avoir plus de deux décimales.", [nameof(Montant)]);
+    }
     // L'employé initiateur est l'utilisateur authentifié : il n'est pas lu dans la requête.
 }
 
@@ -55,31 +68,21 @@ public class NouvelleTransactionRequest
 [XmlRoot("Rejet")]
 public class RejeterTransactionRequest : IValidatableObject
 {
-    public const int MotifMin = 20;
-    public const int MotifMax = 500;
-
     public string Motif { get; set; } = string.Empty;
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
-    {
-        var longueur = Motif?.Trim().Length ?? 0;
-        if (longueur is < MotifMin or > MotifMax)
-            yield return new ValidationResult($"Le motif doit faire entre {MotifMin} et {MotifMax} caractères.", [nameof(Motif)]);
-    }
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => Common.Motif.Verifier(Motif);
 }
 
 /// <summary>Validation : le corps est facultatif, le motif aussi (500 caractères au plus).</summary>
 [XmlRoot("Decision")]
 public class ValiderTransactionRequest : IValidatableObject
 {
-    public const int MotifMax = 500;
-
     public string? Motif { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
     {
-        if ((Motif?.Trim().Length ?? 0) > MotifMax)
-            yield return new ValidationResult($"Le motif ne doit pas dépasser {MotifMax} caractères.", [nameof(Motif)]);
+        if (Common.Motif.Nettoyer(Motif)?.Length > Common.Motif.Max)
+            yield return new ValidationResult($"Le motif ne doit pas dépasser {Common.Motif.Max} caractères.", [nameof(Motif)]);
     }
 }
 
@@ -91,7 +94,7 @@ public class TransactionEnAttenteDto
     public string Reference { get; set; } = string.Empty;
     /// <summary>Numéro du compte source.</summary>
     public string NumeroCompte { get; set; } = string.Empty;
-    /// <summary>« Prénom Nom » du titulaire du compte source.</summary>
+    /// <summary>Titulaire du compte source : « Prénom Nom », ou la raison sociale d'un professionnel.</summary>
     public string Client { get; set; } = string.Empty;
     public TypeTransaction Type { get; set; }
     public decimal Montant { get; set; }

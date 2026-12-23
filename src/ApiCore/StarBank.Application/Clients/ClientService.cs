@@ -1,9 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using StarBank.Application.Abstractions;
+using StarBank.Application.Common;
 using StarBank.Application.Conseil;
 using StarBank.Domain.Common;
-using StarBank.Application.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
@@ -26,6 +27,7 @@ public class ClientService(
     public const string CodeRccmRequis = "RccmRequis";
     public const string CodeComptePrincipalIncoherent = "ComptePrincipalIncoherent";
     public const string CodeCoordonneesInchangees = "CoordonneesInchangees";
+    public const string CodePrenomRequis = "PrenomRequis";
 
     public const string ChampTelephone = "téléphone";
     public const string ChampEmail = "e-mail";
@@ -50,7 +52,7 @@ public class ClientService(
     {
         var requete = DansPortee(db.Clients.AsNoTracking(), portee);
         var clients = await requete.OrderBy(c => c.Nom).ThenBy(c => c.Prenom).ThenBy(c => c.Id)
-            .Skip((page - 1) * taille).Take(taille).ToListAsync(ct);
+            .Skip(Pagination.Decalage(page, taille)).Take(taille).ToListAsync(ct);
         return new ClientListeDto
         {
             Total = await requete.CountAsync(ct),
@@ -94,7 +96,7 @@ public class ClientService(
             throw new DomainException("Le compte principal ne correspond pas au type de client.", CodeComptePrincipalIncoherent);
 
         var empreinte = req.TypePiece is not null ? empreintes.Calculer(Texte.NumeroPiece(req.NumeroPiece)) : null;
-        await VerifierDoublonsAsync(telephone, email, empreinte, acteur.PorteeAction(), ct);
+        await VerifierDoublonsAsync(telephone, email, empreinte, acteur.PorteeAction(), null, ct);
 
         var maintenant = horloge.GetUtcNow().UtcDateTime;
         var client = new Client
@@ -172,19 +174,21 @@ public class ClientService(
     /// <summary>
     /// Même téléphone, même e-mail ou même pièce qu'un client existant : 409 avec le champ, et le client existant seulement s'il est
     /// dans la portée de l'auteur (le portefeuille d'un autre conseiller reste étanche : ni nom, ni encours, ni identifiant).
+    /// <paramref name="saufClientId"/> : le client en cours de modification, qui n'est pas son propre doublon.
     /// </summary>
-    private async Task VerifierDoublonsAsync(string telephone, string email, string? empreinte, Portee portee, CancellationToken ct)
+    private async Task VerifierDoublonsAsync(string telephone, string email, string? empreinte, Portee portee, Guid? saufClientId, CancellationToken ct)
     {
         var chiffres = Texte.Chiffres(telephone);
         var emailMin = email.ToLowerInvariant();
+        var autres = db.Clients.AsNoTracking().Where(c => saufClientId == null || c.Id != saufClientId);
         Client? trouve = null;
         string? champ = null;
 
-        if (chiffres.Length > 0 && await db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.TelephoneChiffres == chiffres, ct) is { } parTelephone)
+        if (chiffres.Length > 0 && await autres.FirstOrDefaultAsync(c => c.TelephoneChiffres == chiffres, ct) is { } parTelephone)
             (trouve, champ) = (parTelephone, ChampTelephone);
-        else if (emailMin.Length > 0 && await db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.Email.ToLower() == emailMin, ct) is { } parEmail)
+        else if (emailMin.Length > 0 && await autres.FirstOrDefaultAsync(c => c.Email.ToLower() == emailMin, ct) is { } parEmail)
             (trouve, champ) = (parEmail, ChampEmail);
-        else if (empreinte is not null && await db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.PieceEmpreinte == empreinte, ct) is { } parPiece)
+        else if (empreinte is not null && await autres.FirstOrDefaultAsync(c => c.PieceEmpreinte == empreinte, ct) is { } parPiece)
             (trouve, champ) = (parPiece, ChampPiece);
 
         if (trouve is null) return;
@@ -193,7 +197,7 @@ public class ClientService(
             throw new ConflitMetierException(CodeDoublon, message + " Il est suivi par un autre conseiller.",
                 new Dictionary<string, string> { ["champ"] = champ! });
         var r = (await resumeur.ResumerAsync([trouve.Id], ct))[trouve.Id];
-        var f = System.Globalization.CultureInfo.InvariantCulture;
+        var f = CultureInfo.InvariantCulture;
         throw new ConflitMetierException(CodeDoublon, message, new Dictionary<string, string>
         {
             ["champ"] = champ!,
@@ -217,27 +221,25 @@ public class ClientService(
             throw new AccesRefuseException("Un conseiller ne confie pas un client à un autre portefeuille.");
         await VerifierConseillerAsync(req.ConseillerId, ct);
 
-        client.Nom = req.Nom;
-        client.Prenom = req.Prenom;
-        var ancienCourriel = client.ChangerCourriel(req.Email ?? string.Empty, horloge.GetUtcNow().UtcDateTime);
-        client.Telephone = req.Telephone ?? string.Empty;
-        client.ConseillerId = req.ConseillerId;
-        client.Actif = req.Actif;
+        var prenom = req.Prenom?.Trim() ?? string.Empty;
+        if (client.Type == TypeClient.Particulier && prenom.Length == 0)
+            throw new DomainException("Le prénom est obligatoire pour un particulier.", CodePrenomRequis);
 
+        client.Nom = req.Nom.Trim();
+        client.Prenom = prenom;
+        client.ConseillerId = req.ConseillerId;
+        client.Actif = req.Actif!.Value; // validé (400 si absent) avant l'appel
         await db.SaveChangesAsync(ct);
-        await AlerterAncienCourrielAsync(client.Id, ancienCourriel, ct);
         return ClientDto.From(client, avecComptes: true);
     }
 
     /// <summary>
     /// Modifie téléphone, e-mail et adresse d'un client du portefeuille. Renvoie les champs réellement changés (noms seulement).
-    /// Rien ne change : 409 CoordonneesInchangees.
+    /// Rien ne change : 409 CoordonneesInchangees ; téléphone ou e-mail d'un autre client : 409 Doublon, comme à la création.
     /// </summary>
     public async Task<CoordonneesModifieesDto> ModifierCoordonneesAsync(Portee portee, Guid id, ModifierCoordonneesRequest req, CancellationToken ct)
     {
-        var tous = portee.ToutLeMonde;
-        var conseiller = portee.ConseillerId;
-        var client = await db.Clients.FirstOrDefaultAsync(c => c.Id == id && (tous || c.ConseillerId == conseiller), ct)
+        var client = await DansPortee(db.Clients, portee).FirstOrDefaultAsync(c => c.Id == id, ct)
             ?? throw new NotFoundException("Client", id);
 
         var telephone = req.Telephone.Trim();
@@ -251,6 +253,10 @@ public class ClientService(
         if (champs.Count == 0)
             throw new ConflitMetierException(CodeCoordonneesInchangees, "Les coordonnées sont identiques : rien à modifier.");
 
+        await VerifierDoublonsAsync(
+            champs.Contains(ChampTelephone) ? telephone : string.Empty, champs.Contains(ChampEmail) ? email : string.Empty,
+            empreinte: null, portee, client.Id, ct);
+
         var ancienCourriel = client.ChangerCourriel(email, horloge.GetUtcNow().UtcDateTime);
         client.Telephone = telephone;
         client.Adresse = adresse;
@@ -263,7 +269,7 @@ public class ClientService(
             Coordonnees = new CoordonneesClientDto
             {
                 Telephone = client.Telephone, Email = client.Email, Adresse = client.Adresse,
-                DateNaissance = client.DateNaissance?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)
+                DateNaissance = client.DateNaissance?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             }
         };
     }

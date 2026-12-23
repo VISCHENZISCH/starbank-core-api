@@ -44,6 +44,9 @@ public class Employe
     /// <summary>Échecs consécutifs du second facteur ; au-delà du seuil, le second facteur est bloqué jusqu'à réinitialisation.</summary>
     public int EchecsSecondFacteur { get; set; }
 
+    /// <summary>Codes erronés consécutifs au bout desquels le second facteur est bloqué.</summary>
+    public const int EchecsSecondFacteurMax = 5;
+
     /// <summary>
     /// Fin du délai pour enrôler l'application d'authentification, posée quand le compte attend un enrôlement (création,
     /// réinitialisation du second facteur). Passé ce délai, le mot de passe seul ne permet plus d'enrôler. Null : pas de délai.

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using StarBank.Domain.Common;
 
 namespace StarBank.Application.Common;
 
@@ -10,5 +11,7 @@ internal static class Generateur
 
     public static string NumeroClient() => $"CLI{Chiffres(9)}";
     public static string NumeroCompte() => $"SB{Chiffres(14)}";
-    public static string ReferenceTransaction() => $"TRX{DateTime.UtcNow:yyyyMMdd}{Chiffres(8)}";
+
+    /// <summary>« TRX », le jour de l'agence puis 8 chiffres.</summary>
+    public static string ReferenceTransaction(DateTime maintenantUtc) => $"TRX{Agence.Jour(maintenantUtc):yyyyMMdd}{Chiffres(8)}";
 }

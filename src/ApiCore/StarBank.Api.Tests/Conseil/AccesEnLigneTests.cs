@@ -79,7 +79,7 @@ public class AccesEnLigneTests
     // ---------- Nouveau code ----------
 
     [Fact]
-    public async Task Un_nouveau_code_part_par_sms_et_n_est_stocke_ni_journalise_en_clair()
+    public async Task Un_nouveau_code_part_par_e_mail_et_n_est_stocke_ni_journalise_en_clair()
     {
         await using var c = await ContexteConseil.CreerAsync();
         var (client, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", email: "elodie.dossou@test.bj");

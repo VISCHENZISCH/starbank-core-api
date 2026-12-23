@@ -1,9 +1,9 @@
-using System.Globalization;
-using System.Text;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
 using StarBank.Application.Conseil;
+using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
@@ -63,16 +63,17 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
         if (destination.Devise != source.Devise)
             throw new DomainException("Virement entre devises différentes non pris en charge.");
 
+        var maintenant = horloge.GetUtcNow().UtcDateTime;
         var transaction = new Transaction
         {
-            Reference = Generateur.ReferenceTransaction(),
-            Type = req.Type,
+            Reference = Generateur.ReferenceTransaction(maintenant),
+            Type = TypeTransaction.Virement,
             Montant = req.Montant,
-            Libelle = req.Libelle,
+            Libelle = req.Libelle.Trim(),
             CompteSourceId = source.Id,
-            CompteDestinationId = req.CompteDestinationId,
+            CompteDestinationId = destId,
             EmployeId = employeId,
-            DateOperation = horloge.GetUtcNow().UtcDateTime
+            DateOperation = maintenant
         };
         db.Transactions.Add(transaction);
         await db.SaveChangesAsync(ct);
@@ -140,13 +141,15 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     {
         var elements = await db.Transactions.AsNoTracking()
             .Where(t => t.Statut == StatutTransaction.EnAttente)
-            .OrderBy(t => t.DateOperation)
+            .OrderBy(t => t.DateOperation).ThenBy(t => t.Reference)
             .Select(t => new TransactionEnAttenteDto
             {
                 Id = t.Id,
                 Reference = t.Reference,
                 NumeroCompte = t.CompteSource!.NumeroCompte,
-                Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
+                Client = t.CompteSource!.Client!.Type == TypeClient.Professionnel
+                    ? t.CompteSource!.Client!.Nom
+                    : t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
                 Type = t.Type,
                 Montant = t.Montant,
                 NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
@@ -163,6 +166,32 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
         return new TransactionsEnAttenteDto { Elements = elements };
     }
 
+    /// <summary>Une décision telle que la lit la comptabilité (projection SQL commune à la liste et au détail).</summary>
+    private static readonly Expression<Func<Transaction, DecisionTransactionDto>> VersDecision = t => new DecisionTransactionDto
+    {
+        Id = t.Id,
+        Reference = t.Reference,
+        NumeroCompte = t.CompteSource!.NumeroCompte,
+        Client = t.CompteSource!.Client!.Type == TypeClient.Professionnel
+            ? t.CompteSource!.Client!.Nom
+            : t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
+        Type = t.Type,
+        Montant = t.Montant,
+        NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
+        ClientDestination = t.CompteDestination == null ? null
+            : t.CompteDestination.Client!.Type == TypeClient.Professionnel
+                ? t.CompteDestination.Client.Nom
+                : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
+        Libelle = t.Libelle,
+        MotifSaisie = t.MotifSaisie,
+        SaisiePar = t.Employe!.Login,
+        SaisieLe = t.DateOperation,
+        Statut = t.Statut,
+        DecidePar = t.DecidePar!.Login,
+        DecideLe = t.DecideLe!.Value,
+        Motif = t.MotifDecision
+    };
+
     /// <summary>
     /// Décisions dont DecideLe ∈ [depuis, jusqua[, les plus récentes d'abord. La période est filtrée en SQL
     /// (et bornée à 31 jours par le contrôleur) ; le résumé, la recherche q et la pagination se font ensuite en
@@ -173,28 +202,7 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     {
         var periode = await db.Transactions.AsNoTracking()
             .Where(t => t.DecideLe != null && t.DecideLe >= depuis && t.DecideLe < jusqua)
-            .Select(t => new DecisionTransactionDto
-            {
-                Id = t.Id,
-                Reference = t.Reference,
-                NumeroCompte = t.CompteSource!.NumeroCompte,
-                Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
-                Type = t.Type,
-                Montant = t.Montant,
-                NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
-                ClientDestination = t.CompteDestination == null ? null
-                    : t.CompteDestination.Client!.Type == TypeClient.Professionnel
-                        ? t.CompteDestination.Client.Nom
-                        : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
-                Libelle = t.Libelle,
-                MotifSaisie = t.MotifSaisie,
-                SaisiePar = t.Employe!.Login,
-                SaisieLe = t.DateOperation,
-                Statut = t.Statut,
-                DecidePar = t.DecidePar!.Login,
-                DecideLe = t.DecideLe!.Value,
-                Motif = t.MotifDecision
-            })
+            .Select(VersDecision)
             .ToListAsync(ct);
         // Départage par référence : deux décisions à la même seconde gardent le même ordre d'une page à l'autre.
         periode = periode.OrderByDescending(d => d.DecideLe).ThenByDescending(d => d.Reference, StringComparer.Ordinal).ToList();
@@ -207,18 +215,18 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
             MontantValide = periode.Where(d => d.Statut == StatutTransaction.Validee).Sum(d => d.Montant)
         };
 
-        var recherche = Normaliser(q);
+        var recherche = Texte.PourRecherche(q);
         var filtrees = periode
             .Where(d => statut is null || d.Statut == statut)
             .Where(d => recherche.Length == 0
-                || Normaliser(d.Reference).Contains(recherche) || Normaliser(d.NumeroCompte).Contains(recherche)
-                || Normaliser(d.Client).Contains(recherche) || Normaliser(d.SaisiePar).Contains(recherche)
-                || Normaliser(d.DecidePar).Contains(recherche))
+                || Texte.PourRecherche(d.Reference).Contains(recherche) || Texte.PourRecherche(d.NumeroCompte).Contains(recherche)
+                || Texte.PourRecherche(d.Client).Contains(recherche) || Texte.PourRecherche(d.SaisiePar).Contains(recherche)
+                || Texte.PourRecherche(d.DecidePar).Contains(recherche))
             .ToList();
 
         return new PageDecisionsDto
         {
-            Elements = filtrees.Skip((page - 1) * taille).Take(taille).ToList(),
+            Elements = filtrees.Skip(Pagination.Decalage(page, taille)).Take(taille).ToList(),
             Total = filtrees.Count,
             Page = page,
             Taille = taille,
@@ -263,39 +271,7 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     public async Task<DecisionTransactionDto> ObtenirDecisionAsync(Guid id, CancellationToken ct) =>
         await db.Transactions.AsNoTracking()
             .Where(t => t.Id == id && t.DecideLe != null)
-            .Select(t => new DecisionTransactionDto
-            {
-                Id = t.Id,
-                Reference = t.Reference,
-                NumeroCompte = t.CompteSource!.NumeroCompte,
-                Client = t.CompteSource!.Client!.Prenom + " " + t.CompteSource!.Client!.Nom,
-                Type = t.Type,
-                Montant = t.Montant,
-                NumeroCompteDestination = t.CompteDestination != null ? t.CompteDestination.NumeroCompte : null,
-                ClientDestination = t.CompteDestination == null ? null
-                    : t.CompteDestination.Client!.Type == TypeClient.Professionnel
-                        ? t.CompteDestination.Client.Nom
-                        : t.CompteDestination.Client.Prenom + " " + t.CompteDestination.Client.Nom,
-                Libelle = t.Libelle,
-                MotifSaisie = t.MotifSaisie,
-                SaisiePar = t.Employe!.Login,
-                SaisieLe = t.DateOperation,
-                Statut = t.Statut,
-                DecidePar = t.DecidePar!.Login,
-                DecideLe = t.DecideLe!.Value,
-                Motif = t.MotifDecision
-            })
+            .Select(VersDecision)
             .FirstOrDefaultAsync(ct)
         ?? throw new NotFoundException("Décision de la transaction", id);
-
-    /// <summary>Minuscules sans accents : « Élodie » est trouvée par « elodie ».</summary>
-    private static string Normaliser(string? texte)
-    {
-        if (string.IsNullOrWhiteSpace(texte)) return string.Empty;
-        var sb = new StringBuilder();
-        foreach (var c in texte.Trim().Normalize(NormalizationForm.FormD))
-            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-                sb.Append(char.ToLowerInvariant(c));
-        return sb.ToString();
-    }
 }

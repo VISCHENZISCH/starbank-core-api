@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StarBank.Api.Audit;
 using StarBank.Api.Securite;
+using StarBank.Application.Common;
 using StarBank.Application.Conseil;
 using StarBank.Application.Transactions;
 using StarBank.Domain.Enums;
@@ -97,7 +98,7 @@ public class TransactionsController(TransactionService service) : ControllerBase
     [Authorize(Policy = Politiques.ValidationOperations)]
     public Task<TransactionDto> Valider(Guid id, ValiderTransactionRequest? req, CancellationToken ct)
     {
-        var motif = Nettoyer(req?.Motif);
+        var motif = Motif.Nettoyer(req?.Motif);
         if (motif is not null) HttpContext.Items[AuditMiddleware.CleMotif] = motif;
         return service.ValiderAsync(id, User.EmployeId(), motif, ct);
     }
@@ -111,6 +112,4 @@ public class TransactionsController(TransactionService service) : ControllerBase
         HttpContext.Items[AuditMiddleware.CleMotif] = req.Motif.Trim();
         return service.RejeterAsync(id, req, User.EmployeId(), ct);
     }
-
-    private static string? Nettoyer(string? motif) => string.IsNullOrWhiteSpace(motif) ? null : motif.Trim();
 }

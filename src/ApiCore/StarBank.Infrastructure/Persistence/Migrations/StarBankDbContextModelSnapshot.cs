@@ -369,6 +369,7 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<int>("EchecsMotDePasse")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<int>("EchecsSecondFacteur")

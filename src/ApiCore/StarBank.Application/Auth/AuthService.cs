@@ -18,7 +18,7 @@ public class AuthService(
     TimeProvider horloge)
 {
     /// <summary>Codes erronés consécutifs au bout desquels le second facteur est bloqué jusqu'à réinitialisation par un administrateur.</summary>
-    public const int MaxEchecsSecondFacteur = 5;
+    public const int MaxEchecsSecondFacteur = Employe.EchecsSecondFacteurMax;
 
     private const string MessageBloque =
         "Second facteur bloqué après 5 codes erronés : demandez à un administrateur de le réinitialiser.";
@@ -44,13 +44,32 @@ public class AuthService(
     }
 
     /// <summary>
-    /// Écriture de la première étape (compteur de mots de passe, nouveau secret) pendant qu'une autre requête écrit le second
-    /// facteur : l'écriture concurrente l'emporte et cette connexion est refusée ; l'employé n'a qu'à recommencer.
+    /// Écriture de la première étape (compteur de mots de passe, nouveau secret) pendant qu'une autre requête écrit le même
+    /// compteur ou le second facteur : l'écriture concurrente l'emporte et cette connexion est refusée ; l'employé n'a qu'à recommencer.
     /// </summary>
     private async Task EnregistrerConnexionAsync(CancellationToken ct)
     {
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { throw new IdentifiantsInvalidesException(); }
+    }
+
+    /// <summary>
+    /// Vérifie un mot de passe en comptant l'essai AVANT la vérification, comme pour le second facteur : le compteur est un
+    /// jeton de concurrence, donc de plusieurs essais simultanés un seul est vérifié. Le dernier essai permis pose le verrou
+    /// (<see cref="DureeVerrouillage"/>) dans la même écriture, et le lève s'il est juste : aucun essai ne se glisse entre les deux.
+    /// L'appelant a déjà écarté un compte verrouillé, et enregistre lui-même la remise à zéro.
+    /// </summary>
+    private async Task<bool> VerifierEnComptantAsync(Employe employe, string motDePasse, DateTime maintenant, CancellationToken ct)
+    {
+        // Le compteur reste au seuil pendant le verrouillage ; une fois celui-ci passé, le compte repart de zéro.
+        employe.EchecsMotDePasse = employe.VerrouilleJusqua is null ? employe.EchecsMotDePasse + 1 : 1;
+        employe.VerrouilleJusqua = employe.EchecsMotDePasse >= MaxEchecsMotDePasse ? maintenant + DureeVerrouillage : null;
+        await EnregistrerConnexionAsync(ct);
+
+        if (!hasher.Verifier(employe.MotDePasseHash, motDePasse)) return false;
+        employe.EchecsMotDePasse = 0;
+        employe.VerrouilleJusqua = null;
+        return true;
     }
 
     /// <summary>
@@ -62,8 +81,10 @@ public class AuthService(
         var employe = await db.Employes.FirstOrDefaultAsync(e => e.Login == req.Login, ct);
         var maintenant = horloge.GetUtcNow().UtcDateTime;
 
-        // Toujours vérifier (même si le login n'existe pas ou que le compte est verrouillé) pour un temps de réponse constant.
-        var motDePasseOk = hasher.Verifier(employe?.MotDePasseHash, req.MotDePasse);
+        // Même calcul qu'un vrai essai quand le login n'existe pas, que le compte est inactif ou verrouillé : le temps de
+        // réponse ne les distingue pas.
+        if (employe is null || !employe.Actif || employe.VerrouilleJusqua > maintenant)
+            hasher.Verifier(null, req.MotDePasse);
         if (employe is null || !employe.Actif)
             throw new IdentifiantsInvalidesException();
 
@@ -71,33 +92,19 @@ public class AuthService(
         if (employe.VerrouilleJusqua > maintenant)
             throw new AccesRefuseException(MessageVerrouille);
 
-        if (!motDePasseOk)
+        if (!await VerifierEnComptantAsync(employe, req.MotDePasse, maintenant, ct))
         {
-            employe.EchecsMotDePasse++;
-            var verrouille = employe.EchecsMotDePasse >= MaxEchecsMotDePasse;
-            if (verrouille)
-            {
-                employe.EchecsMotDePasse = 0;
-                employe.VerrouilleJusqua = maintenant + DureeVerrouillage;
-            }
-            await EnregistrerConnexionAsync(ct);
-            if (verrouille) throw new AccesRefuseException(MessageVerrouille);
+            if (employe.VerrouilleJusqua is not null) throw new AccesRefuseException(MessageVerrouille);
             throw new IdentifiantsInvalidesException();
         }
 
-        if (employe.EchecsMotDePasse != 0 || employe.VerrouilleJusqua is not null)
+        var refus = employe.EchecsSecondFacteur >= MaxEchecsSecondFacteur ? MessageBloque
+            : employe.EnrolementExpire(maintenant) ? MessageEnrolementExpire
+            : null;
+        if (refus is not null)
         {
-            employe.EchecsMotDePasse = 0;
-            employe.VerrouilleJusqua = null;
-        }
-
-        if (employe.EchecsSecondFacteur >= MaxEchecsSecondFacteur)
-            throw new AccesRefuseException(MessageBloque);
-
-        if (employe.EnrolementExpire(maintenant))
-        {
-            await EnregistrerConnexionAsync(ct); // remise à zéro du compteur de mots de passe
-            throw new AccesRefuseException(MessageEnrolementExpire);
+            await EnregistrerConnexionAsync(ct); // le mot de passe était juste : son compteur revient à zéro
+            throw new AccesRefuseException(refus);
         }
 
         EnrolementDto? enrolement = null;
@@ -107,15 +114,10 @@ public class AuthService(
             var secret = secondFacteur.NouveauSecret(employe.Login);
             employe.SecondFacteurSecret = secret.Chiffre;
             employe.SecondFacteurActif = false;
-            await EnregistrerConnexionAsync(ct);
             enrolement = new EnrolementDto { Secret = secret.Base32, Uri = secret.Uri };
             etape = EtapesConnexion.Enrolement;
         }
-
-        else
-        {
-            await EnregistrerConnexionAsync(ct); // remise à zéro du compteur de mots de passe, s'il y a lieu
-        }
+        await EnregistrerConnexionAsync(ct); // compteur remis à zéro et, le cas échéant, secret à enrôler
 
         var defi = defis.Generer(employe, etape);
         return new DefiDto
@@ -193,28 +195,39 @@ public class AuthService(
         };
     }
 
-    /// <summary>Vérifie le mot de passe de l'employé connecté, sans créer de session (action critique à re-confirmer).</summary>
+    /// <summary>
+    /// Vérifie le mot de passe de l'employé connecté, sans créer de session (action critique à re-confirmer). Les essais comptent
+    /// pour le verrouillage du compte : un poste laissé ouvert ne permet pas de deviner le mot de passe. Verrouillé : toujours faux.
+    /// </summary>
     public async Task<ResultatVerificationDto> VerifierMotDePasseAsync(Guid employeId, VerificationRequest req, CancellationToken ct)
     {
-        var employe = await db.Employes.AsNoTracking().FirstOrDefaultAsync(e => e.Id == employeId, ct)
+        var employe = await db.Employes.FirstOrDefaultAsync(e => e.Id == employeId, ct)
             ?? throw new NotFoundException("Employé", employeId);
-        return new ResultatVerificationDto { Valide = hasher.Verifier(employe.MotDePasseHash, req.MotDePasse) };
+        var maintenant = horloge.GetUtcNow().UtcDateTime;
+        if (employe.VerrouilleJusqua > maintenant) return new ResultatVerificationDto { Valide = false };
+
+        var valide = await VerifierEnComptantAsync(employe, req.MotDePasse, maintenant, ct);
+        if (valide) await EnregistrerConnexionAsync(ct);
+        return new ResultatVerificationDto { Valide = valide };
     }
 
     public async Task ChangerMotDePasseAsync(Guid employeId, ChangerMotDePasseRequest req, CancellationToken ct)
     {
         var employe = await db.Employes.FirstOrDefaultAsync(e => e.Id == employeId, ct)
             ?? throw new NotFoundException("Employé", employeId);
-        if (!hasher.Verifier(employe.MotDePasseHash, req.AncienMotDePasse))
-            throw new IdentifiantsInvalidesException();
         if (req.NouveauMotDePasse == req.AncienMotDePasse)
             throw new DomainException("Le nouveau mot de passe doit être différent de l'ancien.");
+        var maintenant = horloge.GetUtcNow().UtcDateTime;
+        if (employe.VerrouilleJusqua > maintenant)
+            throw new IdentifiantsInvalidesException(MessageVerrouille);
+        if (!await VerifierEnComptantAsync(employe, req.AncienMotDePasse, maintenant, ct))
+            throw new IdentifiantsInvalidesException("Ancien mot de passe incorrect.");
 
         employe.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         employe.DoitChangerMotDePasse = false;
         // Toutes ses sessions sont fermées, y compris celle du jeton qui a servi au changement : il se reconnecte.
         employe.VersionJeton++;
-        await SessionService.FermerDeEmployeAsync(db, employe.Id, FermetureSession.ChangementMotDePasse, horloge.GetUtcNow().UtcDateTime, ct);
+        await SessionService.FermerDeEmployeAsync(db, employe.Id, FermetureSession.ChangementMotDePasse, maintenant, ct);
         await db.SaveChangesAsync(ct);
     }
 }

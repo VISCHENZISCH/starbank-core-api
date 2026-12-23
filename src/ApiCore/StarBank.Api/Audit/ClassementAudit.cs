@@ -36,7 +36,7 @@ public static class ClassementAudit
         ["GET api/clients"] = ("Liste des clients", false),
         ["GET api/clients/{id:guid}"] = ("Consultation d'une fiche client", false),
         ["POST api/clients"] = ("Création d'un client", false),
-        ["PUT api/clients/{id:guid}"] = ("Modification d'un client", false),
+        ["PUT api/clients/{id:guid}"] = ("Modification d'un client", true),
         ["PUT api/clients/{id:guid}/piece"] = ("Enregistrement de la pièce d'un client", true),
         ["GET api/comptes/{id:guid}"] = ("Consultation d'un compte", false),
         ["POST api/comptes"] = ("Ouverture d'un compte", false),
@@ -98,7 +98,7 @@ public static class ClassementAudit
     public static bool Sensible(string action, string resultat) =>
         (Routes.TryGetValue(action, out var r) && r.Sensible)
         || resultat is "403" or "429"
-        || (resultat == "401" && action is ActionConnexion or ActionSecondFacteur);
+        || (resultat == "401" && action is (ActionConnexion or ActionSecondFacteur));
 
     /// <summary>Action de la table, pour les tests et le contrôle de couverture des routes.</summary>
     public static bool Connue(string action) => Routes.ContainsKey(action);

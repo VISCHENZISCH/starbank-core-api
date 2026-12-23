@@ -79,12 +79,13 @@ public class AuditTests
             .Select(o => o.Sql).Single(t => t.Contains("\"Sensible\" = ", StringComparison.Ordinal));
         var listee = System.Text.RegularExpressions.Regex.Matches(sql.Split(" OR ")[0], "'([^']+)'").Select(m => m.Groups[1].Value);
 
-        // La migration Administration remplit l'historique : les routes sensibles ajoutées depuis (lot Conseil) n'y figurent pas.
+        // La migration Administration remplit l'historique : les routes devenues sensibles depuis n'y figurent pas.
         string[] ajoutees =
         [
             "PUT api/clients/{id:guid}/coordonnees", "POST api/clients/{id:guid}/acces-en-ligne/gel",
             "POST api/clients/{id:guid}/acces-en-ligne/reactivation", "POST api/clients/{id:guid}/acces-en-ligne/nouveau-code",
-            "POST api/demandes-acces/{id:guid}/activation", "POST api/demandes-acces/{id:guid}/refus"
+            "POST api/demandes-acces/{id:guid}/activation", "POST api/demandes-acces/{id:guid}/refus",
+            "PUT api/clients/{id:guid}"
         ];
         Assert.Equal(ClassementAudit.ActionsSensibles.Except(ajoutees).Order(), listee.Order());
         Assert.All(ajoutees, a => Assert.True(ClassementAudit.Sensible(a, "200")));

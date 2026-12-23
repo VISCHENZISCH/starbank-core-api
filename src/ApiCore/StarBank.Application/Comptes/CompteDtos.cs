@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Xml.Serialization;
-using StarBank.Application.Conseil;
+using StarBank.Application.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -54,7 +54,8 @@ public class OuvrirCompteRequest : IValidatableObject
     public const decimal DepotMaximum = 100_000_000m;
 
     [Required] public Guid ClientId { get; set; }
-    public TypeCompte Type { get; set; }
+    /// <summary>Nullable : un type absent est refusé (400) au lieu de valoir Courant par défaut.</summary>
+    [Required] public TypeCompte? Type { get; set; }
     [Required, RegularExpression("^[A-Z]{3}$", ErrorMessage = "Code devise ISO 4217 attendu (ex. XOF).")]
     public string Devise { get; set; } = "XOF";
 
@@ -83,7 +84,6 @@ public class OuvrirCompteRequest : IValidatableObject
             yield return new ValidationResult("Le compte à débiter est obligatoire pour un virement.", [nameof(CompteSource)]);
         if (Type == TypeCompte.Professionnel && string.IsNullOrWhiteSpace(Justificatif))
             yield return new ValidationResult("Un compte professionnel exige la référence d'un justificatif (RCCM).", [nameof(Justificatif)]);
-        foreach (var e in DecisionAccesRequest.ValiderMotif(Motif))
-            yield return new ValidationResult(e.Message, [e.Champ]);
+        foreach (var e in Common.Motif.Verifier(Motif)) yield return e;
     }
 }

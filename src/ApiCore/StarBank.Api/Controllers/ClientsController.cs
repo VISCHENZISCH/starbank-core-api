@@ -63,7 +63,7 @@ public class ClientsController(ClientService service) : ControllerBase
 
     /// <summary>
     /// Modifie téléphone, e-mail et adresse d'un client du portefeuille (motif de 20 à 500 caractères) : 200 avec les champs changés.
-    /// 409 CoordonneesInchangees si rien ne change. L'audit liste les champs changés, jamais les valeurs.
+    /// 409 CoordonneesInchangees si rien ne change, Doublon si un autre client a ce téléphone ou cet e-mail. L'audit liste les champs changés, jamais les valeurs.
     /// </summary>
     [HttpPut("{id:guid}/coordonnees")]
     [Authorize(Policy = Politiques.GestionClientele)]
@@ -83,17 +83,22 @@ public class ClientsController(ClientService service) : ControllerBase
     [Consumes("application/xml")]
     public async Task<IActionResult> DefinirPiece(Guid id, PieceClientRequest req, CancellationToken ct)
     {
-        await service.DefinirPieceAsync(PorteeConsultation, id, req, ct);
+        await service.DefinirPieceAsync(Acteur.PorteeAction(), id, req, ct);
         Suivre(id);
         return NoContent();
     }
 
+    /// <summary>
+    /// Modifie l'identité, le conseiller ou l'état d'un client (motif de 20 à 500 caractères) ; téléphone et e-mail passent par la route
+    /// « coordonnees ». 403 si un conseiller vise un autre portefeuille ; 422 PrenomRequis pour un particulier sans prénom.
+    /// </summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<ClientDto> Modifier(Guid id, ModifierClientRequest req, CancellationToken ct)
     {
-        var client = await service.ModifierAsync(PorteeConsultation, id, req, ct);
+        HttpContext.Items[AuditMiddleware.CleMotif] = req.Motif.Trim();
+        var client = await service.ModifierAsync(Acteur.PorteeAction(), id, req, ct);
         Suivre(id);
         return client;
     }

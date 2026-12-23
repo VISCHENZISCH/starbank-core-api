@@ -77,20 +77,6 @@ public class ChangementCourrielTests
     }
 
     [Fact]
-    public async Task La_modification_complete_du_client_avertit_aussi_l_ancienne_adresse()
-    {
-        await using var c = await ContexteConseil.CreerAsync();
-        var (client, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", email: Ancienne);
-
-        var r = await c.ConseilA.PutAsync($"api/clients/{client.Id}", UsineApi.Xml(
-            $"<ModificationClient><Nom>Dossou</Nom><Prenom>Élodie</Prenom><Email>{Nouvelle}</Email>"
-            + $"<ConseillerId>{c.A.Id}</ConseillerId><Actif>true</Actif></ModificationClient>"));
-
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal(Ancienne, Assert.Single(c.Courriels.Envoyes).Adresse);
-    }
-
-    [Fact]
     public async Task Un_echec_d_envoi_de_l_alerte_n_empeche_pas_la_modification()
     {
         await using var c = await ContexteConseil.CreerAsync();

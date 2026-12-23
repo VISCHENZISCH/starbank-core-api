@@ -51,14 +51,15 @@ public class CompteService(IStarBankDbContext db, IOptions<GuichetOptions> optio
 
         if (!client.Actif)
             throw new DomainException("Impossible d'ouvrir un compte pour un client inactif.");
-        if (req.Type == TypeCompte.Professionnel && client.Type != TypeClient.Professionnel)
+        var type = req.Type!.Value; // validé (400 si absent) avant l'appel
+        if (type == TypeCompte.Professionnel && client.Type != TypeClient.Professionnel)
             throw new DomainException("Un compte professionnel est réservé à un client professionnel.", CodeTypeCompteIncoherent);
 
         var maintenant = horloge.GetUtcNow().UtcDateTime;
         var compte = new Compte
         {
             NumeroCompte = Generateur.NumeroCompte(),
-            Type = req.Type,
+            Type = type,
             Devise = req.Devise,
             ClientId = client.Id,
             Intitule = req.Intitule.Trim(),
@@ -84,7 +85,7 @@ public class CompteService(IStarBankDbContext db, IOptions<GuichetOptions> optio
 
             virement = new Transaction
             {
-                Reference = Generateur.ReferenceTransaction(),
+                Reference = Generateur.ReferenceTransaction(maintenant),
                 Type = TypeTransaction.Virement,
                 Montant = req.DepotInitial,
                 Libelle = $"Dépôt initial du compte {compte.NumeroCompte}",
@@ -152,15 +153,24 @@ public class CompteService(IStarBankDbContext db, IOptions<GuichetOptions> optio
         return CompteDto.From(compte);
     }
 
-    public async Task<TransactionListeDto> ListerTransactionsAsync(Portee portee, Guid id, CancellationToken ct)
+    public const int TransactionsParDefaut = 50;
+    public const int TransactionsMax = 200;
+
+    /// <summary>Une page de l'historique du compte (source ou destination), les plus récentes d'abord : jamais tout l'historique d'un coup.</summary>
+    public async Task<TransactionListeDto> ListerTransactionsAsync(Portee portee, Guid id, int page, int taille, CancellationToken ct)
     {
         if (!await DansPortee(db.Comptes, portee).AnyAsync(c => c.Id == id, ct))
             throw new NotFoundException("Compte", id);
 
-        var transactions = await db.Transactions.AsNoTracking()
-            .Where(t => t.CompteSourceId == id || t.CompteDestinationId == id)
-            .OrderByDescending(t => t.DateOperation)
-            .ToListAsync(ct);
-        return new TransactionListeDto { Elements = transactions.Select(TransactionDto.From).ToList() };
+        var requete = db.Transactions.AsNoTracking().Where(t => t.CompteSourceId == id || t.CompteDestinationId == id);
+        var transactions = await requete.OrderByDescending(t => t.DateOperation).ThenByDescending(t => t.Id)
+            .Skip(Pagination.Decalage(page, taille)).Take(taille).ToListAsync(ct);
+        return new TransactionListeDto
+        {
+            Total = await requete.CountAsync(ct),
+            Page = page,
+            Taille = taille,
+            Elements = transactions.Select(TransactionDto.From).ToList()
+        };
     }
 }

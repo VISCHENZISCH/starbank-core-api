@@ -315,6 +315,40 @@ public class EmployesTests
         Assert.Equal("Login", UsineApi.Valeur(await UsineApi.LireXmlAsync(login), "champ"));
     }
 
+    [Fact]
+    public async Task La_meme_cle_avec_un_autre_employe_est_refusee()
+    {
+        var (usine, rh, _) = await PreparerAsync();
+        await using var _ = usine;
+        var cle = Guid.NewGuid().ToString();
+        HttpRequestMessage Requete(string matricule, string login) => new(HttpMethod.Post, "api/employes")
+        {
+            Content = UsineApi.Xml(Creation(matricule, login)), Headers = { { "Idempotency-Key", cle } }
+        };
+        Assert.Equal(HttpStatusCode.Created, (await rh.SendAsync(Requete("GCH-010", "guichet.10"))).StatusCode);
+
+        var autre = await rh.SendAsync(Requete("GCH-011", "guichet.11"));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, autre.StatusCode);
+        Assert.Equal("CleUtilisee", UsineApi.Valeur(await UsineApi.LireXmlAsync(autre), "code"));
+    }
+
+    [Fact]
+    public async Task Un_role_absent_ou_un_login_ambigu_est_refuse()
+    {
+        var (usine, rh, _) = await PreparerAsync();
+        await using var _ = usine;
+        await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+        var cible = await usine.AjouterEmployeAsync("conseil.01", Role.Conseiller);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await rh.PostAsync("api/employes",
+            UsineApi.Xml(Creation("GCH-010", "guichet.10").Replace("<Role>Guichetier</Role>", "")))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await rh.PutAsync($"api/employes/{cible.Id}/role", UsineApi.Xml("<ChangementRole/>"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await rh.PostAsync("api/employes", UsineApi.Xml(Creation("GCH-010", "x) (login=admin")))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await rh.PostAsync("api/employes", UsineApi.Xml(Creation("GCH-010", "GUICHET.01")))).StatusCode);
+        Assert.Equal(Role.Conseiller, (await usine.BaseAsync(db => db.Employes.SingleAsync(e => e.Id == cible.Id))).Role);
+    }
+
     // ---------- Journal ----------
 
     [Fact]

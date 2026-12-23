@@ -14,7 +14,7 @@ public static class Politiques
     public const string Audit = nameof(Audit);
     public const string Administration = nameof(Administration);
 
-    /// <summary>Seules routes accessibles avec un mot de passe provisoire : /api/auth/moi et /api/auth/mot-de-passe.</summary>
+    /// <summary>Seules routes accessibles avec un mot de passe provisoire : profil, vérification, changement de mot de passe et déconnexion.</summary>
     public const string MotDePasseProvisoireAccepte = nameof(MotDePasseProvisoireAccepte);
 
     public static void Configurer(AuthorizationOptions options)
@@ -29,7 +29,8 @@ public static class Politiques
         Ajouter(options, GestionEmployes, Role.RH);
         Ajouter(options, ConsultationClientele, Role.Guichetier, Role.Conseiller, Role.Comptable);
         Ajouter(options, GestionClientele, Role.Conseiller);
-        Ajouter(options, SaisieOperations, Role.Guichetier, Role.Conseiller);
+        // Le guichet donne accès à tous les comptes de la banque : l'ouvrir au conseiller contournerait la limite de son portefeuille.
+        Ajouter(options, SaisieOperations, Role.Guichetier);
         Ajouter(options, ValidationOperations, Role.Comptable);
         Ajouter(options, Audit); // administrateur uniquement
         Ajouter(options, Administration); // administrateur uniquement

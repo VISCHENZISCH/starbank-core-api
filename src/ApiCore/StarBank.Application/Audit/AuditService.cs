@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
+using StarBank.Application.Common;
 using StarBank.Domain.Common;
 
 namespace StarBank.Application.Audit;
@@ -16,8 +17,7 @@ public class AuditService(IStarBankDbContext db)
         Guid? employeId, DateTimeOffset? depuis, DateTimeOffset? jusqua, string? resultat,
         string? q, bool? sensible, string? famille, int page, int taille, CancellationToken ct)
     {
-        page = Math.Max(page, 1);
-        taille = Math.Clamp(taille, 1, TailleMax);
+        (page, taille) = Pagination.Borner(page, taille, TailleMax);
 
         // Le résumé ne suit que la période : on y lit la proportion de sensibles ou de refus, pas celle d'une recherche.
         var periode = db.JournauxAudit.AsNoTracking();
@@ -34,8 +34,8 @@ public class AuditService(IStarBankDbContext db)
 
         var total = await requete.CountAsync(ct);
         var elements = await requete
-            .OrderByDescending(j => j.Horodatage)
-            .Skip((page - 1) * taille).Take(taille)
+            .OrderByDescending(j => j.Horodatage).ThenByDescending(j => j.Id) // départage : aucune ligne sautée ni répétée d'une page à l'autre
+            .Skip(Pagination.Decalage(page, taille)).Take(taille)
             .Select(j => new JournalAuditDto
             {
                 Id = j.Id, Horodatage = j.Horodatage, EmployeId = j.EmployeId,

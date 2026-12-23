@@ -27,8 +27,7 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
         builder.HasIndex(t => t.DecideLe);
         builder.HasIndex(t => t.Statut);
 
-        // Restrict partout : un historique bancaire ne doit jamais être supprimé en cascade
-        // (et SQL Server refuse plusieurs chemins de cascade vers la même table).
+        // Restrict partout : un historique bancaire ne doit jamais être supprimé en cascade.
         builder.HasOne(t => t.CompteSource)
             .WithMany(c => c.TransactionsSortantes)
             .HasForeignKey(t => t.CompteSourceId)

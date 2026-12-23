@@ -26,22 +26,18 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
     public const string CodePieceNonConforme = "PieceNonConforme";
     public const string CodeSoldeInsuffisant = "SoldeInsuffisant";
 
-    public const int MotifMin = 20;
-    public const int MotifMax = 500;
     public const int ComptesMax = 50;
-
-    private static readonly TimeSpan DecalageAgence = TimeSpan.FromHours(1);
 
     private GuichetOptions Regles => options.Value;
 
     // ---------- Jour de l'agence (UTC+1, fuseau fixe) ----------
 
-    public DateOnly Aujourdhui() => DateOnly.FromDateTime(horloge.GetUtcNow().ToOffset(DecalageAgence).DateTime);
+    public DateOnly Aujourdhui() => Agence.Jour(Maintenant());
 
     /// <summary>Jour J = [J 00:00 UTC+1, J+1 00:00 UTC+1[, exprimé en UTC.</summary>
     private static (DateTime Debut, DateTime Fin) Bornes(DateOnly jour)
     {
-        var debut = DateTime.SpecifyKind(jour.ToDateTime(TimeOnly.MinValue) - DecalageAgence, DateTimeKind.Utc);
+        var debut = DateTime.SpecifyKind(jour.ToDateTime(TimeOnly.MinValue) - Agence.DecalageUtc, DateTimeKind.Utc);
         return (debut, debut.AddDays(1));
     }
 
@@ -67,11 +63,10 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         if (req.Montant < Regles.MontantMinimum || req.Montant > Regles.MontantMaximum || DecimalesEnTrop(req.Montant))
             erreurs.Add((nameof(req.Montant), $"Le montant doit être compris entre {Regles.MontantMinimum.ToString("0.##", CultureInfo.InvariantCulture)} et {Regles.MontantMaximum.ToString("0.##", CultureInfo.InvariantCulture)}."));
 
-        var motif = Nettoyer(req.Motif);
-        if (motif is not null && motif.Length > MotifMax)
-            erreurs.Add((nameof(req.Motif), $"Le motif ne peut pas dépasser {MotifMax} caractères."));
-        else if (req.Montant > Regles.SeuilValidation && (motif is null || motif.Length < MotifMin))
-            erreurs.Add((nameof(req.Motif), $"Un motif de {MotifMin} à {MotifMax} caractères est obligatoire au-delà de {Regles.SeuilValidation.ToString("0.##", CultureInfo.InvariantCulture)}."));
+        if (Motif.Nettoyer(req.Motif)?.Length > Motif.Max)
+            erreurs.Add((nameof(req.Motif), $"Le motif ne peut pas dépasser {Motif.Max} caractères."));
+        else if (req.Montant > Regles.SeuilValidation && !Motif.Valide(req.Motif))
+            erreurs.Add((nameof(req.Motif), $"Un motif de {Motif.Min} à {Motif.Max} caractères est obligatoire au-delà de {Regles.SeuilValidation.ToString("0.##", CultureInfo.InvariantCulture)}."));
 
         if (req.Sens == TypeTransaction.Retrait)
         {
@@ -83,8 +78,6 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         }
         return erreurs;
     }
-
-    public static string? Nettoyer(string? motif) => string.IsNullOrWhiteSpace(motif) ? null : motif.Trim();
 
     private static bool DecimalesEnTrop(decimal valeur) => decimal.Round(valeur, 2) != valeur;
 
@@ -204,9 +197,12 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         return new ComptesGuichetDto { Elements = comptes.Select(VersDto).ToList() };
     }
 
-    public async Task<CompteGuichetDto> ObtenirCompteAsync(string numero, CancellationToken ct) =>
-        VersDto(await db.Comptes.AsNoTracking().Include(c => c.Client).FirstOrDefaultAsync(c => c.NumeroCompte == numero, ct)
+    public async Task<CompteGuichetDto> ObtenirCompteAsync(string numero, CancellationToken ct)
+    {
+        numero = numero.Trim();
+        return VersDto(await db.Comptes.AsNoTracking().Include(c => c.Client).FirstOrDefaultAsync(c => c.NumeroCompte == numero, ct)
             ?? throw new NotFoundException("Compte", numero));
+    }
 
     private static CompteGuichetDto VersDto(Compte c) => new()
     {
@@ -240,14 +236,14 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         var caisse = await db.Caisses.FirstOrDefaultAsync(c => c.GuichetierId == guichetierId && c.Jour == jour, ct);
         if (caisse is null || caisse.EstCloturee) throw CaisseFermee();
 
-        // 4. Compte.
+        // 3. Compte.
         var numero = req.NumeroCompte.Trim();
         var compte = await db.Comptes.Include(c => c.Client).FirstOrDefaultAsync(c => c.NumeroCompte == numero, ct)
             ?? throw new NotFoundException("Compte", numero);
         if (compte.Bloque)
             throw new DomainException($"Le compte {compte.NumeroCompte} est bloqué.", CodeCompteBloque);
 
-        // 5. Retrait : la pièce doit être celle du titulaire (type ET empreinte).
+        // 4. Retrait : la pièce doit être celle du titulaire (type ET empreinte).
         if (sens == TypeTransaction.Retrait)
         {
             var client = compte.Client!;
@@ -257,22 +253,22 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
             if (!conforme)
                 throw new DomainException("Pièce non conforme ou non enregistrée.", CodePieceNonConforme);
 
-            // 6. Solde, contrôlé aussi au-delà du seuil.
+            // 5. Solde, contrôlé aussi au-delà du seuil.
             if (req.Montant > compte.Solde)
                 throw new DomainException($"Solde insuffisant sur le compte {compte.NumeroCompte}.", CodeSoldeInsuffisant);
         }
 
-        // 7. Exécution immédiate sous le seuil, montant seul et cumul du jour sur ce compte dans ce sens ; au-delà, en attente
+        // 6. Exécution immédiate sous le seuil, montant seul et cumul du jour sur ce compte dans ce sens ; au-delà, en attente
         // sans mouvement. Deux opérations simultanées sous le seuil sur le même compte touchent toutes deux sa ligne (jeton
         // xmin) : la seconde échoue (409) et, renvoyée, voit le cumul de la première.
         var maintenant = Maintenant();
-        var motif = Nettoyer(req.Motif);
+        var motif = Motif.Nettoyer(req.Motif);
         var cumulJour = await CumulDuJourAsync(compte.Id, sens, jour, ct);
         var parCumul = req.Montant <= Regles.SeuilValidation && cumulJour + req.Montant > Regles.SeuilValidation;
         var libelle = sens == TypeTransaction.Depot ? "Dépôt d'espèces" : "Retrait d'espèces";
         var transaction = new Transaction
         {
-            Reference = Generateur.ReferenceTransaction(),
+            Reference = Generateur.ReferenceTransaction(maintenant),
             Type = sens,
             Montant = req.Montant,
             Libelle = parCumul ? $"{libelle} · {LibelleCumul}" : libelle,
@@ -345,7 +341,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
             throw new DomainException("Cette clé d'idempotence est déjà utilisée par une autre opération.", CodeCleUtilisee);
         // Même clé, autre contenu (compte, sens, montant ou motif) : ce n'est pas un rejeu.
         if (transaction.CompteSource?.NumeroCompte != req.NumeroCompte.Trim() || transaction.Type != req.Sens
-            || transaction.Montant != req.Montant || !string.Equals(transaction.MotifSaisie, Nettoyer(req.Motif), StringComparison.Ordinal))
+            || transaction.Montant != req.Montant || !string.Equals(transaction.MotifSaisie, Motif.Nettoyer(req.Motif), StringComparison.Ordinal))
             throw new DomainException("Cette clé a déjà servi pour une autre opération.", CodeCleUtilisee);
         var solde = await db.Comptes.AsNoTracking().Where(c => c.Id == transaction.CompteSourceId).Select(c => c.Solde).FirstAsync(ct);
         return new ResultatOperationDto { Reference = transaction.Reference, Statut = transaction.Statut, NouveauSolde = solde };

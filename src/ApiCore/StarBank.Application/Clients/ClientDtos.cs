@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Xml.Serialization;
+using StarBank.Application.Common;
 using StarBank.Application.Comptes;
+using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -98,27 +100,38 @@ public class NouveauClientRequest : IValidatableObject
     }
 }
 
+/// <summary>
+/// Identité, conseiller et état d'un client. Le téléphone et l'e-mail n'y sont pas : ils ne changent que par
+/// PUT api/clients/{id}/coordonnees, qui contrôle les doublons et avertit l'ancienne adresse.
+/// </summary>
 [XmlRoot("ModificationClient")]
-public class ModifierClientRequest
+public class ModifierClientRequest : IValidatableObject
 {
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
-    [Required, StringLength(100)] public string Prenom { get; set; } = string.Empty;
-    [EmailAddress, StringLength(255)] public string? Email { get; set; }
-    [Phone, StringLength(20)] public string? Telephone { get; set; }
+
+    /// <summary>Obligatoire pour un particulier, facultatif pour un professionnel (422 PrenomRequis sinon).</summary>
+    [StringLength(100)] public string? Prenom { get; set; }
     public Guid? ConseillerId { get; set; }
-    public bool Actif { get; set; } = true;
+
+    /// <summary>Nullable : un état absent est refusé (400) au lieu de réactiver le client.</summary>
+    [Required] public bool? Actif { get; set; }
+
+    /// <summary>De 20 à 500 caractères ; inscrit au journal d'audit.</summary>
+    [Required(AllowEmptyStrings = false)] public string Motif { get; set; } = string.Empty;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) => Common.Motif.Verifier(Motif);
 }
 
 /// <summary>Numéro de pièce : 5 à 30 caractères une fois normalisé (Trim, majuscules, sans espaces ni tirets).</summary>
 internal static class ValidationPiece
 {
-    public const int Min = StarBank.Domain.Common.Texte.PieceMin;
-    public const int Max = StarBank.Domain.Common.Texte.PieceMax;
+    public const int Min = Texte.PieceMin;
+    public const int Max = Texte.PieceMax;
 
     /// <summary>Type et numéro vont ensemble (tous deux présents ou tous deux absents).</summary>
     public static IEnumerable<ValidationResult> Verifier(TypePiece? type, string? numero, string champNumero)
     {
-        var normalise = StarBank.Domain.Common.Texte.NumeroPiece(numero);
+        var normalise = Texte.NumeroPiece(numero);
         var numeroPresent = normalise.Length > 0;
         if (type is not null != numeroPresent)
             yield return new ValidationResult("Le type et le numéro de la pièce vont ensemble.", [champNumero]);

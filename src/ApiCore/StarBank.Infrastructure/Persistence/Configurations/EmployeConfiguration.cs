@@ -31,5 +31,8 @@ public class EmployeConfiguration : IEntityTypeConfiguration<Employe>
         builder.Property(e => e.SecondFacteurActif).IsConcurrencyToken();
         builder.Property(e => e.SecondFacteurDernierPas).IsConcurrencyToken();
         builder.Property(e => e.EchecsSecondFacteur).IsConcurrencyToken();
+
+        // Même raison pour le mot de passe : de plusieurs essais simultanés, un seul est compté et vérifié.
+        builder.Property(e => e.EchecsMotDePasse).IsConcurrencyToken();
     }
 }

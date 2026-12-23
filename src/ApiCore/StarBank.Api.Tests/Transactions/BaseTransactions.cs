@@ -35,7 +35,7 @@ internal static class BaseTransactions
             var transaction = new Transaction
             {
                 Reference = $"TRX-{n:D5}", Type = type, Montant = montant, Libelle = "Test",
-                DateOperation = saisieLe ?? DateTime.UtcNow, CompteSourceId = source.Id,
+                DateOperation = saisieLe ?? usine.Horloge.GetUtcNow().UtcDateTime, CompteSourceId = source.Id,
                 CompteDestinationId = destination?.Id, EmployeId = auteur.Id
             };
             db.Transactions.Add(transaction);

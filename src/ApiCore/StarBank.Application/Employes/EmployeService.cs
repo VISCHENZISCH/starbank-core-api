@@ -20,6 +20,8 @@ namespace StarBank.Application.Employes;
 /// </summary>
 public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, TimeProvider horloge)
 {
+    public const string CodeCleUtilisee = "CleUtilisee";
+
     /// <summary>Rôles que seul un administrateur crée ou attribue.</summary>
     public static readonly IReadOnlySet<Role> RolesReservesAdministrateur = new HashSet<Role> { Role.Administrateur, Role.Comptable };
 
@@ -43,29 +45,34 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
 
     /// <summary>
     /// Crée le compte. Avec une clé d'idempotence déjà vue, renvoie le compte créé la première fois (Cree = false)
-    /// au lieu d'en créer un second ou de signaler un doublon.
+    /// au lieu d'en créer un second ou de signaler un doublon ; avec la même clé et un autre contenu : refus CleUtilisee.
     /// </summary>
     public async Task<(EmployeDto Employe, bool Cree)> CreerAsync(
         NouvelEmployeRequest req, Guid acteurId, Guid? cle, CancellationToken ct)
     {
-        if (cle is { } k && await TrouverParCleAsync(k, ct) is { } existant)
-            return (EmployeDto.From(existant), false);
+        var role = req.Role!.Value; // validé (400 si absent) avant l'appel
+        var matricule = req.Matricule.Trim();
 
         var acteur = await ChargerAsync(acteurId, ct);
-        VerifierRoleAttribuable(req.Role, acteur);
+        VerifierRoleAttribuable(role, acteur);
 
-        if (await db.Employes.AnyAsync(e => e.Matricule == req.Matricule, ct))
+        if (cle is { } k && await TrouverParCleAsync(k, ct) is { } existant)
+            return (Rejouer(existant, matricule, req.Login, role), false);
+
+        if (await db.Employes.AnyAsync(e => e.Matricule == matricule, ct))
             throw new DoublonException("Matricule", "Un employé avec ce matricule existe déjà.");
-        if (await db.Employes.AnyAsync(e => e.Login == req.Login, ct))
+        // Sans tenir compte de la casse : « Admin » et « admin » seraient indiscernables pour qui lit le journal d'audit.
+        var loginMin = req.Login.ToLowerInvariant();
+        if (await db.Employes.AnyAsync(e => e.Login.ToLower() == loginMin, ct))
             throw new DoublonException("Login", "Un employé avec ce login existe déjà.");
 
         var employe = new Employe
         {
-            Matricule = req.Matricule,
-            Nom = req.Nom,
+            Matricule = matricule,
+            Nom = req.Nom.Trim(),
             Login = req.Login,
             MotDePasseHash = hasher.Hasher(req.MotDePasse),
-            Role = req.Role,
+            Role = role,
             DoitChangerMotDePasse = true, // mot de passe choisi par la RH/l'admin : provisoire
             CleCreation = cle
         };
@@ -79,10 +86,18 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         {
             // Deux envois simultanés avec la même clé : l'index unique a refusé le second, qui reçoit le compte du premier.
             db.Employes.Entry(employe).State = EntityState.Detached;
-            if (await TrouverParCleAsync(cleDejaVue, ct) is { } premier) return (EmployeDto.From(premier), false);
+            if (await TrouverParCleAsync(cleDejaVue, ct) is { } premier)
+                return (Rejouer(premier, matricule, req.Login, role), false);
             throw;
         }
         return (EmployeDto.From(employe), true);
+    }
+
+    private static EmployeDto Rejouer(Employe existant, string matricule, string login, Role role)
+    {
+        if (existant.Matricule != matricule || existant.Login != login || existant.Role != role)
+            throw new DomainException("Cette clé a déjà servi pour la création d'un autre employé.", CodeCleUtilisee);
+        return EmployeDto.From(existant);
     }
 
     /// <summary>Complément d'audit d'une création (« id=… ») : relie l'entrée POST api/employes au compte créé.</summary>
@@ -134,6 +149,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         var cible = await ChargerCibleAsync(id, acteurId, "désactiver", ct);
         await VerifierPasDernierAdministrateurAsync(cible, ct);
         cible.Actif = false;
+        cible.VersionJeton++; // un défi de connexion en cours ne survit pas à une désactivation suivie d'une réactivation
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Desactivation, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
@@ -170,16 +186,17 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
     public async Task<EmployeDto> ChangerRoleAsync(Guid id, ChangerRoleRequest req, Guid acteurId, CancellationToken ct)
     {
         var cible = await ChargerCibleAsync(id, acteurId, "changer le rôle de", ct);
+        var role = req.Role!.Value; // validé (400 si absent) avant l'appel
         var acteur = await ChargerAsync(acteurId, ct);
-        if (req.Role != cible.Role) VerifierRoleAttribuable(req.Role, acteur);
-        if (cible.Role == Role.Administrateur && req.Role != Role.Administrateur)
+        if (role != cible.Role) VerifierRoleAttribuable(role, acteur);
+        if (cible.Role == Role.Administrateur && role != Role.Administrateur)
             await VerifierPasDernierAdministrateurAsync(cible, ct);
 
         // Le jeton porte l'ancien rôle et est déjà refusé (contrôle du rôle à chaque requête) : ses sessions sont fermées
         // pour que la liste des sessions ouvertes ne montre pas une session morte.
-        if (cible.Role != req.Role)
+        if (cible.Role != role)
             await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ChangementRole, Maintenant(), ct);
-        cible.Role = req.Role;
+        cible.Role = role;
         await db.SaveChangesAsync(ct);
         return EmployeDto.From(cible);
     }
@@ -195,6 +212,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         cible.DoitChangerMotDePasse = true; // mot de passe connu de la RH/l'admin : provisoire
         cible.EchecsMotDePasse = 0;
         cible.VerrouilleJusqua = null;
+        cible.VersionJeton++; // le défi obtenu avec l'ancien mot de passe ne vaut plus rien
         if (!cible.SecondFacteurActif) cible.OuvrirEnrolement(Maintenant()); // seul un administrateur arrive ici : nouveau délai
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationMotDePasse, Maintenant(), ct);
         await db.SaveChangesAsync(ct);

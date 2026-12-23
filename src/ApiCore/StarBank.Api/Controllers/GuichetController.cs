@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StarBank.Api.Audit;
 using StarBank.Api.Securite;
+using StarBank.Application.Common;
 using StarBank.Application.Guichet;
 
 namespace StarBank.Api.Controllers;
@@ -52,7 +53,7 @@ public class GuichetController(GuichetService service) : ControllerBase
     public async Task<ActionResult<ResultatOperationDto>> Operation(OperationGuichetRequest req, CancellationToken ct)
     {
         if (Refuse(service.ValiderOperation(req)) is { } probleme) return probleme;
-        if (GuichetService.Nettoyer(req.Motif) is { } motif) HttpContext.Items[AuditMiddleware.CleMotif] = motif;
+        if (Motif.Nettoyer(req.Motif) is { } motif) HttpContext.Items[AuditMiddleware.CleMotif] = motif;
 
         var (resultat, creee) = await service.OperationAsync(User.EmployeId(), req, ct);
         return creee ? StatusCode(StatusCodes.Status201Created, resultat) : Ok(resultat);

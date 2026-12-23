@@ -70,9 +70,20 @@ public class ComptesController(CompteService service) : ControllerBase
             : await service.DebloquerAsync(PorteeConsultation, id, ct);
     }
 
-
-    /// <summary>Historique : transactions où le compte est source ou destination.</summary>
+    /// <summary>
+    /// Historique : transactions où le compte est source ou destination, les plus récentes d'abord. Une page (50 par défaut, 200 au plus ;
+    /// 400 au-delà), avec le total en attributs de la racine.
+    /// </summary>
     [HttpGet("{id:guid}/transactions")]
-    public Task<TransactionListeDto> Transactions(Guid id, CancellationToken ct) =>
-        service.ListerTransactionsAsync(PorteeConsultation, id, ct);
+    public async Task<ActionResult<TransactionListeDto>> Transactions(
+        Guid id, CancellationToken ct, [FromQuery] int page = 1, [FromQuery] int taille = CompteService.TransactionsParDefaut)
+    {
+        if (page < 1) ModelState.AddModelError(nameof(page), "La page commence à 1.");
+        if (taille is < 1 or > CompteService.TransactionsMax)
+            ModelState.AddModelError(nameof(taille), $"La taille doit être comprise entre 1 et {CompteService.TransactionsMax}.");
+        if (!ModelState.IsValid) return ValidationProblem();
+
+        Suivre((await service.ObtenirAsync(PorteeConsultation, id, ct)).ClientId);
+        return await service.ListerTransactionsAsync(PorteeConsultation, id, page, taille, ct);
+    }
 }

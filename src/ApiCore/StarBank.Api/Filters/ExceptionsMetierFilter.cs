@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,9 @@ namespace StarBank.Api.Filters;
 /// </summary>
 public class ExceptionsMetierFilter : IExceptionFilter
 {
+    /// <summary>Code SQLSTATE d'une violation d'unicité.</summary>
+    private const string CleDupliquee = "23505";
+
     public void OnException(ExceptionContext context)
     {
         (int status, string titre)? mapping = context.Exception switch
@@ -23,13 +27,19 @@ public class ExceptionsMetierFilter : IExceptionFilter
             ConflitMetierException => (StatusCodes.Status409Conflict, "Action sans effet ou conflit"),
             DomainException => (StatusCodes.Status422UnprocessableEntity, "Règle métier non respectée"),
             DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflit de mise à jour"),
+            // Deux créations simultanées de la même valeur : le contrôle préalable passe deux fois, l'index unique refuse la seconde.
+            DbUpdateException { InnerException: DbException { SqlState: CleDupliquee } } => (StatusCodes.Status409Conflict, "Doublon"),
             _ => null
         };
         if (mapping is not { } m) return; // laissé au gestionnaire global (500)
 
-        var detail = context.Exception is DbUpdateConcurrencyException
-            ? "La ressource a été modifiée par une autre opération. Réessayez."
-            : context.Exception.Message;
+        // Le message d'une exception de base de données n'est jamais renvoyé : il décrit le schéma.
+        var detail = context.Exception switch
+        {
+            DbUpdateConcurrencyException => "La ressource a été modifiée par une autre opération. Réessayez.",
+            DbUpdateException => "Une autre opération vient d'enregistrer la même valeur. Rechargez, puis réessayez.",
+            _ => context.Exception.Message
+        };
 
         var probleme = new ProblemDetails
         {

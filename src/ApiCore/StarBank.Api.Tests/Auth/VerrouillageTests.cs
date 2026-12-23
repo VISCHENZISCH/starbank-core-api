@@ -1,9 +1,13 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Api.Tests.Infrastructure;
+using StarBank.Application.Abstractions;
 using StarBank.Application.Auth;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
+using StarBank.Infrastructure.Securite;
 
 namespace StarBank.Api.Tests.Auth;
 
@@ -93,7 +97,7 @@ public class VerrouillageTests
         {
             e.SecondFacteurActif = true;
             e.EchecsMotDePasse = 2;
-            e.VerrouilleJusqua = DateTime.UtcNow.AddMinutes(15);
+            e.VerrouilleJusqua = usine.Horloge.GetUtcNow().UtcDateTime.AddMinutes(15);
         });
         await usine.AjouterEmployeAsync("rh.01", Role.RH);
         var rh = await usine.ConnexionCompleteAsync("rh.01");
@@ -132,7 +136,7 @@ public class VerrouillageTests
     public async Task L_enrolement_confirme_efface_le_delai()
     {
         await using var usine = new UsineApi();
-        await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier, e => e.OuvrirEnrolement(DateTime.UtcNow));
+        await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier, e => e.OuvrirEnrolement(usine.Horloge.GetUtcNow().UtcDateTime));
 
         await usine.ConnexionCompleteAsync("guichet.01");
 
@@ -146,7 +150,7 @@ public class VerrouillageTests
     {
         await using var usine = new UsineApi();
         var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier,
-            e => e.EnrolementAvantLe = DateTime.UtcNow.AddHours(-1));
+            e => e.EnrolementAvantLe = usine.Horloge.GetUtcNow().UtcDateTime.AddHours(-1));
         Assert.Equal(HttpStatusCode.Forbidden, (await ConnexionAsync(usine, "guichet.01", UsineApi.MotDePasse)).StatusCode);
         await usine.AjouterEmployeAsync("admin.01", Role.Administrateur);
         var admin = await usine.ConnexionCompleteAsync("admin.01");
@@ -156,5 +160,67 @@ public class VerrouillageTests
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await ConnexionAsync(usine, "guichet.01", UsineApi.MotDePasse)).StatusCode);
+    }
+
+    // ---------- Essais simultanés et re-saisie du mot de passe ----------
+
+    /// <summary>Compte les mots de passe réellement comparés à une vraie empreinte.</summary>
+    private sealed class HasherCompteur(IMotDePasseHasher reel) : IMotDePasseHasher
+    {
+        private int _verifications;
+        public int Verifications => _verifications;
+        public string Hasher(string motDePasse) => reel.Hasher(motDePasse);
+        public bool Verifier(string? hash, string motDePasse)
+        {
+            if (hash is not null) Interlocked.Increment(ref _verifications);
+            return reel.Verifier(hash, motDePasse);
+        }
+    }
+
+    [Fact]
+    public async Task Une_rafale_de_mots_de_passe_faux_ne_verifie_jamais_plus_d_essais_qu_elle_n_en_compte()
+    {
+        var compteur = new HasherCompteur(new MotDePasseHasher());
+        await using var usine = new UsineApi
+        {
+            ServicesSupplementaires = s => { s.RemoveAll<IMotDePasseHasher>(); s.AddSingleton<IMotDePasseHasher>(compteur); }
+        };
+        await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => ConnexionAsync(usine, "guichet.01", Faux)));
+
+        Assert.InRange(compteur.Verifications, 1, AuthService.MaxEchecsMotDePasse);
+        Assert.Equal((await LireAsync(usine, "guichet.01")).EchecsMotDePasse, compteur.Verifications);
+    }
+
+    [Fact]
+    public async Task La_resaisie_du_mot_de_passe_compte_pour_le_verrouillage()
+    {
+        await using var usine = new UsineApi();
+        await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+        var http = usine.ClientXml(await usine.ConnexionCompleteAsync("guichet.01"));
+        async Task<string?> VerifierAsync(string motDePasse) => UsineApi.Valeur(await UsineApi.LireXmlAsync(
+            await http.PostAsync("api/auth/verification", UsineApi.Xml($"<Verification><MotDePasse>{motDePasse}</MotDePasse></Verification>"))), "Valide");
+
+        Assert.Equal("true", await VerifierAsync(UsineApi.MotDePasse));
+        for (var i = 0; i < AuthService.MaxEchecsMotDePasse; i++) Assert.Equal("false", await VerifierAsync(Faux));
+
+        Assert.NotNull((await LireAsync(usine, "guichet.01")).VerrouilleJusqua);
+        Assert.Equal("false", await VerifierAsync(UsineApi.MotDePasse)); // verrouillé : le bon mot de passe n'est pas confirmé
+    }
+
+    [Fact]
+    public async Task Un_second_facteur_bloque_n_empeche_pas_la_remise_a_zero_du_compteur()
+    {
+        await using var usine = new UsineApi();
+        await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier, e =>
+        {
+            e.EchecsMotDePasse = 4;
+            e.EchecsSecondFacteur = AuthService.MaxEchecsSecondFacteur;
+        });
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await ConnexionAsync(usine, "guichet.01", UsineApi.MotDePasse)).StatusCode);
+
+        Assert.Equal(0, (await LireAsync(usine, "guichet.01")).EchecsMotDePasse);
     }
 }

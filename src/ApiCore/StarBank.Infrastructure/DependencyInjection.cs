@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Application.Abstractions;
+using StarBank.Application.Audit;
 using StarBank.Application.Auth;
 using StarBank.Application.Guichet;
 using StarBank.Infrastructure.Persistence;
@@ -33,12 +34,14 @@ public static class DependencyInjection
             .Validate(o => PiecesOptions.CleValide(o.Cle), "Pieces:Cle doit être une clé base64 de 32 octets au moins.")
             .ValidateOnStart();
         services.AddSingleton<IEmpreintePiece, EmpreintePiece>();
-        services.AddOptions<StarBank.Application.Audit.AuditOptions>()
-            .Bind(configuration.GetSection(StarBank.Application.Audit.AuditOptions.Section))
-            .Validate(o => StarBank.Application.Audit.AuditOptions.CleValide(o.CleEmpreinte),
-                "Audit:CleEmpreinte doit être une clé base64 de 32 octets au moins.")
+        services.AddOptions<AuditOptions>()
+            .Bind(configuration.GetSection(AuditOptions.Section))
+            .Validate(o => AuditOptions.CleValide(o.CleEmpreinte), "Audit:CleEmpreinte doit être une clé base64 de 32 octets au moins.")
             .ValidateOnStart();
-        services.AddOptions<GuichetOptions>().Bind(configuration.GetSection(GuichetOptions.Section));
+        services.AddOptions<GuichetOptions>()
+            .Bind(configuration.GetSection(GuichetOptions.Section))
+            .Validate(o => o.Coherentes(), "Guichet : seuil et fonds positifs ou nuls, montant minimum positif et inférieur au maximum.")
+            .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ISecondFacteurService, SecondFacteurService>();
         services.AddSingleton<IEnvoiCourriel, EnvoiCourrielJournalise>();
