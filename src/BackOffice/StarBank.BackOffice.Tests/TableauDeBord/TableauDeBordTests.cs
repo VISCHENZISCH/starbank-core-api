@@ -227,7 +227,7 @@ public class TableauDeBordIntegrationTests(UsineBackOffice usine) : IClassFixtur
         Assert.Contains("<title>Tableau de bord · StarBank</title>", html);
         Assert.Contains("Portefeuille · A. Hounkpè", html);
         Assert.Contains("Vue d'ensemble", html);
-        Assert.Contains("Votre portefeuille au ", html);
+        Assert.Contains("A. Hounkpè · au ", html);
         foreach (var libelle in new[] { "ENCOURS", "NOUVEAUX CLIENTS", "COMPTES OUVERTS", "ACCÈS EN LIGNE ACTIFS" })
             Assert.Contains(libelle, html);
         Assert.Contains("+4,2 % ce mois", html);
