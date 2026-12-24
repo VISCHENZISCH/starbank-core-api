@@ -1,5 +1,7 @@
 <Solution>
-  <Folder Name="/src/" />
+  <Folder Name="/src/">
+    <Project Path="src/StarBank.Contrats.Tests/StarBank.Contrats.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/ApiCore/">
     <Project Path="src/ApiCore/StarBank.Api/StarBank.Api.csproj" />
     <Project Path="src/ApiCore/StarBank.Api.Tests/StarBank.Api.Tests.csproj" />

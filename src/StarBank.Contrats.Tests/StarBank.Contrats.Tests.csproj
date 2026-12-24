@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Seul projet qui voit les deux côtés : il vérifie que le back-office et l'API Core se comprennent. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- L'hôte de test de l'API (base en mémoire), partagé avec StarBank.Api.Tests. -->
+    <Compile Include="..\ApiCore\StarBank.Api.Tests\Infrastructure\UsineApi.cs" Link="Api\UsineApi.cs" />
+    <Compile Include="..\ApiCore\StarBank.Api.Tests\Auth\HorlogeDeTest.cs" Link="Api\HorlogeDeTest.cs" />
+    <Compile Include="..\ApiCore\StarBank.Api.Tests\Transactions\BaseTransactions.cs" Link="Api\BaseTransactions.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ApiCore\StarBank.Api\StarBank.Api.csproj" />
+    <!-- Les deux applications ont une classe Program : celle du back-office passe par un alias. -->
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice\StarBank.BackOffice.csproj" Aliases="HoteBackOffice" />
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Commun\StarBank.BackOffice.Commun.csproj" />
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Guichet\StarBank.BackOffice.Guichet.csproj" />
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Conseil\StarBank.BackOffice.Conseil.csproj" />
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Comptabilite\StarBank.BackOffice.Comptabilite.csproj" />
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice.RH\StarBank.BackOffice.RH.csproj" />
+    <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Administration\StarBank.BackOffice.Administration.csproj" />
+  </ItemGroup>
+
+</Project>
