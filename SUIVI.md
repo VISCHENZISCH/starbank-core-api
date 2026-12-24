@@ -1,0 +1,337 @@
+# Suivi du projet StarBank
+
+Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
+Dernière mise à jour : 25 décembre 2026.
+
+**Aucune correction n'est commencée.** Elles démarrent sur décision du responsable du projet.
+
+## Comment s'en servir
+
+- Chaque tâche a un numéro (C1, E1…). Il suffit de dire « on fait C1 ».
+- Statuts : **À faire**, **En cours**, **À décider**, **Fait**.
+- Quand une tâche est finie, on change son statut dans le tableau et on ajoute une ligne à l'historique, en bas.
+
+## Tableau de bord
+
+| N° | Tâche | Priorité | Statut | Qui |
+|---|---|---|---|---|
+| E1 | Sauvegarder la base et les secrets | 1 | À faire | Jules, felix |
+| E2 | Tester un parcours bancaire complet | 1 | À faire | felix |
+| C1 | Clôturer une caisse oubliée la veille | 1 | À faire | Développement |
+| C2 | Afficher le motif dans le journal d'audit | 1 | À faire | Développement |
+| C3 | Lancer les tests automatiquement sur GitHub | 1 | À faire | Développement |
+| C4 | Envoyer de vrais e-mails | 2 | À faire | Développement, Jules |
+| C5 | Enregistrer l'action et son audit ensemble | 2 | À faire | Développement |
+| C6 | Garantir qu'il reste toujours un administrateur | 2 | À faire | Développement |
+| C7 | Fil d'Ariane du tableau de bord | 3 | À décider | Responsable du projet |
+| C8 | Rapprochements comptables | 3 | À faire | Développement |
+| C9 | Graphe de connexions | 3 | À décider | Responsable du projet |
+| E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
+| E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
+| E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
+| E6 | Alertes en cas de panne | 2 | À faire | Jules |
+| P1 | Corriger le site vitrine | 2 | À faire | Développement |
+| P2 | Proxy Ferrox pour les postes | 3 | À faire | Développement, Jules |
+| P3 | Espace client et CoreSync | 3 | À faire | Développement |
+
+## Déjà fait
+
+- [x] API Core en production, avec sa base PostgreSQL et ses migrations
+- [x] Back-office en production, accessible par Teleport
+- [x] Double authentification avec QR code, testée sur le compte `admin`
+- [x] Second compte administrateur créé
+- [x] Mot de passe provisoire désactivé dans la configuration de l'API
+- [x] Appels du back-office vérifiés contre la vraie API, en mémoire (78 tests)
+- [ ] API relancée après ce changement (à confirmer par Jules)
+- [ ] Un compte créé pour chaque rôle
+
+---
+
+## Corrections du code
+
+### C1. Clôturer une caisse oubliée la veille
+
+**Constat.** La clôture ne cherche que la caisse du jour (`GuichetService.CloturerAsync`). Une caisse oubliée reste donc ouverte pour toujours, sans comptage ni écart. Le guichetier peut quand même ouvrir sa caisse le lendemain.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Exiger la clôture de l'ancienne caisse avant d'en ouvrir une nouvelle (conseillé)** | Aucune caisse sans comptage | Une étape de plus le matin |
+| B. Clôturer automatiquement à minuit | Rien à faire | Personne n'a compté les espèces, l'écart serait faux |
+| C. Laisser un responsable clôturer, avec un motif | Règle le cas d'un guichetier absent | Un écran et un droit de plus |
+
+**Choix conseillé :** A d'abord, puis C pour les absences.
+
+**Terminé quand :**
+
+- [ ] l'ouverture est refusée tant qu'une ancienne caisse est ouverte ;
+- [ ] l'écran propose de clôturer cette caisse, avec sa date ;
+- [ ] l'écart est calculé sur les opérations du bon jour ;
+- [ ] la clôture tardive demande un motif, visible dans l'audit.
+
+### C2. Afficher le motif dans le journal d'audit
+
+**Constat.** L'API enregistre déjà le motif des actions sensibles, mais ne le renvoie pas dans le journal. Le back-office ne peut donc pas l'afficher.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Ajouter le motif à la réponse de l'API et au détail de la ligne (conseillé)** | Tableau lisible, aucune migration | Un clic pour lire le motif |
+| B. Ajouter une colonne au tableau | Visible tout de suite | Tableau trop large, colonne souvent vide |
+
+**Terminé quand :**
+
+- [ ] le motif apparaît dans le détail d'une action ;
+- [ ] une action sans motif n'affiche rien de vide ;
+- [ ] le test de contrat entre le back-office et l'API couvre ce champ.
+
+### C3. Lancer les tests automatiquement sur GitHub
+
+**Constat.** Les tests ne tournent que sur le PC du développeur. Un oubli peut donc partir en production.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. GitHub Actions à chaque push : compilation, puis tests en parallèle (conseillé)** | Aucun serveur à gérer | Dépend de GitHub |
+| B. Script lancé avant chaque push sur le PC | Fonctionne sans GitHub | Facile à contourner, bloque le PC pendant les tests |
+
+**Terminé quand :**
+
+- [ ] les tests de l'API, du back-office et des contrats se lancent à chaque push ;
+- [ ] un échec est visible sur le commit ;
+- [ ] les bibliothèques vulnérables sont signalées.
+
+On n'envoie à Jules que des commits dont les tests sont verts.
+
+### C4. Envoyer de vrais e-mails
+
+**Constat.** L'envoi est simulé (`EnvoiCourrielJournalise`). Un client ne reçoit donc ni son code d'activation, ni l'alerte de changement d'adresse. Le code n'est pas non plus écrit dans le journal : l'accès en ligne ne peut pas être activé pour de vrai.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Boîte de test interne, comme Mailpit (conseillé pour le lab)** | Gratuit, rien ne sort du lab | Ne joint pas de vraies adresses |
+| **B. Service d'envoi par SMTP (conseillé ensuite)** | Bonne réception des messages | Compte à créer, sortie à ouvrir dans le pare-feu |
+| C. Serveur de messagerie maison | Contrôle total | Souvent classé en indésirable, lourd à entretenir |
+
+**Choix conseillé :** écrire un seul envoi SMTP, réglé sur A pour le lab et sur B ensuite.
+
+**Terminé quand :**
+
+- [ ] les réglages SMTP sont dans `api-bancaire.env`, jamais dans Git ;
+- [ ] une panne d'e-mail ne bloque pas une opération bancaire ;
+- [ ] le code d'activation n'apparaît dans aucun journal.
+
+### C5. Enregistrer l'action et son audit ensemble
+
+**Constat.** La ligne d'audit est écrite juste après l'action, dans un enregistrement séparé (`AuditMiddleware`). Si cette écriture échoue, l'action existe sans trace dans le journal d'audit. Seul le journal technique signale l'échec.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Même transaction pour les actions qui modifient des données (conseillé)** | L'action et sa trace réussissent ou échouent ensemble | Modification délicate, à bien tester |
+| B. File d'attente en base, recopiée ensuite dans l'audit | Aucune trace perdue | Un mécanisme de plus à surveiller |
+| C. Garder l'existant et alerter en cas d'échec | Très simple | La trace peut encore manquer |
+
+**Choix conseillé :** A pour les opérations d'argent, les comptes et les employés. Les lectures et les refus restent écrits comme aujourd'hui.
+
+**Terminé quand :**
+
+- [ ] un échec d'audit annule l'action ;
+- [ ] aucune action n'est notée deux fois.
+
+### C6. Garantir qu'il reste toujours un administrateur
+
+**Constat.** L'API refuse de désactiver le dernier administrateur. Mais si deux administrateurs se désactivent au même instant, chaque demande peut encore voir l'autre actif, et les deux peuvent passer.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Transaction « sérialisable » : une des deux demandes est refusée (conseillé)** | Changement limité, sans migration | Se vérifie vraiment sur PostgreSQL seulement |
+| B. Verrou PostgreSQL sur la gestion des administrateurs | Simple à comprendre | Propre à PostgreSQL |
+| C. Règle dans la base (déclencheur) | Protège aussi hors de l'API | Règle métier cachée dans la base |
+
+**Terminé quand :**
+
+- [ ] sur deux demandes simultanées, une seule réussit ;
+- [ ] la même protection couvre le changement de rôle.
+
+### C7. Fil d'Ariane du tableau de bord
+
+**Constat.** Sur la vue d'ensemble, un administrateur lit « StarBank > Administration > Tableau de bord », alors que le menu ouvert est « Conseiller ». Ce n'est pas un bug : le code affiche volontairement le métier de l'employé, et un test le vérifie.
+
+| Option | Résultat |
+|---|---|
+| **A. Afficher l'espace ouvert, donc « Conseiller » (conseillé)** | Le fil d'Ariane et le menu disent la même chose |
+| B. Garder le métier de l'employé | Rien à changer |
+
+### C8. Rapprochements comptables
+
+**Constat.** L'écran existe avec des données d'essai. L'API ne connaît pas les relevés extérieurs : ni table, ni import, ni routes. L'écran est donc masqué en production.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Import manuel d'un fichier CSV (conseillé pour commencer)** | Simple, suffit pour le lab | Une action par jour |
+| B. Import du format bancaire MT940 | Proche d'une vraie banque | Format plus complexe |
+| C. Réception automatique des fichiers | Aucune action | Demande un partenaire et un échange sécurisé |
+
+**Étapes :**
+
+- [ ] tables des relevés et de leurs lignes, avec leur migration ;
+- [ ] import d'un fichier, avec refus d'un relevé déjà reçu ;
+- [ ] appariement par référence et montant ;
+- [ ] justification d'un écart, avec motif et trace dans l'audit ;
+- [ ] branchement de l'écran, puis affichage en production.
+
+### C9. Graphe de connexions
+
+**À préciser avant de commencer.** Deux lectures sont possibles :
+
+| Option | Ce qu'on verrait | Où |
+|---|---|---|
+| **A. Graphique des connexions des employés** | Réussites et échecs par jour, comptes les plus visés | Back-office, Administration |
+| B. Carte des connexions réseau | Quel poste contacte quel site | Console de Ferrox |
+
+A peut s'appuyer sur le journal d'audit, qui note déjà chaque connexion. B dépend de l'installation de Ferrox (P2).
+
+---
+
+## Serveur et exploitation
+
+### E1. Sauvegarder la base et les secrets
+
+**Constat.** Aucune sauvegarde n'existe. Si le serveur est perdu, les données et les clés le sont aussi.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Copie complète chaque nuit, chiffrée, envoyée hors du VPS (conseillé)** | Simple à faire et à restaurer | Jusqu'à une journée perdue |
+| B. Archivage continu de PostgreSQL | Quelques minutes perdues au plus | Plus difficile à gérer |
+| C. Image complète du VPS par l'hébergeur | Récupère tout le serveur | Au même endroit, restauration globale |
+
+**Choix conseillé :** A maintenant, B si le projet reçoit de vraies données.
+
+- [ ] Vérifier que les données de `db-core` sont dans un volume nommé, pas anonyme
+- [ ] Donner un mot de passe au rôle `starbank_sauvegarde`
+- [ ] Copier `api-bancaire.env` et `ca/ca.key` dans un coffre chiffré, hors du VPS
+- [ ] Réussir une restauration de test
+
+### E2. Tester un parcours bancaire complet
+
+Avec des personnes ou des comptes différents, et des données inventées :
+
+- [ ] RH : créer un guichetier et un conseiller
+- [ ] Administrateur : créer un comptable
+- [ ] Conseiller : créer un client, puis ouvrir un compte
+- [ ] Guichetier : ouvrir sa caisse, puis faire un petit dépôt
+- [ ] Guichetier : faire un dépôt au-dessus du seuil de validation
+- [ ] Comptable : valider ce dépôt, puis en rejeter un autre
+- [ ] Guichetier : faire un retrait, puis clôturer sa caisse
+- [ ] Administrateur : retrouver chaque action dans le journal d'audit
+- [ ] Vérifier qu'un guichetier ne peut pas ouvrir les écrans d'administration
+
+### E3. Certificat reconnu par les navigateurs
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Nom de domaine et certificat Let's Encrypt (conseillé)** | Aucune alerte, renouvellement automatique | Un domaine à acheter |
+| B. Autorité interne installée sur chaque poste | Gratuit | À refaire sur chaque appareil |
+
+A évite aussi de dépendre d'un service extérieur pour le nom actuel de l'application.
+
+### E4. Postes guichet et conseiller
+
+**Constat.** Par Teleport, tous les employés arrivent avec la même adresse. Le journal distingue les employés, mais pas leurs postes. La limite d'essais de connexion par adresse est aussi partagée.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Ouvrir le back-office depuis un poste interne (conseillé)** | Chaque poste est reconnu | Des postes à installer et à entretenir |
+| B. Continuer avec Teleport seul | Rien à installer | Tous les postes sont confondus |
+
+### E5. Administration réservée au bastion
+
+**Constat.** Le schéma d'origine prévoit l'administration depuis le bastion seulement. Aujourd'hui, un administrateur peut se connecter comme les autres employés.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Teleport avec un accès réservé aux administrateurs (conseillé)** | Utilise l'outil en place | À régler avec Jules |
+| B. Contrôle de l'adresse dans le back-office et nginx | Règle visible dans le projet | Demande d'abord des adresses distinctes (E4) |
+
+### E6. Alertes en cas de panne
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Outil léger, comme Uptime Kuma, qui interroge les sondes (conseillé)** | Rapide à installer | Dit qu'un service est tombé, pas pourquoi |
+| B. Prometheus, Grafana et Loki | Vue complète, avec les journaux | Plus lourd pour le VPS |
+
+- [ ] Surveiller l'API, le back-office, la base, l'espace disque et l'âge de la dernière sauvegarde
+- [ ] Écrire une page d'urgence : qui appeler, quoi couper, comment restaurer
+
+---
+
+## Autres projets
+
+### P1. Corriger le site vitrine (`starbank-web`)
+
+- [ ] Activer HTTPS
+- [ ] Activer les en-têtes de sécurité déjà écrits dans le dépôt
+- [ ] Remplacer « d'ici 24 heures » par « Bientôt disponible »
+- [ ] Utiliser des coordonnées réservées au projet
+
+### P2. Proxy Ferrox pour les postes
+
+**But.** Surveiller et filtrer les sorties Internet des postes. Ferrox ne se place pas entre le back-office et l'API.
+
+| Option | Avantage | Inconvénient |
+|---|---|---|
+| **A. Proxy déclaré dans le navigateur, sorties directes bloquées par le pare-feu (conseillé)** | Simple, sans lire le contenu | Un réglage par poste |
+| B. Proxy transparent, par redirection | Rien à régler sur les postes | Règles réseau plus délicates |
+| C. Interception HTTPS | Voit les pages et les fichiers | Peut lire les mots de passe : déconseillé |
+
+**À ajouter à Ferrox avant l'installation :**
+
+- [ ] mode « tout bloquer sauf une liste » ;
+- [ ] refus des adresses internes comme destination ;
+- [ ] purge des journaux et masquage des paramètres d'adresse.
+
+**Ensuite :**
+
+- [ ] un compte par employé, sur une liaison chiffrée ;
+- [ ] envoi fiable des alertes vers un serveur central ;
+- [ ] image Docker ;
+- [ ] audit du code.
+
+### P3. Espace client et CoreSync
+
+**Dépend de :** P1, E1 et C4. Le portail n'est pas branché à l'API pour l'instant.
+
+| Option pour relier le portail | Avantage | Inconvénient |
+|---|---|---|
+| **A. CoreSync copie le nécessaire dans une base séparée (conseillé)** | L'API reste invisible depuis Internet | Données en léger décalage |
+| B. Le portail appelle l'API directement | Données immédiates | Expose le cœur bancaire |
+
+**Étapes :**
+
+1. Connexion du client, avec sa propre double authentification
+2. Comptes et opérations en lecture seule
+3. Demandes de virement, contrôlées et exécutées par l'API
+
+---
+
+## Ordre conseillé
+
+1. **Sécuriser l'existant :** E1, puis E2.
+2. **Première mise à jour :** C3, C1, C2 et C7, en une seule livraison pour Jules.
+3. **Fiabiliser :** C5, C6, C4, E3 et E6.
+4. **Ouvrir l'agence :** E4, E5, puis P2.
+5. **Compléter :** C8, C9, P1, puis P3.
+
+P1 est indépendant du reste : il peut se faire à tout moment.
+
+## Avant chaque livraison
+
+- [ ] Tous les tests passent
+- [ ] Aucun secret dans le commit
+- [ ] Base sauvegardée si une migration est prévue
+- [ ] Numéro complet du commit envoyé à Jules
+- [ ] Après la mise en ligne : journaux relus, réponse `Healthy`, connexion essayée
+
+## Historique
+
+| Date | Changement |
+|---|---|
+| 24/12/2026 | API et back-office en ligne, première connexion administrateur |
+| 25/12/2026 | Création de ce fichier |
