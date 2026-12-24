@@ -150,6 +150,13 @@ Chaque module est une Razor Class Library qui implémente `IModuleBackOffice` : 
 - **Accès :** une policy par rôle ; connexion limitée au réseau interne et à 10 essais par minute et par poste.
 - **Journal :** les téléphones et e-mails sont masqués dans le journal local.
 
+### Production
+
+- **Déploiement sur StarLab :** `src/BackOffice/Dockerfile` et [deploy/starlab/README.md](deploy/starlab/README.md), partie 6.
+- **`BackOffice__DossierCles` :** dossier conservé pour les clés des cookies ; sans lui, chaque redémarrage déconnecte tous les employés.
+- **`SSL_CERT_FILE` :** certificat de l'autorité interne qui a signé celui de l'API.
+- **Sondes :** `/health` (le back-office seul) et `/health/api` (sa liaison avec l'API). La cause d'une panne est dans le journal.
+
 ### Démarrage
 
 **Prérequis :** .NET 10 SDK. L'API Core doit tourner (voir plus haut), sauf pour la connexion de démonstration.
@@ -173,7 +180,7 @@ Mot de passe `starbank-demo` et code `123456` pour tous les comptes : `admin` (t
 
 En développement, back-office et API tournent sur localhost : le loopback est de confiance, rien à configurer. En production, le back-office doit être déclaré dans `Reseau:ProxysDeConfiance` côté API (voir Production), et ses propres proxys dans `BackOffice:ProxysDeConfiance` pour qu'il voie l'adresse réelle du poste.
 
-`ApiCore:Factices:<Nom>` remplace, écran par écran, l'API par des données de démonstration ; `appsettings.Development.json` les active toutes, sauf la connexion. L'écran Rapprochements n'existe qu'en démonstration : l'API n'a pas encore ces routes, et sans ce réglage il disparaît du menu. Pour voir les autres états du tableau de bord : `--ApiCore:Demo:EtatTableauDeBord=vide` (ou `erreur`) au lancement.
+`ApiCore:Factices:<Nom>` remplace, écran par écran, l'API par des données de démonstration ; `appsettings.Development.json` les active toutes, sauf la connexion. L'écran Rapprochements n'existe qu'en démonstration : l'API n'a pas encore ces routes, et sans ce réglage il disparaît du menu. En production, `ApiCore:Factices` empêche le démarrage. Pour voir les autres états du tableau de bord : `--ApiCore:Demo:EtatTableauDeBord=vide` (ou `erreur`) au lancement.
 
 ## Tests
 
@@ -182,4 +189,7 @@ Sans base de données ni serveur :
 ```bash
 dotnet test src/ApiCore/StarBank.Api.Tests
 dotnet test src/BackOffice/StarBank.BackOffice.Tests
+dotnet test src/StarBank.Contrats.Tests
 ```
+
+`StarBank.Contrats.Tests` branche le vrai back-office sur la vraie API, en mémoire : routes, rôles, format XML, connexion et chaque écran. Il échoue si l'un des deux change sans l'autre.

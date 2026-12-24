@@ -15,7 +15,7 @@
 
 x-starbank-api: &starbank-api-build
   # Dépôt public, commit épinglé : on sait exactement ce qui tourne.
-  context: https://github.com/VISCHENZISCH/starbank-core-api.git#87d107652debe238f868983a1e302520ac367ab3
+  context: https://github.com/VISCHENZISCH/starbank-core-api.git#9c08e5c50798cdfadd66dca4d1a944d76f5158a9
   dockerfile: src/ApiCore/Dockerfile
 
 services:

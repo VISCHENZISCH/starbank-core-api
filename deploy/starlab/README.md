@@ -1,4 +1,4 @@
-# Déployer l'API Core StarBank sur StarLab
+# Déployer StarBank sur StarLab : API Core et back-office
 
 Proposition pour Jules. L'API Core (`api-bancaire`) est l'API interne des employés : connexion du back-office,
 clientèle, guichet, comptabilité, RH, administration et audit. Elle parle XML. Conformément à la topologie v2,
@@ -16,6 +16,9 @@ elle est servie en **HTTPS sur 10.10.20.20:443 par nginx + ASP.NET Core**, et se
 | `db-core-roles.sql` | Crée les trois rôles StarBank dans `db-core` |
 | `api-bancaire.env.exemple` | Modèle des variables de l'API (clés, connexion, proxy de confiance, compte d'amorçage) |
 | `migrations.env.exemple` | Modèle de la connexion des migrations (rôle propriétaire) |
+| `compose.intranet-rh.yml` | Back-office : deux services qui **remplacent** le bloc `intranet-rh` (partie 6) |
+| `nginx-intranet-rh.conf` | Config du nginx TLS devant le back-office |
+| `creer-certificat-intranet-rh.sh` | Certificat de 10.10.30.10, signé par la même autorité interne |
 
 L'image est construite par Docker directement depuis le dépôt public GitHub (`src/ApiCore/Dockerfile`), à un
 commit épinglé : rien à cloner, et aucun secret dans l'image.
@@ -28,7 +31,8 @@ commit épinglé : rien à cloner, et aucun secret dans l'image.
 | 2. Rôles PostgreSQL | felix | `docker exec db-core` lui est permis |
 | 3. Fichiers sur le VPS : variables, certificat, config nginx | felix | Dans `/opt/starlab/db/starbank/`, à lui : les secrets ne passent par personne d'autre |
 | 4. Compose et premier lancement | Jules | `docker compose` et le fichier compose sont à lui |
-| 5. Vérification, compte admin | felix | `docker logs`, `exec intranet-rh`, `restart api-bancaire` |
+| 5. Vérification | felix | `docker logs`, `exec intranet-rh`, `restart api-bancaire` |
+| 6. Back-office, puis compte admin | felix (fichiers), Jules (compose) | Une fois l'API vérifiée |
 
 ## Les conteneurs
 
@@ -114,6 +118,8 @@ voit alors toutes les connexions venir de 10.10.40.254, et ne peut plus filtrer 
 doute le même volume anonyme.
 
 ### intranet-rh : route vers l'API
+
+(Déjà comprise dans `compose.intranet-rh.yml` : à ajouter seulement pour vérifier l'API avant la partie 6.)
 
 `fw-banque` autorise 10.10.30.10 → 10.10.20.20:443, mais `intranet-rh` n'a aucune route vers 10.10.20.0/24
 (vérifié avec `ip route`), contrairement aux postes. Sans elle, le back-office ne joindra pas l'API. À ajouter à son bloc :
@@ -217,8 +223,52 @@ La dernière commande doit répondre `Healthy`. Attention : `/health` ne teste p
 `sudo docker exec intranet-rh wget -qO- --no-check-certificate https://10.10.20.20/health` prouve le chemin
 réseau, mais pas le certificat.
 
-Le back-office, une fois sur `intranet-rh`, devra reconnaître `ca/ca.crt` (magasin de certificats du système
-ou de son conteneur).
+## 6. Back-office (intranet-rh)
+
+`intranet-rh` (nginx) garde son nom et son adresse 10.10.30.10, pose la route vers l'API et termine le TLS.
+`intranet-rh-app` (ASP.NET Core) partage son réseau et n'écoute que sur `127.0.0.1:8080`. Il n'a ni base ni secret :
+il parle à l'API avec le jeton de l'employé connecté. Son volume garde les clés des cookies et les journaux.
+
+### Fichiers (felix)
+
+```sh
+depot=https://raw.githubusercontent.com/VISCHENZISCH/starbank-core-api/main/deploy/starlab
+curl -fsSL -o /tmp/certificat-bo.sh "$depot/creer-certificat-intranet-rh.sh"
+sh /tmp/certificat-bo.sh /opt/starlab/db/starbank && rm /tmp/certificat-bo.sh
+curl -fsSL -o /opt/starlab/db/starbank/back-office/nginx-intranet-rh.conf "$depot/nginx-intranet-rh.conf"
+```
+
+### Lancement (Jules)
+
+Remplacer le bloc `intranet-rh:` par les deux services de `compose.intranet-rh.yml`, ajouter le volume
+`intranet-rh-donnees` aux volumes du bas du fichier, et mettre le commit à déployer à la place de
+`COMMIT_A_DEPLOYER`. Puis :
+
+```sh
+cd /opt/starlab
+sudo docker compose up -d --build intranet-rh intranet-rh-app
+```
+
+### Vérifier (felix)
+
+```sh
+sudo docker logs --tail 30 intranet-rh-app
+sudo docker exec intranet-rh wget -qO- http://127.0.0.1:8080/health/api
+```
+
+La seconde commande doit répondre `Healthy` : route, pare-feu, certificat, nginx et API sont bons. Sinon, le journal
+donne la cause :
+
+| Dans le journal | À vérifier |
+|---|---|
+| `Liaison avec l'API Core établie` | Rien : tout va bien |
+| `aucune réponse dans le délai` ou `connexion impossible` | `ip route` dans `intranet-rh`, règle 10.10.30.10 → 10.10.20.20:443 de `fw-banque`, `api-bancaire-tls` lancé |
+| `certificat TLS refusé` | `back-office/ca.crt` est bien la copie de `ca/ca.crt` ; date d'expiration du certificat de l'API |
+| `403 : le nginx de l'API refuse l'adresse` | Le back-office ne sort pas en 10.10.30.10 (NAT, mauvais réseau) |
+| `502 : nginx répond, mais l'API derrière lui est arrêtée` | `docker logs api-bancaire` |
+
+Le back-office refuse de démarrer si `ApiCore__BaseUrl` n'est pas en `https` ou si des données factices sont activées.
+Les postes doivent reconnaître `ca/ca.crt` pour ouvrir https://10.10.30.10/ sans avertissement.
 
 **Administrateur initial** : une fois connecté au back-office avec `admin` et le mot de passe provisoire
 (changement imposé à la première connexion), felix retire les deux lignes `Amorcage__…` de `api-bancaire.env`, puis
@@ -249,3 +299,10 @@ colonne dont elle a besoin.
    sur `db-portail`).
 3. **Journaux (flux 8).** L'API écrit ses journaux sur la sortie standard. L'envoi vers `logs` (10.10.50.30:514)
    se fera plutôt par le pilote de journaux de Docker (`logging: driver: syslog`), une fois MGMT en place.
+
+Le back-office se met à jour à part (commit dans le bloc `intranet-rh-app`). Quand le contrat entre les deux change,
+mettre l'API à jour d'abord :
+
+```sh
+sudo docker compose up -d --build intranet-rh-app
+```
