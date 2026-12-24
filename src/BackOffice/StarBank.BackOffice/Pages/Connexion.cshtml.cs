@@ -41,6 +41,7 @@ public class ConnexionModel(
     public const string MessageTropDEssais = "Trop de codes incorrects. Saisissez à nouveau votre identifiant et votre mot de passe.";
     public const string MessageExpire = "La vérification a expiré. Saisissez à nouveau votre identifiant et votre mot de passe.";
     public const string MessageIndisponible = "Le service de connexion ne répond pas. Réessayez dans un instant.";
+    public const string MessageTropDeTentatives = "Trop de tentatives depuis ce poste. Patientez une minute avant de réessayer.";
     public const string MessageMotDePasseChange = "Votre mot de passe a été changé. Reconnectez-vous avec le nouveau mot de passe.";
     public const string MotifMotDePasseChange = "mot-de-passe-change";
     public const string MotifChangementExpire = "changement-expire";
@@ -132,7 +133,7 @@ public class ConnexionModel(
         catch (ApiCoreException e)
         {
             journal.LogError(e, "API Core indisponible pendant la connexion de {Login} ({Statut})", Identifiant, e.CodeAffiche);
-            return Refuser(e.Statut == System.Net.HttpStatusCode.TooManyRequests ? MessageRefus : MessageIndisponible);
+            return Refuser(MessagePanne(e));
         }
 
         if (reponse is null)
@@ -178,7 +179,7 @@ public class ConnexionModel(
         catch (ApiCoreException e)
         {
             journal.LogError(e, "API Core indisponible pendant la vérification du code de {Login} ({Statut})", defi.Employe.Login, e.CodeAffiche);
-            return RefuserCode(attente, MessageIndisponible);
+            return RefuserCode(attente, MessagePanne(e));
         }
 
         if (reponse is null)
@@ -219,6 +220,10 @@ public class ConnexionModel(
         AbandonnerAttente();
         return RedirectToPage(new { retour = Retour });
     }
+
+    /// <summary>Le quota de l'API (429) se compte par poste et ne dit rien du compte : l'annoncer évite de croire à un mot de passe faux.</summary>
+    private static string MessagePanne(ApiCoreException e) =>
+        e.Statut == System.Net.HttpStatusCode.TooManyRequests ? MessageTropDeTentatives : MessageIndisponible;
 
     private bool HorsReseau()
     {

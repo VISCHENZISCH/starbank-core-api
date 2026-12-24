@@ -34,16 +34,22 @@ public sealed class JetonRefuseMiddleware(RequestDelegate next, ILogger<JetonRef
                 contexte.User.Identity?.Name, contexte.Request.Path.Value);
             contexte.Response.Clear();
             await contexte.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            if (contexte.Request.Headers["HX-Request"] == "true")
-            {
-                // htmx suivrait une redirection 302 en silence et insérerait la page de connexion dans le fragment.
-                contexte.Response.StatusCode = StatusCodes.Status200OK;
-                contexte.Response.Headers["HX-Redirect"] = UrlConnexion;
-            }
-            else
-            {
-                contexte.Response.Redirect(UrlConnexion);
-            }
+            Rediriger(contexte, UrlConnexion);
+        }
+    }
+
+    /// <summary>Redirection de toute la page, que la requête vienne du navigateur ou de htmx.</summary>
+    public static void Rediriger(HttpContext contexte, string url, string? urlHtmx = null)
+    {
+        if (contexte.Request.Headers["HX-Request"] == "true")
+        {
+            // htmx suivrait une redirection 302 en silence et insérerait la page de connexion dans le fragment.
+            contexte.Response.StatusCode = StatusCodes.Status200OK;
+            contexte.Response.Headers["HX-Redirect"] = urlHtmx ?? url;
+        }
+        else
+        {
+            contexte.Response.Redirect(url);
         }
     }
 }

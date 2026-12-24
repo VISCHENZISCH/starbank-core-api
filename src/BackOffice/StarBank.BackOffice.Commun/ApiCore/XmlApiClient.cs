@@ -14,6 +14,9 @@ public abstract class XmlApiClient(HttpClient http)
 {
     private static readonly MediaTypeWithQualityHeaderValue Xml = new("application/xml");
 
+    /// <summary>Un export se télécharge plus longtemps qu'une réponse ordinaire (le nginx de l'API coupe à la même durée).</summary>
+    private static readonly TimeSpan DelaiFichier = TimeSpan.FromMinutes(5);
+
     protected HttpClient Http { get; } = http;
 
     protected Task<T> GetAsync<T>(string chemin, CancellationToken ct) =>
@@ -65,28 +68,44 @@ public abstract class XmlApiClient(HttpClient http)
         (await EnvoyerAvecStatutAsync<T>(requete, ct, lireCorps)).Corps;
 
     private Task<(HttpStatusCode Statut, T Corps)> EnvoyerAvecStatutAsync<T>(HttpRequestMessage requete, CancellationToken ct, bool lireCorps) =>
-        ExecuterAsync(requete, ct, async reponse =>
+        ExecuterAsync(requete, ct, async (reponse, limite) =>
         {
             if (!lireCorps) return (reponse.StatusCode, default(T)!);
-            await using var flux = await reponse.Content.ReadAsStreamAsync(ct);
-            using var lecteur = XmlReader.Create(flux, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, Async = true });
-            return (reponse.StatusCode, (T)new XmlSerializer(typeof(T)).Deserialize(lecteur)!);
+            // Corps reçu en entier d'abord : une coupure du réseau se distingue ainsi d'un XML illisible.
+            using var tampon = new MemoryStream();
+            await reponse.Content.CopyToAsync(tampon, limite);
+            tampon.Position = 0;
+            return (reponse.StatusCode, Lire<T>(tampon));
         });
+
+    /// <summary>Un corps vide, tronqué, en HTML (page d'erreur d'un proxy) ou d'un autre contrat devient une <see cref="ApiCoreException"/> 502.</summary>
+    private static T Lire<T>(Stream flux)
+    {
+        try
+        {
+            using var lecteur = XmlReader.Create(flux, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            return (T)new XmlSerializer(typeof(T)).Deserialize(lecteur)!;
+        }
+        catch (Exception e) when (e is InvalidOperationException or XmlException)
+        {
+            throw new ApiCoreException(HttpStatusCode.BadGateway, $"La réponse de l'API Core est illisible ({typeof(T).Name} attendu).", e);
+        }
+    }
 
     /// <summary>
     /// GET dont la réponse est un fichier à livrer tel quel (octets inchangés : une empreinte ne se refait pas).
     /// Au-delà de <paramref name="octetsMax"/>, l'export est refusé plutôt que chargé en mémoire.
     /// </summary>
     protected Task<(byte[] Contenu, string? NomFichier)> GetFichierAsync(string chemin, long octetsMax, CancellationToken ct) =>
-        ExecuterAsync(new HttpRequestMessage(HttpMethod.Get, chemin), ct, async reponse =>
+        ExecuterAsync(new HttpRequestMessage(HttpMethod.Get, chemin), ct, async (reponse, limite) =>
         {
             if (reponse.Content.Headers.ContentLength > octetsMax)
                 throw new ApiCoreException(reponse.StatusCode, "Le fichier renvoyé par l'API Core dépasse la taille admise.");
-            await using var flux = await reponse.Content.ReadAsStreamAsync(ct);
+            await using var flux = await reponse.Content.ReadAsStreamAsync(limite);
             using var tampon = new MemoryStream();
             var bloc = new byte[81_920];
             int lus;
-            while ((lus = await flux.ReadAsync(bloc, ct)) > 0)
+            while ((lus = await flux.ReadAsync(bloc, limite)) > 0)
             {
                 if (tampon.Length + lus > octetsMax)
                     throw new ApiCoreException(reponse.StatusCode, "Le fichier renvoyé par l'API Core dépasse la taille admise.");
@@ -94,7 +113,7 @@ public abstract class XmlApiClient(HttpClient http)
             }
             var disposition = reponse.Content.Headers.ContentDisposition;
             return (tampon.ToArray(), (disposition?.FileNameStar ?? disposition?.FileName)?.Trim('"'));
-        });
+        }, DelaiFichier);
 
     /// <summary>POST d'un fichier XML envoyé tel quel en corps de requête (octets inchangés), réponse lue en XML.</summary>
     protected Task<TReponse> PostFichierXmlAsync<TReponse>(string chemin, byte[] contenu, CancellationToken ct)
@@ -104,29 +123,32 @@ public abstract class XmlApiClient(HttpClient http)
         return EnvoyerAsync<TReponse>(requete, ct);
     }
 
-    private async Task<T> ExecuterAsync<T>(HttpRequestMessage requete, CancellationToken ct, Func<HttpResponseMessage, Task<T>> lire)
+    /// <summary>
+    /// Envoie la requête et lit la réponse. Tout échec technique devient une <see cref="ApiCoreException"/>, que les pages savent
+    /// afficher : réseau, certificat, délai (y compris pendant la lecture du corps, que HttpClient.Timeout ne couvre pas),
+    /// réponse coupée ou illisible. Seule l'annulation par l'appelant (l'employé a quitté la page) reste une annulation.
+    /// </summary>
+    private async Task<T> ExecuterAsync<T>(HttpRequestMessage requete, CancellationToken ct,
+        Func<HttpResponseMessage, CancellationToken, Task<T>> lire, TimeSpan? delaiLecture = null)
     {
         requete.Headers.Accept.Add(Xml);
-        HttpResponseMessage reponse;
         try
         {
-            reponse = await Http.SendAsync(requete, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var reponse = await Http.SendAsync(requete, HttpCompletionOption.ResponseHeadersRead, ct);
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limite.CancelAfter(delaiLecture ?? Http.Timeout);
+            if (!reponse.IsSuccessStatusCode)
+                throw new ApiCoreException(reponse.StatusCode, $"L'API Core a répondu {(int)reponse.StatusCode}.",
+                    probleme: await LireProblemeAsync(reponse, limite.Token));
+            return await lire(reponse, limite.Token);
         }
-        catch (HttpRequestException e)
-        {
-            throw new ApiCoreException(null, "L'API Core est injoignable.", e);
-        }
-        catch (TaskCanceledException e) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
         {
             throw new ApiCoreException(null, "L'API Core n'a pas répondu à temps.", e);
         }
-
-        using (reponse)
+        catch (Exception e) when (e is HttpRequestException or IOException)
         {
-            if (!reponse.IsSuccessStatusCode)
-                throw new ApiCoreException(reponse.StatusCode, $"L'API Core a répondu {(int)reponse.StatusCode}.",
-                    probleme: await LireProblemeAsync(reponse, ct));
-            return await lire(reponse);
+            throw new ApiCoreException(null, "L'API Core est injoignable : " + PanneReseau.Decrire(e), e);
         }
     }
 
@@ -153,7 +175,7 @@ public abstract class XmlApiClient(HttpClient http)
                 .ToDictionary(g => g.Key, g => TexteDe(g.First()));
             return new ProblemeApi(Valeur("title"), Valeur("detail"), extensions);
         }
-        catch (Exception e) when (e is XmlException or InvalidOperationException or HttpRequestException)
+        catch (Exception e) when (e is XmlException or InvalidOperationException or HttpRequestException or IOException)
         {
             return null;
         }

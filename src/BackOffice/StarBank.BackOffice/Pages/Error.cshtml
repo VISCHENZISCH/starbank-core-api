@@ -5,8 +5,11 @@
     Layout = "_Base";
     var (titre, texte, bouton) = Model.Code switch
     {
+        400 => ("Formulaire expiré", "La page est restée ouverte trop longtemps ou la session a changé. Rouvrez l'écran, puis refaites la saisie.", "Retour à l'accueil"),
+        403 => ("Accès refusé", "Votre rôle ne permet pas cette action.", "Retour à l'accueil"),
         404 => ("Page introuvable", "Cette adresse ne correspond à aucun écran du back-office.", "Retour à l'accueil"),
         429 => ("Trop de tentatives", "Patientez une minute avant de réessayer.", "Réessayer"),
+        503 => ("Service momentanément indisponible", "L'API Core ne répond pas. Réessayez dans un instant ; si vous veniez de valider une opération, vérifiez d'abord si elle a été enregistrée.", "Réessayer"),
         _ => ("Une erreur est survenue", "L'opération n'a pas pu aboutir. Vérifiez si elle a été enregistrée avant de la refaire.", "Retour à l'accueil"),
     };
 }

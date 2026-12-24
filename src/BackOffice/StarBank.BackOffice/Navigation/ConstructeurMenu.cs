@@ -59,18 +59,10 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
         var chemin = contexte.Request.Path.Value ?? "/";
 
         var compteurs = new Dictionary<string, int>();
-        foreach (var m in modules)
-        {
-            try
-            {
-                foreach (var (cle, valeur) in await m.CompteursAsync(services, contexte.RequestAborted))
-                    compteurs[cle] = valeur;
-            }
-            catch (Exception e)
-            {
-                journal.LogWarning(e, "Compteurs du module {Module} indisponibles", m.Nom);
-            }
-        }
+        // Ensemble et non l'un après l'autre : quand l'API ne répond pas, la page n'attend qu'un délai, pas un par module.
+        foreach (var lus in await Task.WhenAll(modules.Select(m => LireCompteursAsync(m, contexte.RequestAborted))))
+            foreach (var (cle, valeur) in lus)
+                compteurs[cle] = valeur;
 
         LienMenu Lien(EntreeMenu e) => new(e.Libelle, e.Url, e.Icone, EstCourant(chemin, e.Url),
             e.Cle is not null && compteurs.TryGetValue(e.Cle, out var n) && n > 0 ? n : null);
@@ -111,6 +103,19 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
             contexte.User.FindFirst(Revendications.Poste)?.Value ?? string.Empty,
             ExpireDans(ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow),
             Format.DateHeure(DateTimeOffset.UtcNow).Split(',')[0]);
+    }
+
+    private async Task<IEnumerable<KeyValuePair<string, int>>> LireCompteursAsync(IModuleBackOffice module, CancellationToken ct)
+    {
+        try
+        {
+            return await module.CompteursAsync(services, ct);
+        }
+        catch (Exception e)
+        {
+            journal.LogWarning(e, "Compteurs du module {Module} indisponibles", module.Nom);
+            return [];
+        }
     }
 
     /// <summary>Le lien est courant sur sa page et sur les pages qui en dépendent (/Conseil/Clients/…).</summary>

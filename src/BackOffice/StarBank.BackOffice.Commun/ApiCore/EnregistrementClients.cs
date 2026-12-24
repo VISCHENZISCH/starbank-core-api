@@ -11,6 +11,20 @@ public static class EnregistrementClients
         configuration.GetSection(ApiCoreOptions.Section).Get<ApiCoreOptions>() ?? new ApiCoreOptions();
 
     /// <summary>
+    /// Liaison directe avec l'API Core. Un pare-feu qui jette les paquets ne répond rien : sans délai de connexion court, chaque
+    /// appel d'une page attendrait tout ApiCore:DelaiSecondes. Pas de redirection suivie : le jeton n'irait pas ailleurs, et un POST
+    /// redirigé deviendrait un GET. Pas de cookies partagés entre employés ni de proxy pris dans l'environnement.
+    /// </summary>
+    public static SocketsHttpHandler Liaison() => new()
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(4),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        AllowAutoRedirect = false,
+        UseCookies = false,
+        UseProxy = false,
+    };
+
+    /// <summary>
     /// Client dont l'API Core expose déjà les routes : implémentation HTTP par défaut,
     /// implémentation factice si ApiCore:Factices:{nom} = true.
     /// </summary>
@@ -34,6 +48,7 @@ public static class EnregistrementClients
                     ?? throw new InvalidOperationException("ApiCore:BaseUrl est absent de la configuration.");
                 http.Timeout = TimeSpan.FromSeconds(options.DelaiSecondes);
             })
+            .ConfigurePrimaryHttpMessageHandler(Liaison)
             .AddHttpMessageHandler<AdressePosteHandler>()
             .AddHttpMessageHandler<JetonApiHandler>();
         return services;

@@ -5,6 +5,7 @@ using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Commun.Securite;
+using StarBank.BackOffice.Exploitation;
 using StarBank.BackOffice.Journal;
 using StarBank.BackOffice.Modules;
 using StarBank.BackOffice.Navigation;
@@ -84,6 +85,9 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AllowAnonymousToPage("/Error");
 });
 
+// Clés des cookies, santé, garde-fous de production.
+builder.AjouterMiseEnService();
+
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -101,7 +105,11 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseEnTetesSecurite();
 app.UseHttpsRedirection();
-app.UseSerilogRequestLogging();
+// Les sondes de santé qui réussissent (toutes les 30 s) ne remplissent pas le journal.
+app.UseSerilogRequestLogging(o => o.GetLevel = (contexte, _, erreur) =>
+    erreur is not null || contexte.Response.StatusCode >= 500 ? Serilog.Events.LogEventLevel.Error
+    : contexte.Request.Path.StartsWithSegments(MiseEnService.Sante) ? Serilog.Events.LogEventLevel.Debug
+    : Serilog.Events.LogEventLevel.Information);
 app.UseStatusCodePagesWithReExecute("/Error", "?code={0}");
 
 app.UseRouting();
@@ -111,6 +119,7 @@ app.UseAuthentication();
 app.UseMiddleware<JetonRefuseMiddleware>();
 app.UseAuthorization();
 
+app.MapperSante();
 app.MapStaticAssets().AllowAnonymous();
 app.MapRazorPages().WithStaticAssets();
 

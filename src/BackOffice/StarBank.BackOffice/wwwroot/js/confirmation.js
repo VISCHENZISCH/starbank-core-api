@@ -37,6 +37,35 @@
     if (meta && e.detail.verb !== 'get') e.detail.headers['X-CSRF-TOKEN'] = meta.content;
   });
 
+  // Un filtre ou une page de résultats qui échoue : sans cela, htmx ne change rien et le clic paraît ignoré.
+  function signalerEchec(e, texte) {
+    var cible = e.detail.target || document.querySelector('main');
+    if (!cible) return;
+    effacerEchec(cible);
+    var alerte = document.createElement('div');
+    alerte.className = 'alerte-err';
+    alerte.setAttribute('role', 'alert');
+    alerte.setAttribute('data-sb-echec', '');
+    alerte.textContent = texte;
+    cible.prepend(alerte);
+  }
+  function effacerEchec(cible) {
+    cible.querySelectorAll('[data-sb-echec]').forEach(function (a) { a.remove(); });
+  }
+
+  document.addEventListener('htmx:responseError', function (e) {
+    var statut = e.detail.xhr.status;
+    signalerEchec(e, statut === 429 ? 'Trop de demandes. Patientez une minute avant de réessayer.'
+      : statut === 503 ? "L'API Core ne répond pas. Les résultats affichés ne sont pas à jour : réessayez dans un instant."
+      : 'La demande a échoué (' + statut + '). Les résultats affichés ne sont pas à jour : réessayez ou rechargez la page.');
+  });
+  document.addEventListener('htmx:sendError', function (e) {
+    signalerEchec(e, 'Le back-office est injoignable. Vérifiez la connexion du poste, puis réessayez.');
+  });
+  document.addEventListener('htmx:timeout', function (e) {
+    signalerEchec(e, "Le back-office n'a pas répondu à temps. Réessayez dans un instant.");
+  });
+
   function initialiser(racine) {
     racine.querySelectorAll('[data-sb-fenetre]').forEach(ouvrir);
     racine.querySelectorAll('[data-sb-toast]').forEach(brancherToast);

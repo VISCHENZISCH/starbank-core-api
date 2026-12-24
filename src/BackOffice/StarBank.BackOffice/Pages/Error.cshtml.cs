@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using StarBank.BackOffice.Commun.ApiCore;
 
 namespace StarBank.BackOffice.Pages;
 
@@ -17,9 +18,11 @@ public class ErrorModel(ILogger<ErrorModel> journal) : PageModel
 
     private void Traiter(int? code)
     {
-        Code = code ?? 500;
-        Reference = Incident.Nouvelle();
         var erreur = HttpContext.Features.Get<IExceptionHandlerFeature>()?.Error;
+        // Filet : une page qui n'a pas intercepté la panne de l'API annonce au moins la bonne cause, avec le bon statut.
+        if (erreur is ApiCoreException { EstIndisponible: true }) Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        Code = erreur is null ? code ?? 500 : Response.StatusCode;
+        Reference = Incident.Nouvelle();
         if (erreur is not null)
             journal.LogError(erreur, "Incident {Reference} (trace {Trace})", Reference, Activity.Current?.Id ?? HttpContext.TraceIdentifier);
     }
