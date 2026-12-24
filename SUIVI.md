@@ -25,13 +25,13 @@ Dernière mise à jour : 25 décembre 2026.
 | C6 | Garantir qu'il reste toujours un administrateur | 2 | À faire | Développement |
 | C7 | Fil d'Ariane du tableau de bord | 3 | À décider | Responsable du projet |
 | C8 | Rapprochements comptables | 3 | À faire | Développement |
-| C9 | Graphe de connexions | 3 | À décider | Responsable du projet |
+| C9 | Graphique des connexions des employés | 3 | À faire | Développement |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
 | E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
 | E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
 | E6 | Alertes en cas de panne | 2 | À faire | Jules |
 | P1 | Corriger le site vitrine | 2 | À faire | Développement |
-| P2 | Proxy Ferrox pour les postes | 3 | À faire | Développement, Jules |
+| P2 | Proxy Ferrox : filtrage, volume, vitesse et carte des connexions | 3 | À faire | Développement, Jules |
 | P3 | Espace client et CoreSync | 3 | À faire | Développement |
 
 ## Déjà fait
@@ -177,16 +177,11 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 - [ ] justification d'un écart, avec motif et trace dans l'audit ;
 - [ ] branchement de l'écran, puis affichage en production.
 
-### C9. Graphe de connexions
+### C9. Graphique des connexions des employés
 
-**À préciser avant de commencer.** Deux lectures sont possibles :
+**But.** Montrer dans le back-office, espace Administration, les connexions réussies et refusées par jour, et les comptes les plus visés. Le journal d'audit note déjà chaque connexion : aucune nouvelle collecte n'est nécessaire.
 
-| Option | Ce qu'on verrait | Où |
-|---|---|---|
-| **A. Graphique des connexions des employés** | Réussites et échecs par jour, comptes les plus visés | Back-office, Administration |
-| B. Carte des connexions réseau | Quel poste contacte quel site | Console de Ferrox |
-
-A peut s'appuyer sur le journal d'audit, qui note déjà chaque connexion. B dépend de l'installation de Ferrox (P2).
+Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 
 ---
 
@@ -294,6 +289,41 @@ A évite aussi de dépendre d'un service extérieur pour le nom actuel de l'appl
 - [ ] image Docker ;
 - [ ] audit du code.
 
+#### Volume, vitesse et carte des connexions
+
+**Constat.** Ferrox compte déjà les octets envoyés et reçus. Mais pour une connexion HTTPS, il ne donne le volume qu'à la fermeture. Il faut donc aussi le mesurer pendant la connexion pour afficher une vraie vitesse.
+
+- [ ] Relever les octets de chaque connexion ouverte, une fois par seconde
+- [ ] Graphique du **volume** : envoyé et reçu, par heure et par jour
+- [ ] Graphique de la **vitesse** en direct : débit montant et descendant
+- [ ] Classement des postes et des sites qui consomment le plus
+- [ ] **Carte des connexions** : quel poste contacte quel site, avec un trait plus épais quand le volume est grand
+- [ ] Alerte quand un poste dépasse son volume habituel
+- [ ] Garder l'historique après un redémarrage
+
+#### Savoir quel programme se connecte
+
+Un proxy voit le poste et le site, mais pas le programme qui a ouvert la connexion. Il faut donc une source sur le poste lui-même.
+
+| Option | Ce qu'elle apporte | Limite |
+|---|---|---|
+| **A. Sysmon sur les postes Windows (conseillé pour Windows)** | Programmes lancés et leurs connexions | Suivi des connexions à activer, beaucoup de lignes |
+| **B. eBPF sur les postes Linux (conseillé pour Linux)** | Même information, depuis le noyau | Droits élevés, développement plus délicat |
+| C. Protocoles de Rex (OSC 7501 et OSC 7577) | Un programme annonce son propre état dans le terminal | Ne surveille ni les autres programmes ni le réseau |
+
+**Transport des données :**
+
+- **WEF et WEC**, intégrés à Windows, envoient les événements des postes vers un serveur central.
+- **Prometheus** peut relever les compteurs de volume et de vitesse de Ferrox.
+
+**Place des protocoles de Rex.** OSC 7501 (Program Status Protocol) permet à un programme d'annoncer qu'il travaille, attend, a fini ou a échoué. OSC 7577 (Program Resume Protocol) indique au terminal comment relancer un programme. Ferrox pourrait utiliser le premier pour afficher son état quand on le lance à la main. C'est un petit confort, sans effet quand il tourne en service.
+
+- [ ] Choisir le système des postes, Windows ou Linux
+- [ ] Relier chaque connexion vue par Ferrox au programme du poste
+- [ ] En option : afficher l'état de Ferrox avec OSC 7501
+
+Sources : [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status.md), [OSC 7577](https://www.superlogical.com/rex/docs/build/program-resume.md), [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon).
+
 ### P3. Espace client et CoreSync
 
 **Dépend de :** P1, E1 et C4. Le portail n'est pas branché à l'API pour l'instant.
@@ -335,3 +365,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 |---|---|
 | 24/12/2026 | API et back-office en ligne, première connexion administrateur |
 | 25/12/2026 | Création de ce fichier |
+| 25/12/2026 | Ferrox : ajout du volume, de la vitesse, de la carte des connexions et du suivi des programmes |
