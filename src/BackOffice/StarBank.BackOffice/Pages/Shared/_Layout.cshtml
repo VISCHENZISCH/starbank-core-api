@@ -5,6 +5,8 @@
     var zone = ViewContext.RouteData.Values["area"] as string;
     var menu = await Constructeur.ConstruireAsync(Context, zone);
     var fil = ViewData["Fil"] as string ?? (zone is null ? menu.LibelleRole : menu.LibelleModule); // hors module : le métier de l'employé
+    // L'accueil porte le nom de son lien de menu : « Vue d'ensemble » pour l'administrateur, qui a déjà un tableau de bord.
+    var courante = (Context.Request.Path == "/" ? menu.Groupes.SelectMany(g => g.Liens).FirstOrDefault(l => l.Courant)?.Libelle : null) ?? ViewData["Title"];
 }
 @section Scripts {
     @await RenderSectionAsync("Scripts", required: false)
@@ -64,7 +66,7 @@
         </aside>
         <main class="sb-main">
             <div class="sb-top">
-                <nav class="sb-crumb" aria-label="Fil d'Ariane"><a href="/">StarBank</a><sb-icone nom="suivant" taille="18" /><span>@fil</span><sb-icone nom="suivant" taille="18" /><span class="sb-crumb-courant">@ViewData["Title"]</span></nav>
+                <nav class="sb-crumb" aria-label="Fil d'Ariane"><a href="/">StarBank</a><sb-icone nom="suivant" taille="18" /><span>@fil</span><sb-icone nom="suivant" taille="18" /><span class="sb-crumb-courant">@courante</span></nav>
                 @if (menu.UrlRecherche is not null)
                 {
                     <form method="get" action="@menu.UrlRecherche" role="search" class="sb-recherche">

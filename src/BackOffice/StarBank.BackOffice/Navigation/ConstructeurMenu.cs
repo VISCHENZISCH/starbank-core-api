@@ -78,9 +78,9 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
         LienMenu Lien(EntreeMenu e) => new(e.Libelle, e.Url, e.Icone, EstCourant(chemin, e.Url),
             e.Cle is not null && compteurs.TryGetValue(e.Cle, out var n) && n > 0 ? n : null);
 
-        // Module « courant » : celui de la zone affichée, sinon le premier accessible (tableau de bord).
+        // Module « courant » : celui de la zone affichée, sinon le premier du menu (l'administration, pour un administrateur).
         var courant = modules.FirstOrDefault(m => string.Equals(m.Nom, zoneCourante, StringComparison.OrdinalIgnoreCase))
-                      ?? modules.FirstOrDefault();
+                      ?? modules.OrderByDescending(m => m.PolicyRequise == NomsPolicies.Admin).FirstOrDefault();
         // Le tableau de bord « / » est celui du conseiller : les autres métiers y seraient seulement redirigés vers leur page d'accueil.
         // L'administrateur a déjà le sien : celui du conseiller s'appelle alors « Vue d'ensemble », pour ne pas afficher deux fois le même nom.
         var plusieurs = modules.Count > 1;

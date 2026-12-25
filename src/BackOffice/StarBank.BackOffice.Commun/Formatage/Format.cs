@@ -33,6 +33,9 @@ public static class Format
     /// <summary>150 000 → « 150 000 F » (espace insécable).</summary>
     public static string Francs(decimal montant) => montant.ToString("#,0", Nombres) + " F";
 
+    /// <summary>Première lettre en minuscule, le reste intact : « Manquant de 5 000 F » → « manquant de 5 000 F ».</summary>
+    public static string EnPhrase(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
+
     /// <summary>248 → « 248 », 1500 → « 1 500 ».</summary>
     public static string Entier(int n) => n.ToString("#,0", Nombres);
 

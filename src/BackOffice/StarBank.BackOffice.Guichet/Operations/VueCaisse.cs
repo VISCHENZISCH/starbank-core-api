@@ -157,7 +157,7 @@ public sealed class VueCaisse
     public static string MessageOuverture(CaisseDuJour c) => $"Caisse ouverte avec un fonds de {Format.Francs(c.FondsOuverture)} · enregistré dans le journal d'audit";
 
     public static string MessageCloture(decimal comptees, decimal attendues) =>
-        $"Caisse clôturée · {Format.Francs(comptees)} comptés · {Ecart(comptees, attendues).Libelle.ToLowerInvariant()}";
+        $"Caisse clôturée · {Format.Francs(comptees)} comptés · {Format.EnPhrase(Ecart(comptees, attendues).Libelle)}";
 
     public static string MessageErreurApi(ApiCoreException e) => e.EstIndisponible
         ? $"L'API Core ne répond pas ({e.CodeAffiche}). Aucune opération n'est perdue : ne refaites pas une opération déjà confirmée."

@@ -7,7 +7,7 @@
     var url = VueTransactionsEnAttente.Url;
 }
 <div class="sb-entete">
-    <p class="sb-caption">@(Model.MessageErreur is null ? VueTransactionsEnAttente.SurTitre(Model.Lignes.Count) : "VALIDATION")</p>
+    <p class="sb-caption">@(Model.MessageErreur is null ? VueTransactionsEnAttente.SurTitre(Model.Lignes.Count) : "Validation")</p>
     <h1 class="sb-h1">Transactions en attente</h1>
     <p class="sb-texte-2">Au-delà de 1 000 000 F ou sur pièce, une opération attend la validation de la comptabilité.</p>
 </div>
@@ -47,7 +47,7 @@
                     {
                         <tr>
                             <td class="nowrap"><span class="mono-14">@t.Reference</span></td>
-                            <td title="@t.Client"><span class="ell fw-500">@t.Client</span><span class="ell t-14 c-ink-3 mono">@t.Compte</span></td>
+                            <td title="@t.Client"><span class="t-client"><sb-avatar nom="@t.Client" /><span><span class="ell fw-500">@t.Client</span><span class="ell t-14 c-ink-3 mono">@t.Compte</span></span></span></td>
                             <td>
                                 <span class="ell">@t.Operation</span>
                                 @if (t.Beneficiaire is { } beneficiaire)

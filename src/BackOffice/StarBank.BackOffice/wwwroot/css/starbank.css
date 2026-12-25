@@ -573,7 +573,7 @@ fieldset.seg { margin: 0; min-width: 0; }
 .tc-corps { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .tc-titre { font-size: var(--sb-t3); font-weight: 600; }
 .tc-desc { font-size: var(--sb-t2); line-height: 1.4; color: var(--sb-ink-2); }
-.tc-tag { flex: none; font-size: var(--sb-t1); font-weight: 600; color: var(--sb-ink-3); white-space: nowrap; }
+.tc-tag { flex: none; font-size: var(--sb-t1); font-weight: 600; color: var(--sb-ink-3); }
 .tc:has(:checked) { background: var(--sb-plein); border-color: #fff; color: var(--sb-sur-plein); }
 .tc:has(:checked) :is(.tc-desc, .tc-tag) { color: var(--sb-sur-plein-2); }
 .tc:has(:checked) .tc-rond { border-color: var(--sb-orange-sombre); } .tc:has(:checked) .tc-rond::after { background: var(--sb-orange); }
@@ -592,6 +592,8 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 /* Deux champs côte à côte : libellés, champs et aides alignés ligne à ligne, même si un libellé passe sur deux lignes */
 .sb-grid-moitie > .champ:not(:has(> :nth-child(5))) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 8px; }
 .sb-grid-moitie:has(> .champ) { row-gap: 0; column-gap: 16px; } .sb-grid-moitie > .champ > .champ-libelle { align-self: end; }
+/* À côté d'une pile (montant et raccourcis), le champ s'aligne en haut : il n'a pas de rangées communes à partager. */
+.sb-grid-moitie:has(> .sb-pile) > .champ:not(:has(> :nth-child(5))) { display: flex; grid-row: auto; } .sb-grid-moitie:has(> .sb-pile) > .champ > .champ-libelle { align-self: stretch; }
 /* Un petit formulaire dans une carte (ouverture ou clôture de caisse) suit la même mise en page */
 .sb-carte:has(> .sb-pile + form) { display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 420px); column-gap: 32px; }
 
@@ -795,9 +797,11 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 .fenetre-surtitre--accent { color: var(--sb-accent-texte); }
 .fenetre-pied { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--sb-line); }
 .fenetre-pied > * { margin-top: 16px; }
+.fenetre-pied > :last-child { margin-left: auto; }   /* boutons à droite, même passés sous la note */
 .fenetre-pied-note { flex: 1 1 170px; font-size: var(--sb-t2); line-height: 1.45; color: var(--sb-ink-3); max-width: 280px; }
 .fenetre-ok { width: 48px; height: 48px; border-radius: var(--sb-r); background: var(--sb-ok); color: var(--sb-ok-ink); display: grid; place-items: center; }
 .fenetre form { display: contents; }
+.fenetre p { text-wrap: pretty; }   /* pas de mot ni d'unité seuls sur la dernière ligne */
 
 /* ---------- 18. Notification flottante (§7) ---------- */
 .toast { position: fixed; right: 24px; bottom: 24px; max-width: 440px; color: var(--sb-ink); border-radius: var(--sb-r); padding: 16px 16px 16px 24px; display: flex; align-items: center; gap: 16px; box-shadow: var(--sb-shadow-float); z-index: 20; }
@@ -938,7 +942,10 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) { display: flex; gap: 18px; }
   .sb-carte:has(> .sb-pile + form) { display: flex; }
   form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + * + * { margin-top: 0; }
-  .sb-recherche, .sb-session, .sb-crumb, .sb-nav-titre { display: none; }
+  .sb-recherche, .sb-crumb, .sb-nav-titre { display: none; }
+  /* « Mes paramètres » est déjà dans l'en-tête ; Aide et Verrouiller restent toujours accessibles. */
+  .sb-session { flex-direction: row; padding: 6px 10px; } .sb-session .session, .sb-session > a[href="/MesParametres"] { display: none; } .sb-session .sb-nav-lien { width: auto; }
+  .demande .op-corps { flex: 1 1 calc(100% - 52px); }
   .sb-nav:not(:has(.sb-groupe)) { flex-direction: row; overflow-x: auto; }
   .sb-nav > a { width: auto; white-space: nowrap; } .sb-nav > a .ell { overflow: visible; }
   .bento--trois { grid-template-columns: minmax(0, 1fr); } .bento--large > .sb-col { flex-direction: column; }

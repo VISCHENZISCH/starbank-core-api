@@ -6,7 +6,9 @@
   function ouvrir(voile) {
     var fenetre = voile.querySelector('[role="dialog"]');
     if (!fenetre) return;
-    var cible = fenetre.querySelector('[autofocus], textarea, input:not([type="hidden"]), select, button, a[href]');
+    // D'abord le champ en erreur, puis le premier champ, puis les boutons de la fenêtre : la croix ne vient qu'en dernier.
+    var cible = ['[autofocus]', '[aria-invalid="true"]', 'textarea, input:not([type="hidden"]), select', '.fenetre-pied a[href], .fenetre-pied button', '.sb-rangee a[href], .sb-rangee button', 'button, a[href]']
+      .reduce(function (trouve, choix) { return trouve || fenetre.querySelector(choix); }, null);
     (cible || fenetre).focus();
 
     voile.addEventListener('keydown', function (e) {
@@ -90,8 +92,16 @@
     document.addEventListener('visibilitychange', afficher);
   }
 
+  // Écran étroit : le menu défile sur une ligne, la page en cours doit y être visible.
+  function montrerPageCourante() {
+    var nav = document.querySelector('.sb-nav');
+    var lien = nav && nav.querySelector('[aria-current="page"]');
+    if (lien && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += lien.getBoundingClientRect().left - nav.getBoundingClientRect().left - 10;
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initialiser(document);
+    montrerPageCourante();
     document.querySelectorAll('[data-sb-session]').forEach(suivreSession);
   });
   document.addEventListener('htmx:afterSettle', function (e) { initialiser(e.target); });

@@ -79,6 +79,8 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 
 ## 5. Formes et ombres
 
+- **Fenêtre étroite (≤ 760 px) :** « Aide » et « Verrouiller le poste » restent toujours visibles sous le menu ; le menu défile jusqu'à la page en cours.
+- **Client dans un tableau :** toujours son image (`<sb-avatar nom=…>`) devant son nom.
 - **Un seul rayon, 4 px (`--sb-r`) :** cartes, boutons, champs, filtres, onglets, statuts, fenêtres, et barre de recherche. Exception : les champs de la connexion sont à 12 px. Un rond seulement pour l'image d'une personne (cercle complet), un point ou un bouton radio. Seuls les petits repères des graphiques (jauges, cases de chaleur) sont à 2 ou 3 px.
 - **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#393939`), jamais de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px** (`--sb-trait`), sauf les champs de connexion : 2 px, sur 66 px de haut.
@@ -113,7 +115,7 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
 | Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · tuiles côte à côte, la choisie pleine. Rôles d'un employé : carrés, trois ou quatre par ligne sur ordinateur, 188 px de côté au moins et 240 au plus (`.choix-groupe--carres`) |
 | Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>`, étape courante pleine, numéro orange |
-| Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` |
+| Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` · curseur sur le champ en erreur, sinon le premier champ, sinon les boutons, jamais sur la croix · boutons à droite · succès : coche et croix sur la même ligne, titre dessous |
 | Barre latérale + barre supérieure | `project/Tableau-de-bord.dc.html` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |
 
 ## 7. Nouveaux composants (introduits avec le tableau de bord)

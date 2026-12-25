@@ -53,7 +53,7 @@
                         <tr>
                             <td class="heure-gauche">@o.Heure</td>
                             <td class="nowrap"><span class="mono-14">@o.Reference</span></td>
-                            <td title="@o.Titulaire"><span class="ell fw-500">@o.Titulaire</span><span class="ell t-14 c-ink-3 mono">@o.Compte</span></td>
+                            <td title="@o.Titulaire"><span class="t-client"><sb-avatar nom="@o.Titulaire" /><span><span class="ell fw-500">@o.Titulaire</span><span class="ell t-14 c-ink-3 mono">@o.Compte</span></span></span></td>
                             <td><span class="ell">@o.Libelle</span></td>
                             <td class="montant@(o.Credit ? " montant--credit" : "")">@o.Montant</td>
                             <td title="@o.Detail"><sb-pastille statut="@o.Pastille">@o.Statut</sb-pastille>@if (o.Detail is not null){<span class="ell t-14 c-ink-3 mt-4">@o.Detail</span>}</td>

@@ -228,7 +228,7 @@ public class OuvertureCompteIntegrationTests(UsineBackOffice usine) : IClassFixt
         {
             "CLI-000231", "Nouveau compte", "Akpédjé Houénou", "CLI-000231 · Particulier · identité vérifiée", "Changer de client",
             "Type de compte", "Déjà détenu · CPT-0091", "RCCM demandé", "Intitulé du compte", "Espèces au guichet",
-            "Virement depuis CPT-0091", "Dépôt initial", "Référence du justificatif", "Motif de l'ouverture",
+            "Virement depuis CPT-0091", "Dépôt initial", "N° du justificatif", "Motif de l'ouverture",
             "Récapitulatif", "A. Houénou", "Après validation", "Continuer vers la vérification",
         })
             Assert.Contains(t, html);

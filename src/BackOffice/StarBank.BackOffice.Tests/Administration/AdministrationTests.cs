@@ -553,6 +553,20 @@ public class AdministrationTests
     }
 
     [Fact]
+    public async Task L_accueil_porte_le_nom_du_menu_et_l_aide_ouvre_l_administration()
+    {
+        await using var usine = new UsineBackOffice();
+        var client = usine.Client(RolesApi.Administrateur);
+
+        var accueil = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/"));
+        Assert.Contains("<span class=\"sb-crumb-courant\">Vue d'ensemble</span>", accueil);
+
+        var aide = System.Net.WebUtility.HtmlDecode(await client.GetStringAsync("/Aide"));
+        var ouvert = Assert.Single(Regex.Matches(aide, "<details class=\"sb-groupe\" open[^>]*>\\s*<summary[^>]*><span class=\"ell\">([^<]+)<"));
+        Assert.Equal("Administration", ouvert.Groups[1].Value);
+    }
+
+    [Fact]
     public void Il_y_a()
     {
         var m = DateTimeOffset.UtcNow;

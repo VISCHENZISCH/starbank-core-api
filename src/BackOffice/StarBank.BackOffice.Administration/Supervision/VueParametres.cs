@@ -45,7 +45,7 @@ public static class VueParametres
             if (!parCle.TryGetValue(p.Cle, out var doublon)) { lignes.Add(Ligne(p, null)); continue; }
             if (p.Origine == OrigineParametre.Manquant) continue; // l'API Core la fournit désormais
             if (Egales(p.Valeur, doublon.Valeur)) continue; // même règle, même valeur : celle de l'API suffit
-            lignes.Add(Ligne(p, $"L'API Core applique {MiseEnForme(doublon).ToLowerInvariant()} : les deux valeurs doivent être alignées."));
+            lignes.Add(Ligne(p, $"L'API Core applique {Format.EnPhrase(MiseEnForme(doublon))} : les deux valeurs doivent être alignées."));
         }
         return lignes.GroupBy(l => l.Categorie).Select(g => new GroupeParametres(g.Key, g.ToList())).ToList();
     }

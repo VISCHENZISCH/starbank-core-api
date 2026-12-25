@@ -22,7 +22,7 @@ else
                 {
                     <tr>
                         <td><span class="ell mono-14">@c.Numero</span><span class="ell t-14 c-ink-3">@c.Type · ouvert le @c.OuvertLe</span></td>
-                        <td title="@c.Titulaire"><span class="ell fw-500">@c.Titulaire</span><span class="ell mono-12 c-ink-3">@c.NumeroClient</span></td>
+                        <td title="@c.Titulaire"><span class="t-client"><sb-avatar nom="@c.Titulaire" /><span><span class="ell fw-500">@c.Titulaire</span><span class="ell mono-12 c-ink-3">@c.NumeroClient</span></span></span></td>
                         <td><sb-pastille statut="@c.Pastille">@c.Statut</sb-pastille></td>
                         <td class="montant">@c.Solde</td>
                         <td class="c-ink-3 nowrap">@c.DerniereOperation</td>

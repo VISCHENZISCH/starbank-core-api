@@ -38,6 +38,13 @@ public class GuichetSuiteTests
         public override DateTimeOffset GetUtcNow() => Maintenant;
     }
 
+    [Theory]
+    [InlineData(5_000_000, 7_080_000, "manquant de 2\u00A0080\u00A0000 F")]
+    [InlineData(4_800_000, 2_000_000, "excédent de 2\u00A0800\u00A0000 F")]
+    [InlineData(5_000_000, 5_000_000, "aucun écart")]
+    public void Le_message_de_cloture_garde_le_F_des_francs_en_majuscule(int comptees, int attendues, string fin) =>
+        Assert.EndsWith(fin, VueCaisse.MessageCloture(comptees, attendues));
+
     [Fact]
     public async Task L_api_http_lit_l_ecart_fige_et_la_date_de_decision()
     {
