@@ -366,3 +366,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 24/12/2026 | API et back-office en ligne, première connexion administrateur |
 | 25/12/2026 | Création de ce fichier |
 | 25/12/2026 | Ferrox : ajout du volume, de la vitesse, de la carte des connexions et du suivi des programmes |
+| 25/12/2026 | Back-office : photo sur la page de connexion, boutons et angles unifiés (4 px), chiffres clés séparés par des filets |

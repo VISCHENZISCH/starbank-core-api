@@ -21,7 +21,7 @@ Sora et Figtree sont variables, auto-hébergées dans `wwwroot/fonts` (licence O
 
 ## 2. Couleur : gris neutres, un seul accent orange
 
-La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur VS Code : des surfaces en aplat, sans image de fond ni transparence ; seuls les boutons ont du relief. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur VS Code : des surfaces en aplat, sans transparence ni ombre portée ; la seule photo est celle de la page de connexion. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 | Nom | Valeur | Rôle |
 |---|---|---|
@@ -46,7 +46,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 
 `wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (toute sa largeur, 255 px environ) et de la connexion (466 × 120). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
 
-`wwwroot/img/embleme.svg` : l'étoile de la page de connexion, de face, à facettes de métal clair, avec son anneau et sa bille orange et trois orbites grises (pleine, tirets, points). Entièrement vectoriel : aucun flou ni grain, quelle que soit la taille.
+`wwwroot/img/connexion.webp` : la photo de la page de connexion, à gauche, sous un voile sombre dégradé (plus dense en haut et en bas) qui porte le logo et l'accroche. Masquée sur mobile.
 
 ## 3. Espacement : un rythme de 8 px
 
@@ -75,13 +75,14 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Pas de surtitre
 
 ## 5. Formes et ombres
 
-- **Trois rayons :** carte et panneau **20** · tout contrôle **10** (bouton, champ, filtre, avatar, bouton-icône) · élément posé dans un contrôle **7** (onglet, statut). Une seule pilule, la barre de recherche ; un rond seulement pour son bouton, un point ou un bouton radio. La page de connexion garde 14 pour ses champs et ses boutons.
+- **Un seul rayon, 4 px (`--sb-r`) :** cartes, boutons, champs, filtres, onglets, statuts, avatars, fenêtres, barre de recherche et page de connexion. Un rond seulement pour un point ou un bouton radio. Seuls les petits repères des graphiques (jauges, cases de chaleur) sont à 2 ou 3 px.
 - **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#303030`), jamais de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px**, champs de connexion compris (`--sb-trait`).
-- **Boutons :** plaque en relief éclairée par le haut (`--sb-relief`) ; orange pour l'action principale, graphite pour les autres. Le relief est réservé aux boutons et à l'option choisie.
+- **Boutons :** aplat orange pour l'action principale ; fond sombre pour les autres, avec une arête claire de 1 px en haut et une lumière intérieure douce (`--sb-relief`). Aucune ombre portée ni dégradé.
 - **Notifications :** la cloche seule, 28 px, sans plaque (`.ib--nu`) ; un point orange détouré quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
-- Aucune ombre sur les cartes. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
+- **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
+- Aucune ombre portée dans la page. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
 ## 6. Inventaire des composants existants
 
@@ -92,17 +93,17 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Composant | Source | Classes / « props » clés |
 |---|---|---|
 | Bouton principal | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · fond orange · texte `#141414` 600 |
-| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · plaque graphite en relief |
+| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · fond sombre à arête claire |
 | Bouton-icône | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 44×44 · `aria-label` obligatoire |
 | Chevron (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 36×36 |
-| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 54 · rayon 10 · contour orange au focus |
+| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 54 · rayon 4 · contour orange au focus |
 | Champ avec icône / suffixe | `project/Liste-clients.dc.html` (recherche), `project/Ouvrir-compte.dc.html` (montant) | `.fld` ou `.fw` (focus-within) |
 | Code à 6 chiffres | `project/Main.dc.html` | grille de 6 `.fld` |
 | Interrupteur | `project/Main.dc.html` | `role="switch"`, `aria-checked` |
 | Filtres | `project/Liste-clients.dc.html` | `.fp .tr` · choisi = plein |
 | Onglets segmentés | `project/Fiche-client.dc.html` | `role="tablist"` · rail sombre `.seg` · onglet choisi plein |
 | Puce de statut | `project/Liste-clients.dc.html` | Actif = ok · Gelé = err · Sans accès = contour |
-| Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · une seule carte, filets de 1 px entre les chiffres |
+| Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · sans carte, filets de 1 px en haut, en bas et entre les chiffres |
 | Tableau de données | `project/Liste-clients.dc.html` | `.t` · en-tête en bande grise · séparateurs 1 px |
 | Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
 | Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · tuiles côte à côte, la choisie pleine |
@@ -116,11 +117,11 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 
 | Composant | Pourquoi il est nouveau |
 |---|---|
-| Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation en pilule. |
+| Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation horizontale du prototype. |
 | Barre supérieure (`.sb-top`) | Fil d'Ariane, recherche, notifications, rôle de l'employé en toutes lettres (sans avatar ; son nom au survol) et action principale. |
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
-| Barre de recherche (`<sb-recherche>`, `.rech`) | Partout la même : pilule grise de 46 px, un cran plus claire que son support (page `#282828`, carte `#313131`), et bouton rond blanc au bout, qui y porte son ombre et envoie la recherche. Le bouton passe à l'orange pendant la saisie. |
+| Barre de recherche (`<sb-recherche>`, `.rech`) | Partout la même : champ gris de 46 px, un cran plus clair que son support (page `#282828`, carte `#313131`), et bouton blanc au bout, qui envoie la recherche. Le bouton passe à l'orange pendant la saisie. |
 | Graphique en colonnes (`_Histogramme`, `.hg`) | Deux dessins. **Barres** hachurées, reliées par des pentes, libellé et valeur en tête de colonne, pour comparer des quantités : l'échelle part toujours de zéro. **Courbe** lissée (`courbe: true`) pour une grandeur suivie dans le temps ; elle passe par chaque valeur sans la dépasser. Libellé et valeur sous le point. Repères horizontaux, bulle au survol ou au clavier, sans script. Si l'échelle d'une courbe ne part pas de zéro, la page l'écrit. Trois colonnes au moins. |
 | Écran de lecture (`.carte-lecture`, `.faq`) | Aide et Notifications : une carte de 820 px au plus ; une question par ligne, réponse dépliée au clic. |
 | Écran sans contenu (`.etat-carte`) | Erreur, page introuvable, accès refusé : une carte de 560 px au plus, un titre, une explication, une seule action. Sans menu (`.etat-page`), elle est centrée et porte le logo. |
