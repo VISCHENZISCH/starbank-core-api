@@ -91,8 +91,12 @@ public class NouvelEmployeRequest
 }
 
 [XmlRoot("ChangementRole")]
-public class ChangerRoleRequest
+public class ChangerRoleRequest : IValidatableObject
 {
+    public string Motif { get; set; } = string.Empty;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => Common.Motif.Verifier(Motif);
+
     /// <summary>Nullable : un rôle absent est refusé (400) au lieu de valoir Guichetier par défaut.</summary>
     [Required] public Role? Role { get; set; }
 }

@@ -63,6 +63,11 @@ public sealed partial class VueNouvelEmploye
         };
     }
 
+    /// <summary>Rôles proposés pour remplacer <paramref name="actuel"/>, sans choix par défaut.</summary>
+    public static IReadOnlyList<RoleVue> AutresRoles(string actuel, bool administrateur) =>
+        Definitions.Where(d => d.Role != actuel && RolesPermis(administrateur).Contains(d.Role))
+            .Select(d => new RoleVue(d.Code, d.Libelle, d.Description, d.Prefixe, false)).ToList();
+
     [GeneratedRegex("^[A-Z]{2,4}-[0-9]{3,6}$")]
     private static partial Regex MatriculeRegex();
 

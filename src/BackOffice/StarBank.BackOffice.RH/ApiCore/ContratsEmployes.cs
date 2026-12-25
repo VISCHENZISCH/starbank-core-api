@@ -69,6 +69,13 @@ public sealed class ChangementEtatRequete
     public string Motif { get; set; } = string.Empty;
 }
 
+[XmlRoot("ChangementRole")]
+public sealed class ChangementRoleRequete
+{
+    public string Role { get; set; } = string.Empty;
+    public string Motif { get; set; } = string.Empty;
+}
+
 [XmlRoot("Reinitialisation")]
 public sealed class ReinitialisationRequete
 {

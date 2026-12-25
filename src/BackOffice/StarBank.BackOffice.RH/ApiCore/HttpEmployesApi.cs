@@ -62,6 +62,10 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
         ActionAsync($"api/employes/{id}/{(decision == DecisionEmploye.Desactiver ? "desactiver" : "reactiver")}",
             new ChangementEtatRequete { Motif = motif }, ct);
 
+    public Task<ResultatChangementEmploye> ChangerRoleAsync(AuteurRH auteur, Guid id, string role, string motif, CancellationToken ct) =>
+        ActionAsync(() => PutAsync<ChangementRoleRequete, EmployeXml>($"api/employes/{id}/role",
+            new ChangementRoleRequete { Role = role, Motif = motif }, ct));
+
     public Task<ResultatChangementEmploye> ReinitialiserMotDePasseAsync(AuteurRH auteur, Guid id, string motDePasseProvisoire, string motif, CancellationToken ct) =>
         ActionAsync($"api/employes/{id}/reinitialiser-mot-de-passe",
             new ReinitialisationRequete { NouveauMotDePasse = motDePasseProvisoire, Motif = motif }, ct);
@@ -69,12 +73,15 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
     public Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
         ActionAsync($"api/employes/{id}/reinitialiser-second-facteur", new ChangementEtatRequete { Motif = motif }, ct);
 
-    /// <summary>POST d'une action sur un compte : 404 → Introuvable, 403/422 et 409 (devancé par une autre demande) → Refuse (message de l'API), autre erreur → exception.</summary>
-    private async Task<ResultatChangementEmploye> ActionAsync<TCorps>(string chemin, TCorps corps, CancellationToken ct)
+    private Task<ResultatChangementEmploye> ActionAsync<TCorps>(string chemin, TCorps corps, CancellationToken ct) =>
+        ActionAsync(() => PostAsync<TCorps, EmployeXml>(chemin, corps, ct));
+
+    /// <summary>Action sur un compte : 404 → Introuvable, 403/422 et 409 (devancé par une autre demande) → Refuse (message de l'API), autre erreur → exception.</summary>
+    private static async Task<ResultatChangementEmploye> ActionAsync(Func<Task> envoyer)
     {
         try
         {
-            await PostAsync<TCorps, EmployeXml>(chemin, corps, ct);
+            await envoyer();
             return new ResultatChangementEmploye(IssueChangementEmploye.Fait);
         }
         catch (ApiCoreException e) when (e.Statut == HttpStatusCode.NotFound)

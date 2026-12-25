@@ -42,7 +42,7 @@ public class TransactionsPostgresTests
     }
 
     private static Task<HttpResponseMessage> EnvoyerAsync(HttpClient client, Guid cible, string action) => action == "role"
-        ? client.PutAsync($"api/employes/{cible}/role", UsineApi.Xml("<ChangementRole><Role>Guichetier</Role></ChangementRole>"))
+        ? client.PutAsync($"api/employes/{cible}/role", UsineApi.Xml("<ChangementRole><Role>Guichetier</Role><Motif>Motif de test suffisamment long pour l'audit</Motif></ChangementRole>"))
         : client.PostAsync($"api/employes/{cible}/{action}", UsineApi.Xml($"<ChangementEtat>{Motif}</ChangementEtat>"));
 
     private static Task<List<string>> ResultatsAsync(UsineApi usine) => usine.BaseAsync(db => db.JournauxAudit

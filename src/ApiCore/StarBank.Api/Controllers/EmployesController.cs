@@ -57,12 +57,16 @@ public class EmployesController(EmployeService service) : ControllerBase
         return service.ReactiverAsync(id, User.EmployeId(), ct);
     }
 
-    /// <summary>Les jetons émis avec l'ancien rôle deviennent invalides immédiatement.</summary>
+    /// <summary>Les jetons émis avec l'ancien rôle deviennent invalides immédiatement. Motif obligatoire ; le rôle demandé est noté à l'audit.</summary>
     [HttpPut("{id:guid}/role")]
     [AuditTransactionnel(IsolationLevel.Serializable)]
     [Consumes("application/xml")]
-    public Task<EmployeDto> ChangerRole(Guid id, ChangerRoleRequest req, CancellationToken ct) =>
-        service.ChangerRoleAsync(id, req, User.EmployeId(), ct);
+    public Task<EmployeDto> ChangerRole(Guid id, ChangerRoleRequest req, CancellationToken ct)
+    {
+        EnregistrerMotif(req.Motif);
+        HttpContext.Items[AuditMiddleware.CleComplement] = $"role={req.Role}";
+        return service.ChangerRoleAsync(id, req, User.EmployeId(), ct);
+    }
 
     [HttpPost("{id:guid}/reinitialiser-mot-de-passe")]
     [AuditTransactionnel]

@@ -266,6 +266,9 @@ public class ClientsContreApiTests
         var id = cree.Id!.Value;
         Assert.Equal(IssueChangementEmploye.Fait, (await rh.ChangerEtatAsync(moi, id, DecisionEmploye.Desactiver, Motif, Ct)).Issue);
         Assert.Equal(IssueChangementEmploye.Fait, (await rh.ChangerEtatAsync(moi, id, DecisionEmploye.Reactiver, Motif, Ct)).Issue);
+        Assert.Equal(IssueChangementEmploye.Fait, (await rh.ChangerRoleAsync(moi, id, "Conseiller", Motif, Ct)).Issue);
+        Assert.Equal("Conseiller", (await rh.LireAsync(id, Ct))!.Employe.Role);
+        Assert.Equal(IssueChangementEmploye.Refuse, (await rh.ChangerRoleAsync(moi, id, "Comptable", Motif, Ct)).Issue);
         // Réservé à l'administrateur : le message de l'API arrive jusqu'à l'écran.
         var reserve = await rh.ReinitialiserSecondFacteurAsync(moi, id, Motif, Ct);
         Assert.Equal(IssueChangementEmploye.Refuse, reserve.Issue);

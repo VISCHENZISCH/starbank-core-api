@@ -12,7 +12,7 @@ using StarBank.BackOffice.RH.Employes;
 namespace StarBank.BackOffice.RH.Areas.RH.Pages.Employes;
 
 /// <summary>
-/// Fiche employé : informations du compte, journal, désactivation, réactivation et réinitialisations (mot de passe,
+/// Fiche employé : informations du compte, journal, désactivation, réactivation, changement de rôle et réinitialisations (mot de passe,
 /// second facteur). L'action passe par une fenêtre rendue par le serveur (?decision=desactiver), avec motif obligatoire
 /// et case de confirmation, puis POST protégé et redirection (PRG). Le motif n'est jamais écrit dans le journal applicatif.
 /// Le mot de passe provisoire d'une réinitialisation est tiré ici, montré une seule fois (TempData, page no-store) :
@@ -23,6 +23,9 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
     [BindProperty(SupportsGet = true, Name = "decision")] public string? Decision { get; set; }
     [BindProperty] public string? Motif { get; set; }
     [BindProperty] public bool Confirme { get; set; }
+
+    /// <summary>Code du rôle choisi (changement de rôle seulement).</summary>
+    [BindProperty] public string? Role { get; set; }
 
     public const string CleMotDePasse = "sb:mot-de-passe-reinitialise";
 
@@ -55,6 +58,9 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
         var motif = string.IsNullOrWhiteSpace(Motif) ? null : Motif.Trim();
         if (motif is null || motif.Length < VueFicheEmploye.MotifMin || motif.Length > VueFicheEmploye.MotifMax)
             ModelState.AddModelError(nameof(Motif), $"Le motif doit faire entre {VueFicheEmploye.MotifMin} et {VueFicheEmploye.MotifMax} caractères.");
+        var role = action == ActionCompte.ChangerRole ? VueNouvelEmploye.LireRole(Role, Auteur.Administrateur) : null;
+        if (action == ActionCompte.ChangerRole && role is null)
+            ModelState.AddModelError(nameof(Role), "Choisissez le nouveau rôle.");
         ConfirmationManquante = !Confirme;
 
         if (ModelState.IsValid && !ConfirmationManquante)
@@ -62,7 +68,7 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
             try
             {
                 var motDePasse = action == ActionCompte.ReinitialiserMotDePasse ? VueNouvelEmploye.MotDePasseProvisoire() : null;
-                var r = await Executer(action, id, motif!, motDePasse);
+                var r = await Executer(action, id, motif!, motDePasse, role);
                 switch (r.Issue)
                 {
                     case IssueChangementEmploye.Introuvable:
@@ -91,13 +97,14 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
         return Page();
     }
 
-    private Task<ResultatChangementEmploye> Executer(ActionCompte action, Guid id, string motif, string? motDePasse)
+    private Task<ResultatChangementEmploye> Executer(ActionCompte action, Guid id, string motif, string? motDePasse, string? role)
     {
         var ct = HttpContext.RequestAborted;
         return action switch
         {
             ActionCompte.Desactiver => api.ChangerEtatAsync(Auteur, id, DecisionEmploye.Desactiver, motif, ct),
             ActionCompte.Reactiver => api.ChangerEtatAsync(Auteur, id, DecisionEmploye.Reactiver, motif, ct),
+            ActionCompte.ChangerRole => api.ChangerRoleAsync(Auteur, id, role!, motif, ct),
             ActionCompte.ReinitialiserMotDePasse => api.ReinitialiserMotDePasseAsync(Auteur, id, motDePasse!, motif, ct),
             _ => api.ReinitialiserSecondFacteurAsync(Auteur, id, motif, ct)
         };

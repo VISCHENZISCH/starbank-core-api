@@ -218,6 +218,18 @@ public class HttpEmployesApiTests
     }
 
     [Fact]
+    public async Task Changer_de_role_envoie_le_role_et_le_motif_en_PUT()
+    {
+        var (api, serveur) = Creer(_ => (HttpStatusCode.OK, Employe()));
+
+        Assert.Equal(IssueChangementEmploye.Fait, (await api.ChangerRoleAsync(Auteur, Id, "Conseiller", Motif, CancellationToken.None)).Issue);
+
+        var appel = serveur.Appels.Single();
+        Assert.Equal((HttpMethod.Put, $"/api/employes/{Id}/role"), (appel.Methode, appel.Chemin));
+        Assert.Contains($"<ChangementRole><Role>Conseiller</Role><Motif>{Motif}</Motif></ChangementRole>", appel.Corps);
+    }
+
+    [Fact]
     public async Task Reinitialisations_envoient_motif_et_mot_de_passe_provisoire()
     {
         var (api, serveur) = Creer(_ => (HttpStatusCode.OK, Employe()));

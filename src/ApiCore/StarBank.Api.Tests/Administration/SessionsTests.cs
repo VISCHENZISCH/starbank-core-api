@@ -187,7 +187,7 @@ public class SessionsTests
         var jeton = await usine.ConnexionCompleteAsync("guichet.01");
 
         var r = await usine.ClientXml(jetonRh).PutAsync($"api/employes/{cible.Id}/role",
-            UsineApi.Xml("<ChangementRole><Role>Conseiller</Role></ChangementRole>"));
+            UsineApi.Xml("<ChangementRole><Role>Conseiller</Role><Motif>Motif de test suffisamment long pour l'audit</Motif></ChangementRole>"));
         Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);

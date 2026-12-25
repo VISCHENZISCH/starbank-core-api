@@ -163,6 +163,36 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
     }
 
     [Fact]
+    public async Task Changement_de_role_avec_choix_obligatoire_et_motif()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        var lien = Fiche(1001) + "?decision=role";
+        Assert.Contains(lien, await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+        var fenetre = await (await c.GetAsync(lien)).Content.ReadAsStringAsync();
+        Assert.Contains("value=\"guichet\"", fenetre);
+        Assert.DoesNotContain("value=\"conseil\"", fenetre); // son rôle actuel
+        Assert.DoesNotContain("value=\"admin\"", fenetre);
+        Assert.DoesNotContain("value=\"comptabilite\"", fenetre); // réservés à l'administrateur
+        var jeton = await Formulaires.JetonAsync(c, Fiche(1001));
+        Task<HttpResponseMessage> Envoyer(params (string, string)[] champs) =>
+            c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, [("decision", "role"), ("Motif", Motif), ("Confirme", "true"), .. champs]));
+
+        foreach (var champs in new (string, string)[][] { [], [("Role", "admin")] })
+        {
+            var refus = await Envoyer(champs);
+            Assert.Equal(HttpStatusCode.OK, refus.StatusCode);
+            Assert.Contains("Choisissez le nouveau rôle.", System.Net.WebUtility.HtmlDecode(await refus.Content.ReadAsStringAsync()));
+        }
+
+        Assert.Equal(HttpStatusCode.Redirect, (await Envoyer(("Role", "guichet"))).StatusCode);
+        var fiche = System.Net.WebUtility.HtmlDecode(await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
+        Assert.Contains("Rôle changé", fiche);
+        Assert.Contains("Changement de rôle", fiche);
+        Assert.Contains("Motif : " + Motif, fiche);
+    }
+
+    [Fact]
     public async Task Sans_jeton_antiforgery_refuse()
     {
         var r = await usine.Client(RolesApi.RH).PostAsync(Fiche(1001), new FormUrlEncodedContent(new Dictionary<string, string>()));

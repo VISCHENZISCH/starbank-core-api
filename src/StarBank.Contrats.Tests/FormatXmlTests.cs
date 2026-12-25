@@ -76,6 +76,7 @@ public class FormatXmlTests
     [InlineData(typeof(Compta.RejetRequete), typeof(RejeterTransactionRequest))]
     [InlineData(typeof(RH.NouvelEmployeRequete), typeof(NouvelEmployeRequest))]
     [InlineData(typeof(RH.ChangementEtatRequete), typeof(ChangementEtatRequest))]
+    [InlineData(typeof(RH.ChangementRoleRequete), typeof(ChangerRoleRequest))]
     [InlineData(typeof(RH.ReinitialisationRequete), typeof(ReinitialiserMotDePasseRequest))]
     public void Chaque_champ_du_back_office_existe_dans_l_API(Type backOffice, Type api)
     {

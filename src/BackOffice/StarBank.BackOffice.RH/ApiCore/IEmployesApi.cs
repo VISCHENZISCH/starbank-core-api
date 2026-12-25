@@ -3,8 +3,8 @@ namespace StarBank.BackOffice.RH.ApiCore;
 /// <summary>
 /// Comptes employés du back-office, pour la RH (policy GestionEmployes de l'API Core, rôle RH).
 /// Routes de l'API Core (api/employes) : GET liste, GET {id}, GET {id}/journal, POST (création, en-tête Idempotency-Key),
-/// POST {id}/desactiver, {id}/reactiver, {id}/reinitialiser-mot-de-passe, {id}/reinitialiser-second-facteur
-/// (corps avec motif de 20 à 500 caractères), PUT {id}/role (non utilisé par le back-office).
+/// POST {id}/desactiver, {id}/reactiver, {id}/reinitialiser-mot-de-passe, {id}/reinitialiser-second-facteur,
+/// PUT {id}/role (corps avec motif de 20 à 500 caractères).
 /// Implémentation HTTP : <see cref="HttpEmployesApi"/> ; implémentation factice (ApiCore:Factices:RH) : <see cref="FakeEmployesApi"/>.
 /// </summary>
 public interface IEmployesApi
@@ -29,6 +29,12 @@ public interface IEmployesApi
     /// le dernier administrateur actif ne peut pas être désactivé.
     /// </summary>
     Task<ResultatChangementEmploye> ChangerEtatAsync(AuteurRH auteur, Guid id, DecisionEmploye decision, string motif, CancellationToken ct);
+
+    /// <summary>
+    /// Change le rôle (PUT api/employes/{id}/role) et coupe les sessions ouvertes avec l'ancien. Mêmes règles d'acteur que
+    /// <see cref="ChangerEtatAsync"/> ; seul un administrateur attribue les rôles Administrateur et Comptable.
+    /// </summary>
+    Task<ResultatChangementEmploye> ChangerRoleAsync(AuteurRH auteur, Guid id, string role, string motif, CancellationToken ct);
 
     /// <summary>
     /// Remplace le mot de passe par un mot de passe provisoire (POST api/employes/{id}/reinitialiser-mot-de-passe) :

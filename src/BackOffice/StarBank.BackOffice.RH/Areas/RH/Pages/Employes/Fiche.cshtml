@@ -83,7 +83,13 @@
             else if (vue.PeutDesactiver)
             {
                 <p class="sb-aide">La désactivation coupe l'accès immédiatement, sessions en cours comprises. Le compte et son journal sont conservés.</p>
-                <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.Desactiver)" compact class="self-start">Désactiver le compte</sb-bouton>
+                <div class="sb-rangee">
+                    @if (vue.PeutChangerRole)
+                    {
+                        <sb-bouton variante="Secondaire" href="@vue.Adresse(ActionCompte.ChangerRole)" compact>Changer le rôle</sb-bouton>
+                    }
+                    <sb-bouton variante="DangerContour" href="@vue.Adresse(ActionCompte.Desactiver)" compact>Désactiver le compte</sb-bouton>
+                </div>
             }
             else
             {
@@ -151,6 +157,28 @@
         }
         <form method="post" asp-route-id="@vue.Id" class="sb-pile-16" novalidate>
             <input type="hidden" name="decision" value="@VueFicheEmploye.Code(action)">
+            @if (action == ActionCompte.ChangerRole)
+            {
+                var erreurRole = ViewData.ModelState.TryGetValue("Role", out var er) && er.Errors.Count > 0 ? er.Errors[0].ErrorMessage : null;
+                <fieldset class="choix-groupe choix-groupe--lignes" aria-describedby="@(erreurRole is null ? null : "role-err")">
+                    <legend class="sr-only">Nouveau rôle</legend>
+                    @foreach (var r in vue.AutresRoles)
+                    {
+                        <label class="tc tr">
+                            <input type="radio" name="Role" value="@r.Code" checked="@(r.Code == Model.Role)">
+                            <span class="tc-rond"></span>
+                            <span class="tc-corps">
+                                <span class="tc-titre">@r.Libelle</span>
+                                <span class="tc-desc">@r.Description</span>
+                            </span>
+                        </label>
+                    }
+                </fieldset>
+                @if (erreurRole is not null)
+                {
+                    <p id="role-err" class="champ-erreur" role="alert">@erreurRole</p>
+                }
+            }
             <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueFicheEmploye.MotifMax"
                       aide="Entre 20 et 500 caractères : le motif est lu par l'audit."
                       placeholder="@texte.Exemple" />

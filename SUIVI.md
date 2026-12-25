@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 25 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. Suite prévue : C4.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. Suite prévue : C4.
 
 ## Comment s'en servir
 
@@ -26,6 +26,7 @@ Dernière mise à jour : 25 décembre 2026.
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Rapprochements comptables | 3 | À faire | Développement |
 | C9 | Graphique des connexions des employés | 3 | À faire | Développement |
+| C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | À faire, après C4 | Développement |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
 | E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
 | E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
@@ -202,6 +203,21 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 
 ---
+
+### C10. Lien à usage unique pour le mot de passe d'un employé
+
+**Constat.** Le mot de passe provisoire s'affiche à l'écran et se transmet de vive voix. L'adresse e-mail des employés n'existe pas dans la base.
+
+**Décision du 25/12/2026 :** envoyer par e-mail un lien à usage unique qui expire vite, jamais le mot de passe lui-même. Un e-mail peut être lu par d'autres.
+
+**Dépend de :** C4 (vrai envoi d'e-mails) et d'une migration pour l'adresse e-mail des employés.
+
+**Terminé quand :**
+
+- [ ] le lien ne marche qu'une fois et expire vite ;
+- [ ] seule l'empreinte du lien est gardée en base, et il n'apparaît dans aucun journal ;
+- [ ] le second facteur reste demandé à la connexion ;
+- [ ] un nouveau lien annule le précédent.
 
 ## Serveur et exploitation
 
@@ -402,3 +418,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | C5 : une action qui modifie des données et sa ligne d'audit sont enregistrées dans la même transaction. C6 : transaction sérialisable pour la désactivation et le changement de rôle, réponse 409 affichée comme un refus au back-office ; preuve sur PostgreSQL à faire |
 | 25/12/2026 | Tests sur un vrai PostgreSQL ajoutés à GitHub : demandes simultanées, annulation d'une action sans trace, double envoi. Nouveau test : un modèle modifié sans migration est signalé |
 | 25/12/2026 | Page de connexion : retour de la lame orange en biais ; le cadre du formulaire est gardé |
+| 25/12/2026 | Fiche employé : bouton « Changer le rôle », avec motif obligatoire ; le rôle demandé est noté dans l'audit. Tâche C10 ajoutée (lien à usage unique) |

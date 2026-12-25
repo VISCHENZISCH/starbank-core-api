@@ -160,6 +160,20 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
         });
     }
 
+    public Task<ResultatChangementEmploye> ChangerRoleAsync(AuteurRH auteur, Guid id, string role, string motif, CancellationToken ct) =>
+        Agir(auteur, id, motif, "changer le rôle de", (liste, cible) =>
+        {
+            if (cible.Employe.Role == role) return new ResultatChangementEmploye(IssueChangementEmploye.SansEffet);
+            if (role is RolesApi.Administrateur or RolesApi.Comptable && !auteur.Administrateur)
+                return Refus($"Seul un administrateur peut attribuer le rôle {role}.");
+            if (cible.Employe is { Role: RolesApi.Administrateur, Actif: true }
+                && !liste.Any(e => e != cible && e.Employe.Role == RolesApi.Administrateur && e.Employe.Actif))
+                return Refus("Opération impossible : c'est le dernier administrateur actif.");
+            cible.Employe = cible.Employe with { Role = role };
+            Tracer(cible, auteur, "Changement de rôle", true, motif);
+            return Fait;
+        });
+
     public Task<ResultatChangementEmploye> ReinitialiserMotDePasseAsync(AuteurRH auteur, Guid id, string motDePasseProvisoire, string motif, CancellationToken ct) =>
         Agir(auteur, id, motif, "réinitialiser le mot de passe de", (_, cible) =>
         {

@@ -11,7 +11,7 @@ public sealed record InfoVue(string Terme, string Valeur, bool Mono = false);
 public sealed record EvenementVue(string Action, string Meta, bool Sensible, string? Motif = null);
 
 /// <summary>Action sensible proposée sur la fiche (fenêtre avec motif, case de confirmation, POST puis redirection).</summary>
-public enum ActionCompte { Desactiver, Reactiver, ReinitialiserMotDePasse, ReinitialiserSecondFacteur }
+public enum ActionCompte { Desactiver, Reactiver, ChangerRole, ReinitialiserMotDePasse, ReinitialiserSecondFacteur }
 
 /// <summary>Textes de la fenêtre d'une action : la page ne compose rien.</summary>
 public sealed record TexteAction(string Titre, string Explication, string Exemple, string Confirmation, string Bouton, bool Danger);
@@ -44,9 +44,16 @@ public sealed class VueFicheEmploye
 
     public required EtatSecondFacteur EtatSecondFacteur { get; init; }
 
+    public required string Role { get; init; }
+
+    /// <summary>Rôles que l'employé connecté peut donner à la place du rôle actuel.</summary>
+    public IReadOnlyList<RoleVue> AutresRoles => VueNouvelEmploye.AutresRoles(Role, AuteurAdministrateur);
+
     public string Url => LiensRH.FicheEmploye(Id);
     public bool PeutDesactiver => Interdit is null && Actif;
     public bool PeutReactiver => Interdit is null && !Actif;
+
+    public bool PeutChangerRole => Interdit is null && Actif;
 
     /// <summary>Les réinitialisations n'ont de sens que sur un compte actif (un compte désactivé ne se connecte pas).</summary>
     public bool PeutReinitialiser => Interdit is null && Actif;
@@ -70,6 +77,7 @@ public sealed class VueFicheEmploye
     {
         ActionCompte.Desactiver => PeutDesactiver,
         ActionCompte.Reactiver => PeutReactiver,
+        ActionCompte.ChangerRole => PeutChangerRole,
         ActionCompte.ReinitialiserMotDePasse => PeutReinitialiserMotDePasse,
         _ => PeutReinitialiserSecondFacteur
     };
@@ -80,6 +88,7 @@ public sealed class VueFicheEmploye
     {
         ActionCompte.Desactiver => "desactiver",
         ActionCompte.Reactiver => "reactiver",
+        ActionCompte.ChangerRole => "role",
         ActionCompte.ReinitialiserMotDePasse => "mot-de-passe",
         _ => "second-facteur"
     };
@@ -88,6 +97,7 @@ public sealed class VueFicheEmploye
     {
         "desactiver" => ActionCompte.Desactiver,
         "reactiver" => ActionCompte.Reactiver,
+        "role" => ActionCompte.ChangerRole,
         "mot-de-passe" => ActionCompte.ReinitialiserMotDePasse,
         "second-facteur" => ActionCompte.ReinitialiserSecondFacteur,
         _ => null
@@ -103,6 +113,16 @@ public sealed class VueFicheEmploye
             "L'employé pourra de nouveau se connecter avec son rôle actuel.",
             "Ex. retour de congé, accès validé par la direction d'agence",
             $"Je confirme la réactivation du compte de {Nom}", "Réactiver le compte", false),
+        ActionCompte.ChangerRole => new("Changer le rôle",
+            "L'employé garde son matricule et son identifiant. Ses sessions en cours sont coupées : il se reconnecte avec les écrans de son nouveau rôle."
+                + Role switch
+                {
+                    RolesApi.Guichetier => " Vérifiez d'abord que sa caisse est clôturée.",
+                    RolesApi.Conseiller => " Les clients qu'il suit restent à son nom.",
+                    _ => ""
+                },
+            "Ex. mutation au service clientèle, décision de la direction d'agence",
+            $"Je confirme le changement de rôle de {Nom}", "Changer le rôle", false),
         ActionCompte.ReinitialiserMotDePasse => new("Réinitialiser le mot de passe",
             "Un mot de passe provisoire est tiré et affiché une seule fois ; l'ancien mot de passe ne fonctionne plus et l'employé devra en choisir un à sa prochaine connexion.",
             "Ex. mot de passe oublié, identité vérifiée au guichet RH",
@@ -161,6 +181,7 @@ public sealed class VueFicheEmploye
             Interdit = interdit,
             AuteurAdministrateur = auteur.Administrateur,
             EtatSecondFacteur = e.SecondFacteur,
+            Role = e.Role,
         };
     }
 
@@ -170,6 +191,7 @@ public sealed class VueFicheEmploye
         {
             ActionCompte.Desactiver => "Compte désactivé · sessions coupées, motif enregistré dans le journal d'audit",
             ActionCompte.Reactiver => "Compte réactivé · motif enregistré dans le journal d'audit",
+            ActionCompte.ChangerRole => "Rôle changé · sessions coupées, motif enregistré dans le journal d'audit",
             ActionCompte.ReinitialiserMotDePasse => "Mot de passe réinitialisé · motif enregistré dans le journal d'audit",
             _ => "Second facteur réinitialisé · sessions coupées, l'employé se réenrôlera à sa prochaine connexion"
         };

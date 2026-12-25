@@ -565,6 +565,8 @@ fieldset.seg { margin: 0; min-width: 0; }
 /* Cartes carrées : largeur et hauteur identiques, quel que soit le texte. */
 .choix-groupe--carres { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); }
 .choix-groupe--carres .tc { width: 100%; max-width: 240px; min-height: 0; aspect-ratio: 1; }
+.choix-groupe--lignes { grid-template-columns: minmax(0, 1fr); gap: 8px; } /* dans une fenêtre : une ligne par choix */
+.choix-groupe--lignes .tc { min-height: 0; padding: 12px 16px; flex-direction: row; align-items: center; }
 .tc:hover { border-color: var(--sb-border-hover); background: var(--sb-surface-2); }
 .tc input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .tc:has(:focus-visible) { outline: 2px solid var(--sb-accent-texte); outline-offset: 3px; }

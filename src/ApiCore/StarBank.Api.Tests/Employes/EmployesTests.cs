@@ -211,7 +211,7 @@ public class EmployesTests
         await usine.AjouterEmployeAsync("admin", Role.Administrateur);
         var admin = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "admin"));
         var guichetier = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
-        var role = UsineApi.Xml("<ChangementRole><Role>Comptable</Role></ChangementRole>");
+        var role = UsineApi.Xml("<ChangementRole><Role>Comptable</Role><Motif>Motif de test suffisamment long pour l'audit</Motif></ChangementRole>");
 
         Assert.Equal(HttpStatusCode.Forbidden, (await rh.PostAsync("api/employes", UsineApi.Xml(Creation("CPT-010", "compta.10", "Comptable")))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await rh.PutAsync($"api/employes/{guichetier.Id}/role", role)).StatusCode);
@@ -220,7 +220,23 @@ public class EmployesTests
 
         Assert.Equal(HttpStatusCode.Created, (await admin.PostAsync("api/employes", UsineApi.Xml(Creation("CPT-010", "compta.10", "Comptable")))).StatusCode);
         Assert.Equal(HttpStatusCode.OK,
-            (await admin.PutAsync($"api/employes/{guichetier.Id}/role", UsineApi.Xml("<ChangementRole><Role>Comptable</Role></ChangementRole>"))).StatusCode);
+            (await admin.PutAsync($"api/employes/{guichetier.Id}/role", UsineApi.Xml("<ChangementRole><Role>Comptable</Role><Motif>Motif de test suffisamment long pour l'audit</Motif></ChangementRole>"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Le_changement_de_role_note_le_motif_et_le_role_demande()
+    {
+        var (usine, rh, _) = await PreparerAsync();
+        await using var _ = usine;
+        var cible = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+
+        var r = await rh.PutAsync($"api/employes/{cible.Id}/role",
+            UsineApi.Xml($"<ChangementRole><Role>Conseiller</Role><Motif>{Motif}</Motif></ChangementRole>"));
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var ligne = await usine.BaseAsync(db => db.JournauxAudit.SingleAsync(j => j.Action.EndsWith("/role")));
+        Assert.Equal(Motif, ligne.Motif);
+        Assert.EndsWith("(role=Conseiller)", ligne.Ressource);
     }
 
     // ---------- Règles existantes ----------
@@ -343,7 +359,8 @@ public class EmployesTests
 
         Assert.Equal(HttpStatusCode.BadRequest, (await rh.PostAsync("api/employes",
             UsineApi.Xml(Creation("GCH-010", "guichet.10").Replace("<Role>Guichetier</Role>", "")))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await rh.PutAsync($"api/employes/{cible.Id}/role", UsineApi.Xml("<ChangementRole/>"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await rh.PutAsync($"api/employes/{cible.Id}/role", UsineApi.Xml($"<ChangementRole><Motif>{Motif}</Motif></ChangementRole>"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await rh.PutAsync($"api/employes/{cible.Id}/role", UsineApi.Xml("<ChangementRole><Role>Guichetier</Role></ChangementRole>"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await rh.PostAsync("api/employes", UsineApi.Xml(Creation("GCH-010", "x) (login=admin")))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await rh.PostAsync("api/employes", UsineApi.Xml(Creation("GCH-010", "GUICHET.01")))).StatusCode);
         Assert.Equal(Role.Conseiller, (await usine.BaseAsync(db => db.Employes.SingleAsync(e => e.Id == cible.Id))).Role);
