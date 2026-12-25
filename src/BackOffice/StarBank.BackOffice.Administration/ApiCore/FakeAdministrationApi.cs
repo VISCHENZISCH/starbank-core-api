@@ -253,6 +253,8 @@ public sealed class FakeAdministrationApi : IAdministrationApi
                 "Minutes pendant lesquelles le compte refuse toute connexion.", SourceParametre.Code),
             new("Quotas de connexion", "Code:Connexion:FenetreSecondes", "Fenêtre du quota (secondes)", "60", OrigineParametre.ApiCore, "Durée de la fenêtre du quota ; au-delà, l'API répond 429.", SourceParametre.Code),
             new("Mots de passe", "Code:MotDePasse:LongueurMin", "Longueur minimale", "12", OrigineParametre.ApiCore, "Caractères exigés à la création, à la réinitialisation et au changement.", SourceParametre.Code),
+            new("E-mails", "Courriel:Simulation", "Envoi simulé", "true", OrigineParametre.ApiCore, "Si oui, aucun e-mail ne part réellement.", SourceParametre.Configuration),
+            new("E-mails", "Code:Courriel:EssaisMax", "Essais d'envoi", "8", OrigineParametre.ApiCore, "Nombre d'essais, répartis sur environ 22 heures, avant d'abandonner un e-mail.", SourceParametre.Code),
             new("Audit et sessions", "Code:Audit:ExportJoursMax", "Période maximale d'un export (jours)", "366", OrigineParametre.ApiCore, "Durée la plus longue d'un export du journal d'audit.", SourceParametre.Code),
         ];
         return Task.FromResult(liste);

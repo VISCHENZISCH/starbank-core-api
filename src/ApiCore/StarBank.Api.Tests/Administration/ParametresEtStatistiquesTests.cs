@@ -48,6 +48,8 @@ public class ParametresEtStatistiquesTests
         Assert.Equal("15", parCle["Code:Connexion:DureeVerrouillageMinutes"].Element("Valeur")!.Value);
         Assert.Equal("72", parCle["Code:SecondFacteur:DelaiEnrolementHeures"].Element("Valeur")!.Value);
         Assert.Equal("24", parCle["Code:AccesEnLigne:DelaiCodeApresChangementCourrielHeures"].Element("Valeur")!.Value);
+        Assert.Equal("true", parCle["Courriel:Simulation"].Element("Valeur")!.Value);
+        Assert.Equal("8", parCle["Code:Courriel:EssaisMax"].Element("Valeur")!.Value);
         Assert.Equal("12", parCle["Code:MotDePasse:LongueurMin"].Element("Valeur")!.Value);
         Assert.Equal("Guichet", parCle["Guichet:SeuilValidation"].Element("Categorie")!.Value);
         Assert.Equal("Configuration", parCle["Guichet:SeuilValidation"].Element("Source")!.Value);

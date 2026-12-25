@@ -187,7 +187,7 @@ public sealed class VueAccesEnLigne
             : "Aucun changement : l'accès en ligne avait déjà été modifié."
         : a switch
         {
-            ActionAcces.Activer => "Accès en ligne activé · code envoyé par e-mail, motif enregistré dans le journal d'audit",
+            ActionAcces.Activer => "Accès en ligne activé · code en cours d'envoi par e-mail, motif enregistré dans le journal d'audit",
             ActionAcces.Refuser => "Demande refusée · motif enregistré dans le journal d'audit",
             ActionAcces.Geler => "Accès en ligne gelé · motif enregistré dans le journal d'audit",
             _ => "Accès en ligne réactivé · motif enregistré dans le journal d'audit"

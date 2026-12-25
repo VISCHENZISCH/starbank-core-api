@@ -6,6 +6,7 @@ using StarBank.Application.Abstractions;
 using StarBank.Application.Audit;
 using StarBank.Application.Auth;
 using StarBank.Application.Guichet;
+using StarBank.Infrastructure.Courriels;
 using StarBank.Infrastructure.Persistence;
 using StarBank.Infrastructure.Securite;
 
@@ -45,7 +46,15 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ISecondFacteurService, SecondFacteurService>();
-        services.AddSingleton<IEnvoiCourriel, EnvoiCourrielJournalise>();
+
+        var courriel = configuration.GetSection(CourrielOptions.Section);
+        services.AddOptions<CourrielOptions>()
+            .Bind(courriel)
+            .Validate(o => o.Coherentes(), "Courriel : Serveur, Port et Expediteur sont obligatoires (ou Simulation=true en développement).")
+            .Validate(o => o.IdentifiantsProteges(), "Courriel : Utilisateur et MotDePasse demandent Chiffrement=true.")
+            .ValidateOnStart();
+        if (courriel.GetValue<bool>(nameof(CourrielOptions.Simulation))) services.AddSingleton<IEnvoiCourriel, EnvoiCourrielSimule>();
+        else services.AddSingleton<IEnvoiCourriel, EnvoiCourrielSmtp>();
 
         return services;
     }

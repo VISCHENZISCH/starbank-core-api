@@ -567,7 +567,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
             if (decision == DecisionDemande.Activer) etat.Acces = AccesEnLigne.Actif;
             etat.Journal.Add(new EvenementFiche(horloge.GetUtcNow(), conseiller.Login,
                 decision == DecisionDemande.Activer
-                    ? "Activation de l'accès en ligne · code envoyé par e-mail"
+                    ? "Activation de l'accès en ligne · code en cours d'envoi par e-mail"
                     : "Refus de la demande d'accès en ligne", false));
         }
         return Task.FromResult(ResultatAcces.Fait);

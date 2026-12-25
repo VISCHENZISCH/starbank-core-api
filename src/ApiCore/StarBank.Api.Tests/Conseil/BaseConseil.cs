@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Api.Tests.Auth;
 using StarBank.Api.Tests.Infrastructure;
 using StarBank.Application.Abstractions;
+using StarBank.Application.Courriels;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -83,6 +84,14 @@ internal sealed class ContexteConseil : IAsyncDisposable
             Guichet = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "guichet.01")),
             Compta = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "compta.01"))
         };
+    }
+
+    /// <summary>Vide la file d'attente comme la tâche de fond, puis rend tous les e-mails partis depuis le début du test.</summary>
+    public async Task<List<(string Adresse, string Sujet, string Message)>> CourrielsPartisAsync()
+    {
+        await using var portee = Usine.Services.CreateAsyncScope();
+        await portee.ServiceProvider.GetRequiredService<FileCourriels>().EnvoyerEnAttenteAsync(CancellationToken.None);
+        return Courriels.Envoyes;
     }
 
     public DateTime Maintenant => Usine.Horloge.GetUtcNow().UtcDateTime;

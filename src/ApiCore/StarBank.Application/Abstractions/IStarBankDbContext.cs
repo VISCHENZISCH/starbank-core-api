@@ -17,6 +17,7 @@ public interface IStarBankDbContext
     DbSet<AccesEnLigne> AccesEnLigne { get; }
     DbSet<DemandeAccesEnLigne> DemandesAcces { get; }
     DbSet<AvatarEmploye> Avatars { get; }
+    DbSet<CourrielAEnvoyer> Courriels { get; }
 
     DatabaseFacade Database { get; }
     ChangeTracker ChangeTracker { get; }

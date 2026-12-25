@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Formatters;
 using StarBank.Api.Administration;
 using StarBank.Api.Audit;
+using StarBank.Api.Courriels;
 using StarBank.Api.Filters;
 using StarBank.Api.Securite;
 using StarBank.Application;
@@ -27,6 +28,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAuthentificationEmployes(builder.Configuration);
 builder.Services.AddSingleton<CatalogueParametres>();
+builder.Services.AddHostedService<EnvoiCourrielsEnFond>();
 
 // Derrière nginx puis le back-office : l'adresse du poste vient de X-Forwarded-For, mais seulement
 // depuis un proxy de confiance (voir Reseau:ProxysDeConfiance). Sinon le quota anti force brute serait partagé.

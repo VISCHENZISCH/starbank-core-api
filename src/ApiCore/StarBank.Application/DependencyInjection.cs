@@ -7,6 +7,7 @@ using StarBank.Application.Avatars;
 using StarBank.Application.Clients;
 using StarBank.Application.Comptes;
 using StarBank.Application.Conseil;
+using StarBank.Application.Courriels;
 using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
@@ -27,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ResumeurClients>();
         services.AddScoped<MouvementsPortefeuille>();
         services.AddScoped<ConseilService>();
+        services.AddScoped<FileCourriels>();
         services.AddScoped<TableauDeBordService>();
         services.AddScoped<ClientService>();
         services.AddScoped<CompteService>();

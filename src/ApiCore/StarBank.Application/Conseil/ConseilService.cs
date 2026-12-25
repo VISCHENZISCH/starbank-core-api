@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
+using StarBank.Application.Courriels;
 using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
@@ -15,7 +16,7 @@ namespace StarBank.Application.Conseil;
 /// l'administrateur voit tous les portefeuilles. Le code d'activation n'est jamais conservé : seule son empreinte l'est.
 /// </summary>
 public partial class ConseilService(
-    IStarBankDbContext db, ResumeurClients resumeur, MouvementsPortefeuille mouvements, IEmpreintePiece empreintes, IEnvoiCourriel courriels, TimeProvider horloge)
+    IStarBankDbContext db, ResumeurClients resumeur, MouvementsPortefeuille mouvements, FileCourriels courriels, TimeProvider horloge)
 {
     public const string CodeAccesInexistant = "AccesInexistant";
     public const string CodeAccesDejaGele = "AccesDejaGele";
@@ -34,8 +35,6 @@ public partial class ConseilService(
     /// au client le temps de réagir.
     /// </summary>
     public static readonly TimeSpan DelaiCodeApresChangementCourriel = TimeSpan.FromHours(24);
-
-    public const string SujetCode = "StarBank : votre code d'activation";
 
     public const string CanalAgence = "Agence";
 
@@ -430,19 +429,11 @@ public partial class ConseilService(
         VerifierActif(client);
         VerifierCourriel(client);
 
-        var code = TirerCode(acces, client.Id, Maintenant());
+        // L'ancien code cesse de fonctionner tout de suite ; le nouveau est tiré à l'envoi de l'e-mail.
+        acces.CodeEmpreinte = null;
+        courriels.Ajouter(TypeCourriel.CodeActivation, client.Id, client.Email);
         await db.SaveChangesAsync(ct);
-        await courriels.EnvoyerAsync(client.Email.Trim(), SujetCode, MessageCode(code), ct);
-        return new NouveauCodeEnvoyeDto { EnvoyeLe = Utc(acces.CodeEnvoyeLe!.Value), Courriel = Texte.MasquerCourriel(client.Email) };
-    }
-
-    /// <summary>Tire un code à 6 chiffres et n'en garde que l'empreinte (l'ancien code cesse de fonctionner) ; l'appelant enregistre, puis envoie.</summary>
-    private string TirerCode(AccesEnLigne acces, Guid clientId, DateTime maintenant)
-    {
-        var code = Generateur.Chiffres(6);
-        acces.CodeEmpreinte = empreintes.Calculer($"ACCES:{clientId:N}:{code}");
-        acces.CodeEnvoyeLe = maintenant;
-        return code;
+        return new NouveauCodeEnvoyeDto { EnvoyeLe = Utc(Maintenant()), Courriel = Texte.MasquerCourriel(client.Email) };
     }
 
     /// <summary>Un client inactif n'obtient aucun accès en ligne, même si la demande date d'avant sa désactivation. Le gel reste possible.</summary>
@@ -451,8 +442,6 @@ public partial class ConseilService(
         if (!client.Actif)
             throw new DomainException("Ce client est inactif : aucun accès en ligne ne peut lui être ouvert.", CodeClientInactif);
     }
-
-    private static string MessageCode(string code) => $"StarBank : votre code d'activation est {code}. Ne le communiquez à personne.";
 
     private void VerifierCourriel(Client client)
     {
@@ -499,7 +488,7 @@ public partial class ConseilService(
         };
     }
 
-    /// <summary>Active (accès créé, code envoyé par e-mail) ou refuse une demande en attente ; le motif va à l'audit, pas en base du code.</summary>
+    /// <summary>Active (accès créé, code envoyé ensuite par e-mail) ou refuse une demande en attente ; le motif va à l'audit, pas en base du code.</summary>
     public async Task<DemandeTraiteeDto> TraiterDemandeAsync(Portee portee, Guid demandeId, bool activer, string motif, Guid employeId, CancellationToken ct)
     {
         var tous = portee.ToutLeMonde;
@@ -521,20 +510,19 @@ public partial class ConseilService(
             VerifierCourriel(client);
             acces = new AccesEnLigne { ClientId = client.Id, Etat = EtatAcces.Actif, ActiveLe = maintenant };
             db.AccesEnLigne.Add(acces);
+            courriels.Ajouter(TypeCourriel.CodeActivation, client.Id, client.Email);
         }
 
         demande.Traiter(activer ? StatutDemandeAcces.Activee : StatutDemandeAcces.Refusee, employeId, maintenant, motif.Trim());
-        var code = acces is null ? null : TirerCode(acces, client.Id, maintenant);
         try
         {
             await db.SaveChangesAsync(ct);
         }
         catch (DbUpdateException e) when (e is not DbUpdateConcurrencyException && acces is not null)
         {
-            // Accès créé entre-temps pour ce client (index unique sur ClientId) : rien n'est enregistré, aucun code ne part.
+            // Accès créé entre-temps pour ce client (index unique sur ClientId) : rien n'est enregistré, aucun e-mail ne part.
             throw new ConflitMetierException(CodeAccesExistant, "Ce client a déjà un accès en ligne.");
         }
-        if (code is not null) await courriels.EnvoyerAsync(client.Email.Trim(), SujetCode, MessageCode(code), ct);
 
         return new DemandeTraiteeDto { Id = demande.Id, ClientId = client.Id, Statut = demande.Statut, TraiteeLe = Utc(maintenant) };
     }

@@ -4,7 +4,7 @@
 # Les fichiers ./db/starbank/… (variables, certificat, config nginx) sont déposés par felix sur le VPS.
 #
 # Premier lancement :
-#   docker compose up -d api-bancaire-tls
+#   docker compose up -d api-bancaire-tls mailpit
 #   docker compose run --rm api-bancaire-migrations      # migrations, avec le rôle propriétaire
 #   docker compose up -d --build api-bancaire
 #
@@ -86,3 +86,26 @@ services:
     security_opt:
       - no-new-privileges:true
     # Aucun « ports: » : l'API n'est jamais publiée sur l'hôte ni sur Internet.
+
+  # ---------- Mailpit : boîte de test, reçoit les e-mails de l'API et n'en envoie aucun ----------
+  # Adresse 10.10.20.30 à confirmer par Jules. Même réseau que l'API : aucune règle de fw-banque à ajouter.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: mailpit
+    restart: unless-stopped
+    env_file: ./db/starbank/mailpit.env   # compte de la page web
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_DISABLE_RDNS: "true"
+      MP_DISABLE_VERSION_CHECK: "true"
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp   # les e-mails sont là : effacés à chaque redémarrage
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      core-net:
+        ipv4_address: 10.10.20.30
+    # Aucun « ports: » : la page web se lit par un tunnel SSH, voir README.md.

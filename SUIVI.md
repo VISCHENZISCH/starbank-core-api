@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 25 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. Suite prévue : C4.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. Suite prévue : C10.
 
 ## Comment s'en servir
 
@@ -20,13 +20,13 @@ Dernière mise à jour : 25 décembre 2026.
 | C1 | Clôturer une caisse oubliée la veille | 1 | Fait | Développement |
 | C2 | Afficher le motif dans le journal d'audit | 1 | Fait | Développement |
 | C3 | Lancer les tests automatiquement sur GitHub | 1 | En cours | Développement |
-| C4 | Envoyer de vrais e-mails | 2 | À faire | Développement, Jules |
+| C4 | Envoyer de vrais e-mails | 2 | En cours (code écrit, Mailpit à installer) | Développement, Jules |
 | C5 | Enregistrer l'action et son audit ensemble | 2 | Fait | Développement |
 | C6 | Garantir qu'il reste toujours un administrateur | 2 | En cours | Développement |
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Rapprochements comptables | 3 | À faire | Développement |
 | C9 | Graphique des connexions des employés | 3 | À faire | Développement |
-| C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | À faire, après C4 | Développement |
+| C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | À faire | Développement |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
 | E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
 | E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
@@ -109,7 +109,7 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 ### C4. Envoyer de vrais e-mails
 
-**Constat.** L'envoi est simulé (`EnvoiCourrielJournalise`). Un client ne reçoit donc ni son code d'activation, ni l'alerte de changement d'adresse. Le code n'est pas non plus écrit dans le journal : l'accès en ligne ne peut pas être activé pour de vrai.
+**Constat de départ.** L'envoi était simulé. Un client ne reçoit donc ni son code d'activation, ni l'alerte de changement d'adresse. Le code n'est pas non plus écrit dans le journal : l'accès en ligne ne peut pas être activé pour de vrai.
 
 | Option | Avantage | Inconvénient |
 |---|---|---|
@@ -121,9 +121,18 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **Terminé quand :**
 
-- [ ] les réglages SMTP sont dans `api-bancaire.env`, jamais dans Git ;
-- [ ] une panne d'e-mail ne bloque pas une opération bancaire ;
-- [ ] le code d'activation n'apparaît dans aucun journal.
+- [x] les réglages SMTP sont dans `api-bancaire.env`, jamais dans Git ;
+- [x] une panne d'e-mail ne bloque pas une opération bancaire ;
+- [x] le code d'activation n'apparaît dans aucun journal ;
+- [ ] un e-mail de l'API est arrivé dans Mailpit sur le serveur.
+
+**Décision du 25/12/2026 :** option A (Mailpit) pour le lab, avec une file d'attente en base.
+
+**Écrit :** l'e-mail est noté dans la table `Courriels` avec l'opération, puis envoyé dans les secondes qui suivent. En cas de panne, 8 essais sur environ 22 heures. Le code est tiré au moment de l'envoi : il n'est jamais en base. L'adresse est effacée une fois l'e-mail parti ou abandonné. Un code ne part plus si l'accès a été gelé, si le client est inactif ou si son adresse a changé entre-temps.
+
+**À faire sur le serveur :** ajouter les lignes `Courriel__…` à `api-bancaire.env` **avant** la mise à jour (sans elles, l'API refuse de démarrer), créer `mailpit.env`, lancer `mailpit`, appliquer la migration `Courriels`. Voir `deploy/starlab/README.md`, partie 7.
+
+**Reste possible :** un code d'activation n'expire pas encore ; à prévoir avec l'espace client (P3). Un e-mail abandonné se voit seulement dans le journal de l'API.
 
 ### C5. Enregistrer l'action et son audit ensemble
 
@@ -146,7 +155,7 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **Exception voulue :** la connexion, le changement de son propre mot de passe et la déconnexion gardent l'ancien fonctionnement. Un mot de passe faux doit être compté même si la demande est refusée ; une annulation effacerait ce compteur.
 
-**À savoir pour C4 :** l'e-mail part avant la validation. Si l'envoi d'un code échoue, l'action est annulée. Prévoir un délai d'envoi court.
+**Réglé avec C4 :** l'e-mail part maintenant après la validation, et son échec n'annule plus rien.
 
 ### C6. Garantir qu'il reste toujours un administrateur
 
@@ -423,3 +432,5 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Back-office : la pagination montre toujours la page d'avant et celle d'après ; nouvelles icônes (attente, historique, validé, rejeté, réussite, connexions, encours, cadenas, accès en ligne, calendrier, e-mail, employé) ; transitions à 0,5 s |
 | 25/12/2026 | Page de connexion : un seul fond pour toute la partie droite, décor redessiné en un seul motif d'angle répété |
 | 25/12/2026 | Page de connexion : icônes des trois atouts agrandies (64 px), en blanc et orange ; puce avec cadenas pour la sécurité |
+| 25/12/2026 | Page de connexion : slogan en Michroma. Nettoyage du code : pagination et étapes partagées, code inutile retiré |
+| 25/12/2026 | C4 : file d'attente des e-mails en base (nouvelle table `Courriels`), envoi SMTP avec essais répétés, Mailpit proposé pour le lab. Migration et réglages à passer avant la mise en ligne |

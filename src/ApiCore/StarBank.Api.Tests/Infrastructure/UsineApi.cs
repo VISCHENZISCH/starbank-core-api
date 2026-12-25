@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using StarBank.Api.Courriels;
 using StarBank.Api.Tests.Auth;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Auth;
@@ -51,6 +52,7 @@ public class UsineApi : WebApplicationFactory<Program>
             ["SecondFacteur:Cle"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
             ["Pieces:Cle"] = Convert.ToBase64String(Enumerable.Range(101, 32).Select(i => (byte)i).ToArray()),
             ["Audit:CleEmpreinte"] = Convert.ToBase64String(CleEmpreinteAudit),
+            ["Courriel:Simulation"] = "true",
             ["Logging:LogLevel:Default"] = "Warning",
         };
         foreach (var (cle, valeur) in Configuration) reglages[cle] = valeur;
@@ -59,6 +61,8 @@ public class UsineApi : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             ConfigurerBase(services);
+            // Pas d'envoi en tâche de fond : un test vide lui-même la file d'attente, au moment qu'il choisit.
+            services.Remove(services.Single(d => d.ImplementationType == typeof(EnvoiCourrielsEnFond)));
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Horloge);
             // Jetons d'accès validés avec la même horloge que celle qui les émet : un test qui avance l'horloge

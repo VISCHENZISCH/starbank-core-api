@@ -10,11 +10,12 @@ elle est servie en **HTTPS sur 10.10.20.20:443 par nginx + ASP.NET Core**, et se
 
 | Fichier | Rôle |
 |---|---|
-| `compose.api-bancaire.yml` | Trois services qui **remplacent** le bloc `api-bancaire` (nginx) de `/opt/starlab/docker-compose.yml` |
+| `compose.api-bancaire.yml` | Quatre services, dont la boîte de test des e-mails, qui **remplacent** le bloc `api-bancaire` (nginx) de `/opt/starlab/docker-compose.yml` |
 | `nginx-api-bancaire.conf` | Config du nginx TLS devant l'API |
 | `creer-certificat.sh` | Crée l'autorité interne StarLab et le certificat de 10.10.20.20 |
 | `db-core-roles.sql` | Crée les trois rôles StarBank dans `db-core` |
 | `api-bancaire.env.exemple` | Modèle des variables de l'API (clés, connexion, proxy de confiance, compte d'amorçage) |
+| `mailpit.env.exemple` | Modèle du compte qui lit les e-mails de test |
 | `migrations.env.exemple` | Modèle de la connexion des migrations (rôle propriétaire) |
 | `compose.intranet-rh.yml` | Back-office : deux services qui **remplacent** le bloc `intranet-rh` (partie 6) |
 | `nginx-intranet-rh.conf` | Config du nginx TLS devant le back-office |
@@ -174,6 +175,7 @@ sh /tmp/creer-certificat.sh /opt/starlab/db/starbank && rm /tmp/creer-certificat
 # Variables
 nano migrations.env        # modèle : migrations.env.exemple
 nano api-bancaire.env      # modèle : api-bancaire.env.exemple
+nano mailpit.env           # modèle : mailpit.env.exemple
 ```
 
 Résultat :
@@ -182,6 +184,7 @@ Résultat :
 /opt/starlab/db/starbank/
 ├── api-bancaire.env          secrets de l'API
 ├── migrations.env            connexion du rôle propriétaire
+├── mailpit.env               compte de la boîte de test
 ├── nginx-api-bancaire.conf
 ├── ca/ca.key, ca/ca.crt      autorité interne : jamais montée dans un conteneur
 └── tls/api-bancaire.crt, .key   montés dans api-bancaire-tls
@@ -193,14 +196,14 @@ les commentaires du modèle). Le certificat serveur vaut 825 jours, l'autorité 
 
 ## 4. Compose et premier lancement (Jules)
 
-Remplacer le bloc `api-bancaire:` de `/opt/starlab/docker-compose.yml` par les trois services de
+Remplacer le bloc `api-bancaire:` de `/opt/starlab/docker-compose.yml` par les quatre services de
 `compose.api-bancaire.yml`, et mettre l'ancre `x-starbank-api` en haut du fichier. Puis, avec `sudo` (Compose lit
 les fichiers de `/opt/starlab/db/`, fermé à tous sauf felix et root) :
 
 ```sh
 cd /opt/starlab
 sudo docker compose rm -sf api-bancaire                # retire l'ancien nginx, qui tient encore 10.10.20.20
-sudo docker compose up -d api-bancaire-tls
+sudo docker compose up -d api-bancaire-tls mailpit
 sudo docker compose run --rm api-bancaire-migrations
 sudo docker compose up -d --build api-bancaire
 ```
@@ -281,6 +284,26 @@ Les postes doivent reconnaître `ca/ca.crt` pour ouvrir https://10.10.30.10/ san
 (changement imposé à la première connexion), felix retire les deux lignes `Amorcage__…` de `api-bancaire.env`, puis
 Jules lance `sudo docker compose up -d api-bancaire`. Un simple `docker restart` ne relit pas ce fichier.
 
+## 7. Lire les e-mails de test
+
+L'API note chaque e-mail dans la base avec l'opération, l'envoie dans les secondes qui suivent et réessaie jusqu'à 8 fois
+en 22 heures. Une panne d'e-mail ne bloque donc aucune opération. Au lab, tout arrive dans Mailpit, qui n'envoie rien
+dehors. Sa page n'est publiée nulle part : elle se lit par un tunnel ouvert depuis son poste, avec la connexion SSH ou
+Teleport habituelle.
+
+```sh
+ssh -N -L 8025:10.10.20.30:8025 <connexion habituelle au VPS>
+```
+
+Puis ouvrir http://localhost:8025 avec le compte de `mailpit.env`. Si rien n'arrive :
+
+```sh
+sudo docker logs --tail 50 api-bancaire | grep -i e-mail    # la cause, sans adresse ni code
+```
+
+Mailpit garde les 500 derniers e-mails, en mémoire : un redémarrage les efface. Ils contiennent des codes d'activation,
+donc le compte ne se partage pas.
+
 ## Mettre à jour (Jules)
 
 Changer le commit dans `x-starbank-api` (`#<nouveau sha>`), puis :
@@ -290,6 +313,10 @@ sudo docker compose build api-bancaire api-bancaire-migrations
 sudo docker compose run --rm api-bancaire-migrations
 sudo docker compose up -d api-bancaire
 ```
+
+**Première version avec les e-mails** : avant ces commandes, felix ajoute les lignes `Courriel__…` à `api-bancaire.env`
+et crée `mailpit.env` ; Jules ajoute le service `mailpit` au compose et lance `sudo docker compose up -d mailpit`. Sans
+les lignes `Courriel__…`, l'API refuse de démarrer.
 
 Revenir en arrière : remettre l'ancien commit et relancer les deux dernières commandes. Les migrations ne
 s'annulent pas toutes seules ; une version plus ancienne fonctionne tant qu'aucune migration n'a supprimé de

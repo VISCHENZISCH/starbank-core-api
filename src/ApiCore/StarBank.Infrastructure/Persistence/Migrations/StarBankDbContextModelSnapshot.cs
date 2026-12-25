@@ -317,6 +317,56 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.ToTable("Comptes", (string)null);
                 });
 
+            modelBuilder.Entity("StarBank.Domain.Entities.CourrielAEnvoyer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Adresse")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Cause")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Essais")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ProchainEssaiLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Statut")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime?>("TermineLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("ProchainEssaiLe")
+                        .HasFilter("\"Statut\" = 'EnAttente'");
+
+                    b.ToTable("Courriels", (string)null);
+                });
+
             modelBuilder.Entity("StarBank.Domain.Entities.DemandeAccesEnLigne", b =>
                 {
                     b.Property<Guid>("Id")
@@ -703,6 +753,17 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("StarBank.Domain.Entities.Client", "Client")
                         .WithMany("Comptes")
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.CourrielAEnvoyer", b =>
+                {
+                    b.HasOne("StarBank.Domain.Entities.Client", "Client")
+                        .WithMany()
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

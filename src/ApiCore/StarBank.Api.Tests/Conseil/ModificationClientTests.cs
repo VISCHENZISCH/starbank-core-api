@@ -45,7 +45,7 @@ public class ModificationClientTests
         Assert.Equal("Dossou-Yovo", enBase.Nom);
         Assert.Equal("elodie@test.bj", enBase.Email);
         Assert.Equal("+229 01 97 45 45 12", enBase.Telephone);
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
         var audit = (await c.JournalAsync()).Single(l => l.Action == "PUT api/clients/{id:guid}");
         Assert.True(audit.Sensible);
         Assert.Equal(Motif, audit.Motif);
@@ -109,6 +109,6 @@ public class ModificationClientTests
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ClientInactif"), (refus.Statut, refus.Code));
         Assert.Equal(0, await c.Usine.BaseAsync(db => db.AccesEnLigne.CountAsync()));
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
     }
 }

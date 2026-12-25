@@ -4,6 +4,7 @@ using StarBank.Api.Tests.Guichet;
 using StarBank.Api.Tests.Infrastructure;
 using StarBank.Application.Clients;
 using StarBank.Application.Conseil;
+using StarBank.Application.Courriels;
 using StarBank.Domain.Entities;
 
 namespace StarBank.Api.Tests.Conseil;
@@ -42,10 +43,10 @@ public class ChangementCourrielTests
 
         await ChangerCourrielAsync(c, client);
 
-        var (adresse, sujet, message) = Assert.Single(c.Courriels.Envoyes);
+        var (adresse, sujet, message) = Assert.Single(await c.CourrielsPartisAsync());
         Assert.Equal(Ancienne, adresse);
-        Assert.Equal(ClientService.SujetAlerteCourriel, sujet);
-        Assert.Equal(ClientService.MessageAlerteCourriel, message);
+        Assert.Equal(ModelesCourriel.SujetAlerteAdresse, sujet);
+        Assert.Equal(ModelesCourriel.MessageAlerteAdresse, message);
         var enBase = await c.Usine.BaseAsync(db => db.Clients.AsNoTracking().SingleAsync(x => x.Id == client.Id));
         Assert.Equal(Nouvelle, enBase.Email);
         Assert.Equal(c.Maintenant, enBase.CourrielModifieLe);
@@ -61,7 +62,7 @@ public class ChangementCourrielTests
             Coordonnees(client, Ancienne.ToUpperInvariant(), telephone: "+229 01 66 77 88 99"));
 
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
         Assert.Null((await c.Usine.BaseAsync(db => db.Clients.AsNoTracking().SingleAsync(x => x.Id == client.Id))).CourrielModifieLe);
     }
 
@@ -73,7 +74,7 @@ public class ChangementCourrielTests
 
         await ChangerCourrielAsync(c, client);
 
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
     }
 
     [Fact]
@@ -88,6 +89,10 @@ public class ChangementCourrielTests
         var enBase = await c.Usine.BaseAsync(db => db.Clients.AsNoTracking().SingleAsync(x => x.Id == client.Id));
         Assert.Equal(Nouvelle, enBase.Email);
         Assert.NotNull(enBase.CourrielModifieLe);
+        Assert.Empty(await c.CourrielsPartisAsync()); // premier essai manqué
+
+        c.Usine.Horloge.Avancer(TimeSpan.FromMinutes(1));
+        Assert.Equal(Ancienne, Assert.Single(await c.CourrielsPartisAsync()).Adresse);
     }
 
     [Fact]
@@ -97,14 +102,14 @@ public class ChangementCourrielTests
         var (client, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", email: Ancienne);
         await c.AjouterAccesAsync(client);
         await ChangerCourrielAsync(c, client);
-        c.Courriels.Envoyes.Clear();
+        (await c.CourrielsPartisAsync()).Clear();
 
         var refus = await OutilsGuichet.RefusAsync(
             await c.ConseilA.PostAsync($"api/clients/{client.Id}/acces-en-ligne/nouveau-code", null));
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, ConseilService.CodeCourrielRecent), (refus.Statut, refus.Code));
         Assert.Contains("L'ancienne adresse a été avertie du changement.", refus.Detail);
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
 
         // L'administrateur ne passe pas outre non plus.
         Assert.Equal(HttpStatusCode.UnprocessableEntity,
@@ -113,7 +118,7 @@ public class ChangementCourrielTests
         await VieillirChangementAsync(c, client);
         Assert.Equal(HttpStatusCode.OK,
             (await c.ConseilA.PostAsync($"api/clients/{client.Id}/acces-en-ligne/nouveau-code", null)).StatusCode);
-        Assert.Equal(Nouvelle, Assert.Single(c.Courriels.Envoyes).Adresse);
+        Assert.Equal(Nouvelle, Assert.Single(await c.CourrielsPartisAsync()).Adresse);
     }
 
     [Fact]
@@ -123,18 +128,18 @@ public class ChangementCourrielTests
         var (client, _) = await c.AjouterClientAsync(c.A, "Élodie", "Dossou", email: Ancienne);
         var demande = await c.AjouterDemandeAsync(client);
         await ChangerCourrielAsync(c, client);
-        c.Courriels.Envoyes.Clear();
+        (await c.CourrielsPartisAsync()).Clear();
         var decision = ContexteConseil.Decision("Identité vérifiée, pièce contrôlée en agence.");
 
         var refus = await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync($"api/demandes-acces/{demande.Id}/activation", decision));
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, ConseilService.CodeCourrielRecent), (refus.Statut, refus.Code));
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
         Assert.Empty(await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().ToListAsync()));
 
         await VieillirChangementAsync(c, client);
         Assert.Equal(HttpStatusCode.OK, (await c.ConseilA.PostAsync($"api/demandes-acces/{demande.Id}/activation",
             ContexteConseil.Decision("Identité vérifiée, pièce contrôlée en agence."))).StatusCode);
-        Assert.Equal(Nouvelle, Assert.Single(c.Courriels.Envoyes).Adresse);
+        Assert.Equal(Nouvelle, Assert.Single(await c.CourrielsPartisAsync()).Adresse);
     }
 }

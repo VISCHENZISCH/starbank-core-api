@@ -1,9 +1,8 @@
 namespace StarBank.Application.Abstractions;
 
 /// <summary>
-/// Envoi d'un e-mail au client : code d'activation de l'accès en ligne, alerte de changement d'adresse.
-/// L'implémentation par défaut est simulée : elle journalise l'adresse masquée et jamais le message.
-/// Le code n'est ni stocké ni écrit dans l'audit.
+/// Remet un e-mail au serveur d'envoi. Appelé seulement par la file d'attente (<see cref="Courriels.FileCourriels"/>) :
+/// un service qui veut prévenir un client ajoute un e-mail à la file.
 /// </summary>
 public interface IEnvoiCourriel
 {

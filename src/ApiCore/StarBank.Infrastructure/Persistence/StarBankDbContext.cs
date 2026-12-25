@@ -17,6 +17,7 @@ public class StarBankDbContext(DbContextOptions<StarBankDbContext> options) : Db
     public DbSet<AccesEnLigne> AccesEnLigne => Set<AccesEnLigne>();
     public DbSet<DemandeAccesEnLigne> DemandesAcces => Set<DemandeAccesEnLigne>();
     public DbSet<AvatarEmploye> Avatars => Set<AvatarEmploye>();
+    public DbSet<CourrielAEnvoyer> Courriels => Set<CourrielAEnvoyer>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

@@ -92,7 +92,7 @@ public class FicheModel(IClientsApi api, TimeProvider horloge, ILogger<FicheMode
                 journal.LogInformation("Accès en ligne : nouveau code pour le client {ClientId} par {Login} ({Resultat})", id, User.Login(), resultat);
                 TempData[Toast.Cle] = resultat == ResultatAcces.SansEffet
                     ? "Aucun envoi : l'accès en ligne n'est plus actif."
-                    : "Nouveau code envoyé par e-mail · enregistré dans le journal d'audit";
+                    : "Nouveau code en cours d'envoi par e-mail · enregistré dans le journal d'audit";
                 return Redirect(VueFicheClient.Adresse(id, filtre));
             }
             catch (ApiCoreException e)

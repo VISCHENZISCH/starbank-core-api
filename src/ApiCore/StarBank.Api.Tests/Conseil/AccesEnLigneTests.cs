@@ -87,7 +87,7 @@ public class AccesEnLigneTests
         var reponse = await c.ConseilA.PostAsync(Acces(client.Id, "nouveau-code"), null);
         var xml = await ContexteConseil.XmlAsync(reponse);
 
-        var (adresse, sujet, message) = Assert.Single(c.Courriels.Envoyes);
+        var (adresse, sujet, message) = Assert.Single(await c.CourrielsPartisAsync());
         var code = c.Courriels.DernierCode();
         Assert.Equal(6, code.Length);
         Assert.Equal("elodie.dossou@test.bj", adresse);
@@ -103,8 +103,10 @@ public class AccesEnLigneTests
         // Un second code est différent et remplace le premier.
         var premiereEmpreinte = acces.CodeEmpreinte;
         await c.ConseilA.PostAsync(Acces(client.Id, "nouveau-code"), null);
+        Assert.Null((await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync())).CodeEmpreinte); // l'ancien ne vaut plus rien
+        await c.CourrielsPartisAsync();
         Assert.NotEqual(premiereEmpreinte, (await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync())).CodeEmpreinte);
-        Assert.Equal(2, c.Courriels.Envoyes.Count);
+        Assert.Equal(2, (await c.CourrielsPartisAsync()).Count);
         var journal = (await c.JournalAsync()).Where(l => l.Action.EndsWith("nouveau-code")).ToList();
         Assert.All(journal, l => Assert.True(l.Sensible));
         _ = message;
@@ -123,7 +125,7 @@ public class AccesEnLigneTests
         Assert.Equal((HttpStatusCode.Conflict, "AccesNonActif"), Reduit(await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync(Acces(gele.Id, "nouveau-code"), null))));
         Assert.Equal((HttpStatusCode.Conflict, "AccesNonActif"), Reduit(await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync(Acces(sans.Id, "nouveau-code"), null))));
         Assert.Equal(HttpStatusCode.NotFound, (await c.ConseilA.PostAsync(Acces(etranger.Id, "nouveau-code"), null)).StatusCode);
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
     }
 
     // ---------- Demandes ----------
@@ -165,6 +167,9 @@ public class AccesEnLigneTests
         var acces = await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync());
         Assert.Equal(EtatAcces.Actif, acces.Etat);
         Assert.Equal(client.Id, acces.ClientId);
+        Assert.Null(acces.CodeEmpreinte); // le code n'existe pas avant l'envoi
+        await c.CourrielsPartisAsync();
+        acces = await c.Usine.BaseAsync(db => db.AccesEnLigne.AsNoTracking().SingleAsync());
         var code = c.Courriels.DernierCode();
         Assert.Equal(6, code.Length);
         Assert.DoesNotContain(code, acces.CodeEmpreinte);
@@ -180,7 +185,7 @@ public class AccesEnLigneTests
         Assert.Equal((HttpStatusCode.Conflict, "DemandeDejaTraitee"), Reduit(encore));
         var refus = await OutilsGuichet.RefusAsync(await c.ConseilA.PostAsync($"api/demandes-acces/{demande.Id}/refus", ContexteConseil.Decision()));
         Assert.Equal((HttpStatusCode.Conflict, "DemandeDejaTraitee"), Reduit(refus));
-        Assert.Single(c.Courriels.Envoyes);
+        Assert.Single(await c.CourrielsPartisAsync());
         Assert.Equal(1, await c.Usine.BaseAsync(db => db.AccesEnLigne.CountAsync()));
     }
 
@@ -195,7 +200,7 @@ public class AccesEnLigneTests
 
         Assert.Equal("Refusee", xml.Element("Statut")!.Value);
         Assert.Equal(0, await c.Usine.BaseAsync(db => db.AccesEnLigne.CountAsync()));
-        Assert.Empty(c.Courriels.Envoyes);
+        Assert.Empty(await c.CourrielsPartisAsync());
         var ligne = (await c.JournalAsync()).Single(l => l.Action.EndsWith("/refus"));
         Assert.True(ligne.Sensible);
         Assert.Equal("Pièce illisible, client invité à revenir.", ligne.Motif);

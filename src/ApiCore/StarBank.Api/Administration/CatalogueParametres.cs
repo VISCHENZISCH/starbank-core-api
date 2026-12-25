@@ -9,6 +9,7 @@ using StarBank.Application.Conseil;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
 using StarBank.Domain.Entities;
+using StarBank.Infrastructure.Courriels;
 using StarBank.Infrastructure.Securite;
 
 namespace StarBank.Api.Administration;
@@ -22,7 +23,8 @@ public class CatalogueParametres(
     IOptions<GuichetOptions> guichet,
     IOptions<JwtOptions> jwt,
     IOptions<SecondFacteurOptions> secondFacteur,
-    IOptions<ForwardedHeadersOptions> reseau)
+    IOptions<ForwardedHeadersOptions> reseau,
+    IOptions<CourrielOptions> courriel)
 {
     /// <summary>Préfixe des clés de constantes du code : elles ne ressemblent ainsi pas à une clé de configuration.</summary>
     public const string PrefixeCode = "Code:";
@@ -34,6 +36,7 @@ public class CatalogueParametres(
     private const string CatConnexion = "Quotas de connexion";
     private const string CatMotDePasse = "Mots de passe";
     private const string CatReseau = "Réseau";
+    private const string CatCourriel = "E-mails";
     private const string CatAudit = "Audit et sessions";
 
     public ParametresDto Lister()
@@ -41,6 +44,7 @@ public class CatalogueParametres(
         var g = guichet.Value;
         var j = jwt.Value;
         var r = reseau.Value;
+        var c = courriel.Value;
         var liste = new List<ParametreDto>
         {
             P(CatGuichet, "Guichet:SeuilValidation", "Seuil de validation", Nombre(g.SeuilValidation),
@@ -100,6 +104,13 @@ public class CatalogueParametres(
                 "Réseaux (CIDR) dont l'en-tête X-Forwarded-For est cru."),
             P(CatReseau, "Reseau:SautsLus", "Sauts lus dans X-Forwarded-For", Entier(r.ForwardLimit ?? 0),
                 "Nombre de proxys traversés avant l'API."),
+
+            P(CatCourriel, "Courriel:Simulation", "Envoi simulé", Booleen(c.Simulation), "Si oui, aucun e-mail ne part réellement."),
+            P(CatCourriel, "Courriel:Serveur", "Serveur d'envoi", c.Simulation ? "aucun" : $"{c.Serveur}:{c.Port}", "Serveur SMTP et port."),
+            P(CatCourriel, "Courriel:Chiffrement", "Connexion chiffrée", Booleen(c.Chiffrement), "Chiffrement exigé entre l'API et le serveur d'envoi."),
+            P(CatCourriel, "Courriel:Expediteur", "Expéditeur", c.Simulation ? "aucun" : c.Expediteur, "Adresse vue par les clients."),
+            P(CatCourriel, "Code:Courriel:EssaisMax", "Essais d'envoi", Entier(CourrielAEnvoyer.EssaisMax),
+                "Nombre d'essais, répartis sur environ 22 heures, avant d'abandonner un e-mail."),
 
             P(CatAudit, "Code:Audit:TailleMaxPage", "Taille maximale d'une page du journal", Entier(AuditService.TailleMax),
                 "Entrées d'audit renvoyées au plus par appel."),
