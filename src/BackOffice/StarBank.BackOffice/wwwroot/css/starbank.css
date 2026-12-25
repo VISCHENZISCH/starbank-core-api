@@ -849,7 +849,6 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .cx-fond { position: absolute; z-index: -2; inset: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, calc(var(--biais) - 3px) 100%, 0 100%);
   background: linear-gradient(90deg, #131313 6%, rgba(19,19,19,.9) 30%, rgba(19,19,19,.5) 52%, rgba(19,19,19,0) 74%), linear-gradient(0deg, #131313 12%, rgba(19,19,19,.78) 32%, rgba(19,19,19,0) 62%), url(../img/connexion.webp) 41% center / cover no-repeat #131313; }
 .cx-lame { position: absolute; z-index: -3; inset: 0; background: var(--sb-orange); clip-path: polygon(calc(100% - 16px) 0, 100% 0, var(--biais) 100%, calc(var(--biais) - 7px) 100%); }
-.cx-pied { position: absolute; z-index: -4; bottom: 0; left: calc(round(var(--biais), 1px) - 20px); }
 .cx-marque { max-width: 58%; }
 .cx-logo-grand { display: block; width: 440px; max-width: 100%; height: auto; }
 .cx-slogan { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; font-family: var(--sb-titre); font-size: var(--sb-t1); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--sb-ink-2); }
@@ -866,7 +865,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 /* Décor du formulaire : le même motif aux deux angles opposés, sans plaque ni contour. */
 .cx-cadre { position: absolute; inset: 16px; pointer-events: none; }
 .cx-angle { position: absolute; top: 0; left: 0; } .cx-angle--bas { top: auto; left: auto; right: 0; bottom: 0; transform: rotate(180deg); }
-.cx-ligne { position: absolute; top: -16px; right: -16px; } .cx-sombre { fill: #505050; }   /* jusqu'au bord de l'écran */
+.cx-ligne { position: absolute; top: -16px; right: -16px; } .cx-pied { position: absolute; bottom: 0; left: 0; } .cx-sombre { fill: #505050; }   /* jusqu'au bord de l'écran */
 .cx-trait { fill: none; stroke: #8C8C8C; stroke-width: 2; } .cx-gris { fill: #8C8C8C; }
 .cx-logo--panneau { display: none; width: 310px; max-width: 100%; height: auto; }
 
@@ -947,14 +946,13 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   .bento--large > .sb-col { flex-direction: row; } .bento--large > .sb-col > * { flex: 1 1 0; }
 }
 @container sb (max-width: 1240px) {
-  .cx-ligne { display: none; }   /* pas la place à côté de la tige de gauche */
+  .cx-ligne, .cx-pied { display: none; }   /* pas la place à côté des tiges */
   .cx-accueil { --biais: 84%; padding: 40px 0 48px 32px; } .cx-marque, .cx-message { max-width: 74%; }
   .cx-slogan { letter-spacing: .06em; } .cx-slogan span + span::before { margin: 0 8px; }
   .cx-atouts li { width: 124px; padding: 4px 10px; font-size: var(--sb-t1); } .cx-atouts li:first-child { width: 114px; }
   .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); }
 }
 @container sb (max-width: 1080px) {
-  .cx-pied { display: none; }
   .cx-carte { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-columns: round(55.5%, 1px) minmax(0, 1fr); }
   .cx-accroche { font-size: var(--sb-t6); }
   .cx-panneau { padding: 68px 48px 68px 64px; }

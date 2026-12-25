@@ -1,6 +1,7 @@
 @* Décor du formulaire : un seul motif d'angle, en haut à gauche, repris à l'identique en bas à droite (demi-tour en CSS).
    Taille fixe, traits de 2 px et aplats posés sur des pixels entiers, toutes les coupes à 45° : le dessin reste net.
-   En haut à droite, une ligne part du bord de l'écran, à la hauteur de la tige de gauche, et s'efface ; quatre barres, la dernière orange. *@
+   En haut à droite, une ligne part du bord de l'écran, à la hauteur de la tige de gauche, et s'efface ; quatre barres, la dernière orange.
+   En bas à gauche, le même motif retourné, à la verticale du coin haut gauche et à la hauteur de la tige de droite. *@
 <div class="cx-cadre" aria-hidden="true">
     @foreach (var angle in new[] { "cx-angle", "cx-angle cx-angle--bas" })
     {
@@ -16,5 +17,11 @@
         <path d="M220 21H84L44 61H12" fill="none" stroke="url(#cx-fondu)" stroke-width="2" />
         <path class="cx-sombre" d="M109 31H121L97 55H85ZM126 31H138L114 55H102ZM143 31H155L131 55H119Z" />
         <path class="cx-orange" d="M160 31H172L148 55H136Z" />
+    </svg>
+    <svg class="cx-pied" viewBox="0 0 190 50" width="190" height="50" focusable="false">
+        <defs><linearGradient id="cx-fondu-pied" gradientUnits="userSpaceOnUse" x1="70" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#8C8C8C" /><stop offset="1" stop-color="#8C8C8C" stop-opacity="0" /></linearGradient></defs>
+        <path d="M4 45H108L148 5H180" fill="none" stroke="url(#cx-fondu-pied)" stroke-width="2" />
+        <path class="cx-orange" d="M39 11H51L27 35H15Z" />
+        <path class="cx-sombre" d="M56 11H68L44 35H32ZM73 11H85L61 35H49ZM90 11H102L78 35H66Z" />
     </svg>
 </div>
