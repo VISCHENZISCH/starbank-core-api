@@ -104,7 +104,7 @@
             {
                 <div class="sb-rangee">
                     <sb-bouton variante="DangerContour" href="@VueFicheClient.Adresse(vue.Id, vue.Filtre, DecisionAcces.Geler)" compact>Geler l'accès</sb-bouton>
-                    <sb-bouton variante="Secondaire" href="@vue.UrlNouveauCode" compact>Envoyer un nouveau code</sb-bouton>
+                    <sb-bouton variante="Secondaire" href="@vue.UrlNouveauCode" icone="courriel" compact>Envoyer un nouveau code</sb-bouton>
                 </div>
             }
             else if (vue.PeutReactiver)
@@ -235,7 +235,7 @@
                 <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
                 <div class="sb-rangee">
                     <sb-bouton variante="Secondaire" href="@vue.Url">Annuler</sb-bouton>
-                    <sb-bouton variante="Principal" type="submit">Envoyer le code</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit" icone="courriel">Envoyer le code</sb-bouton>
                 </div>
             </div>
         </form>

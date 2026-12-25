@@ -18,7 +18,7 @@
   color-scheme: dark;
   --sb-orange: #FF6A1F;
   --sb-orange-vif: #FF8443;
-  --sb-duree: .3s; --sb-courbe: cubic-bezier(.25,.6,.3,1);   /* tous les survols et changements d'état */
+  --sb-duree: .5s; --sb-courbe: cubic-bezier(.22,.7,.25,1);   /* tous les survols et changements d'état */
   --sb-nuit: #141414;            /* texte posé sur l'orange, le blanc ou une teinte claire */
 
   --sb-bg: #1C1C1C;              /* page, menu et barre du haut */
@@ -478,7 +478,7 @@ fieldset.seg { margin: 0; min-width: 0; }
 
 /* Pagination */
 .pied-liste { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.pagination { display: flex; gap: 8px; }
+.pagination { display: flex; gap: 6px; }
 .pagination a, .pagination span { width: 38px; height: 38px; border-radius: var(--sb-r); display: grid; place-items: center; font-size: var(--sb-t2); text-decoration: none; }
 .pagination a { border: 1px solid transparent; background: var(--sb-bouton); color: var(--sb-ink); }
 .pagination a:hover { background: var(--sb-bouton-hover); border-color: var(--sb-bouton-arete) var(--sb-bouton-bord) var(--sb-bouton-bord); box-shadow: var(--sb-relief); }
@@ -749,10 +749,10 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 @keyframes sb-pousse-y { from { transform: scaleY(0); } }
 @keyframes sb-apparait { from { opacity: 0; } }
 @keyframes sb-deroule { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px); } }
-.jauge > span { transform-origin: left; animation: sb-pousse-x .8s var(--sb-courbe); }
-.hg--barres .hg-barre { transform-origin: bottom; animation: sb-pousse-y .7s var(--sb-courbe); }
-.hg--barres .hg-trace, .hg--courbe .hg-barre { animation: sb-apparait .9s var(--sb-courbe); }
-.hg--courbe .hg-trace { animation: sb-deroule .9s var(--sb-courbe); }
+.jauge > span { transform-origin: left; animation: sb-pousse-x 1.1s var(--sb-courbe); }
+.hg--barres .hg-barre { transform-origin: bottom; animation: sb-pousse-y 1s var(--sb-courbe); }
+.hg--barres .hg-trace, .hg--courbe .hg-barre { animation: sb-apparait 1.2s var(--sb-courbe); }
+.hg--courbe .hg-trace { animation: sb-deroule 1.2s var(--sb-courbe); }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   *, *::before, *::after { transition: none !important; animation: none !important; }

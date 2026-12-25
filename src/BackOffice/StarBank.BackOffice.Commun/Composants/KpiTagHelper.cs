@@ -44,7 +44,7 @@ public sealed class KpiTagHelper : TagHelper
         ["ÉPARGNE"] = "epargne", ["BLOQUÉS"] = "cadenas",
         ["ACCÈS EN LIGNE ACTIFS"] = "globe", ["ACCÈS ACTIFS"] = "globe", ["ACCÈS GELÉS"] = "cadenas", ["DEMANDES EN ATTENTE"] = "horloge",
         ["OPÉRATIONS"] = "especes", ["ENTRÉES"] = "credit", ["SORTIES"] = "debit", ["EN ATTENTE"] = "horloge",
-        ["DÉCISIONS"] = "balance", ["VALIDÉES"] = "coche", ["REJETÉES"] = "fermer", ["MONTANT VALIDÉ"] = "coche", ["MONTANT REJETÉ"] = "fermer",
+        ["DÉCISIONS"] = "balance", ["VALIDÉES"] = "valide", ["REJETÉES"] = "rejete", ["MONTANT VALIDÉ"] = "valide", ["MONTANT REJETÉ"] = "rejete",
         ["LIGNES DU RELEVÉ"] = "liste", ["RAPPROCHÉES"] = "balance", ["À EXPLIQUER"] = "alerte", ["JUSTIFIÉES"] = "document",
         ["ÉVÉNEMENTS"] = "liste", ["ACTIONS SENSIBLES"] = "bouclier", ["REFUS ET ERREURS"] = "alerte",
         ["EMPLOYÉS"] = "employe", ["EMPLOYÉS ACTIFS"] = "employe", ["DÉSACTIVÉS"] = "compte-coupe", ["MOTS DE PASSE PROVISOIRES"] = "mdp-provisoire",
@@ -58,7 +58,7 @@ public sealed class KpiTagHelper : TagHelper
         output.Attributes.SetAttribute("class", "sb-kpi");
 
         var icone = Icone ?? IconesParLibelle.GetValueOrDefault(Libelle);
-        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone, 20)}</span>";
+        var pictogramme = icone is null ? "" : $"<span class=\"sb-kpi-icone\">{Icones.Svg(icone, 24)}</span>";
         var html = $"<div class=\"sb-kpi-tete\">{pictogramme}<p class=\"sb-caption\">{Html.E(Libelle)}</p></div>";
         if (Chargement)
         {

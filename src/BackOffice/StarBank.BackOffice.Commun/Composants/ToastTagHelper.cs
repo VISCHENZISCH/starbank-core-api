@@ -20,7 +20,7 @@ public sealed class ToastTagHelper : TagHelper
         output.Attributes.SetAttribute("role", "status");
         output.Attributes.SetAttribute("data-sb-toast", "");
         output.Content.SetHtmlContent(
-            $"<span class=\"toast-icone\">{Icones.Svg("coche", 20, 2.6)}</span>" +
+            $"<span class=\"toast-icone\">{Icones.Svg("succes", 24)}</span>" +
             $"<p class=\"toast-texte\">{Html.E(Message)}</p>" +
             $"<button type=\"button\" class=\"toast-fermer\" aria-label=\"Fermer la notification\" data-sb-toast-fermer>{Icones.Svg("fermer", 20)}</button>");
     }

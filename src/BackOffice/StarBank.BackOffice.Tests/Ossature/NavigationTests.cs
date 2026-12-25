@@ -47,9 +47,25 @@ public class NavigationTests
     {
         var p = new Pagination(1, 8, 248, n => $"?page={n}");
         Assert.Equal(31, p.NombrePages);
-        Assert.Equal(new int?[] { 1, 2, 3, null, 31 }, p.Numeros());
+        Assert.Equal(new int?[] { 1, 2, 3, 4, 5, null, 31 }, p.Numeros());
         Assert.Equal(new int?[] { 1, null, 14, 15, 16, null, 31 }, new Pagination(15, 8, 248, _ => "").Numeros());
         Assert.Equal(new int?[] { 1 }, new Pagination(1, 8, 0, _ => "").Numeros());
+    }
+
+    [Fact]
+    public void La_pagination_montre_toujours_la_page_precedente_et_la_suivante()
+    {
+        for (var pages = 1; pages <= 40; pages++)
+            for (var page = 1; page <= pages; page++)
+            {
+                var numeros = new Pagination(page, 1, pages, _ => "").Numeros();
+                Assert.Contains(page, numeros);
+                if (page > 1) Assert.Contains(page - 1, numeros);
+                if (page < pages) Assert.Contains(page + 1, numeros);
+                Assert.Equal(1, numeros[0]);
+                Assert.Equal(pages, numeros[^1]);
+                Assert.Equal(Math.Min(pages, 7), numeros.Count);
+            }
     }
 
     [Fact]

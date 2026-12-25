@@ -420,3 +420,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Page de connexion : retour de la lame orange en biais ; le cadre du formulaire est gardé |
 | 25/12/2026 | Fiche employé : bouton « Changer le rôle », avec motif obligatoire ; le rôle demandé est noté dans l'audit. Tâche C10 ajoutée (lien à usage unique) |
 | 25/12/2026 | Back-office : cartes de choix toutes carrées, icônes « Désactivés » et « Mots de passe provisoires », transitions fluides, connexion sans filet entre les atouts ; contrôle de l'horloge du VPS ajouté au guide de déploiement |
+| 25/12/2026 | Back-office : la pagination montre toujours la page d'avant et celle d'après ; nouvelles icônes (attente, historique, validé, rejeté, réussite, connexions, encours, cadenas, accès en ligne, calendrier, e-mail, employé) ; transitions à 0,5 s |

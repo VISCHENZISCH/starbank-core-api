@@ -46,7 +46,7 @@ public sealed class FenetreTagHelper : TagHelper
         var tete = $"<h2 id=\"{Html.E(idTitre)}\" class=\"sb-h1\">{Html.E(Titre)}</h2>";
         if (SurTitre is not null) tete = $"<div class=\"sb-pile\"><p class=\"{classeSurTitre}\">{Html.E(SurTitre)}</p>{tete}</div>";
         // Succès : la coche et la croix sur la même ligne, le titre dessous.
-        var coche = Succes ? $"<span class=\"fenetre-ok\">{Icones.Svg("coche", 22, 2.6)}</span>" : null;
+        var coche = Succes ? $"<span class=\"fenetre-ok\">{Icones.Svg("succes", 28)}</span>" : null;
         if (FermerHref is not null)
             tete = $"<div class=\"fenetre-tete\">{coche ?? tete}<a href=\"{Html.E(FermerHref)}\" class=\"ib ib--s2 tr\" aria-label=\"Fermer\">{Icones.Svg("fermer", 20)}</a></div>{(Succes ? tete : null)}";
         else tete = coche + tete;

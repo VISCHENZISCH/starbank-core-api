@@ -89,7 +89,7 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 - **Notifications :** la cloche au trait, 28 px, sans plaque (`.ib--nu`) ; un point rouge (`#F5203A`), détaché en haut à droite, quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
-- **Mouvements :** une seule durée, `--sb-duree` (0,3 s), pour les survols, les changements d'état et le fondu d'une page à l'autre ; l'entrée active du menu glisse. Les graphiques et les jauges se dessinent une fois, à l'arrivée (moins d'une seconde). Au survol, seules les couleurs changent, jamais d'ombre portée. Rien ne bouge si le poste demande de réduire les animations.
+- **Mouvements :** une seule durée, `--sb-duree` (0,5 s, départ vif et arrivée douce), pour les survols, les changements d'état et le fondu d'une page à l'autre ; l'entrée active du menu glisse. Les graphiques et les jauges se dessinent une fois, à l'arrivée (1,2 seconde au plus). Au survol, seules les couleurs changent, jamais d'ombre portée. Rien ne bouge si le poste demande de réduire les animations.
 - Aucune ombre portée dans la page. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
 ## 6. Inventaire des composants existants
@@ -148,7 +148,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Les ombres à 0,1 d'opacité posées sur tous les éléments.
 - Un deuxième style de bouton principal.
 - Les emoji comme icônes (seulement des SVG au trait).
-- Une icône hors du jeu `Icones.cs`. Style du jeu, en deux tons : grille 24, contour arrondi de **1,6 px à l'écran** quelle que soit la taille, forme principale teintée à 20 % de la même couleur. Tailles : menu 22, chiffres clés et listes 20, boutons 18.
+- Une icône hors du jeu `Icones.cs`. Style du jeu, en deux tons : grille 24, contour arrondi de **1,6 px à l'écran** quelle que soit la taille, forme principale teintée à 20 % de la même couleur. Quelques icônes sont pleines, d'une seule couleur, avec les détails évidés : `horloge` (en attente, historique), `valide`, `cle`, `graphique`, `cadenas`, `calendrier`, `courriel`, `employe` (silhouette de l'avatar des employés). **Validé ou réussi :** `valide` (badge) pour un objet ou un nombre validé, `succes` (cercle ouvert) pour une action réussie : fenêtre, notification, étape faite. `rejete` pour un objet rejeté ; `coche` seulement dans une case à cocher, `fermer` seulement pour fermer. Un même sens garde la même icône partout. Tailles : chiffres clés 24, menu 22, listes 20, boutons 18.
 - Une image de fond, un effet de verre.
 - Un contour ou un séparateur de plus de 1 px.
 - Un fond léger pour montrer une option choisie.
