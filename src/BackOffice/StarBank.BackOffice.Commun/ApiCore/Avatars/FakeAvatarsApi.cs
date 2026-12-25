@@ -3,10 +3,15 @@ using System.Net;
 
 namespace StarBank.BackOffice.Commun.ApiCore.Avatars;
 
-/// <summary>Démonstration : les choix et les photos restent en mémoire tant que l'application tourne. Mêmes formats admis que l'API Core.</summary>
+/// <summary>Démonstration : quelques employés ont déjà choisi un dessin, les autres ont l'image de leur statut. Les choix et les photos restent en mémoire tant que l'application tourne. Mêmes formats admis que l'API Core.</summary>
 public sealed class FakeAvatarsApi : IAvatarsApi
 {
-    private readonly ConcurrentDictionary<Guid, (ChoixAvatar Choix, PhotoEmploye? Photo)> _avatars = new();
+    private readonly ConcurrentDictionary<Guid, (ChoixAvatar Choix, PhotoEmploye? Photo)> _avatars = new(
+        new[] { (101, "tortue"), (1002, "chouette"), (1005, "perroquet"), (1010, "baobab"), (1013, "calao") }.Select(d =>
+        {
+            var id = Guid.Parse($"6f1c2a4e-0000-4000-8000-{d.Item1:D12}");
+            return KeyValuePair.Create(id, (new ChoixAvatar(id, d.Item2, id), (PhotoEmploye?)null));
+        }));
 
     public Task<IReadOnlyList<ChoixAvatar>> ListerAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ChoixAvatar>>(_avatars.Values.Select(a => a.Choix).ToList());

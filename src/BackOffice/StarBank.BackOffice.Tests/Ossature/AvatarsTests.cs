@@ -47,7 +47,7 @@ public class AvatarsTests
     {
         await using var usine = new UsineBackOffice();
         var client = usine.Client(RolesApi.RH);
-        foreach (var d in Dessins.Tous)
+        foreach (var d in Dessins.Tous.Append(Dessins.Employe).Append(Dessins.Administrateur))
             Assert.Equal("image/svg+xml", (await client.GetAsync(d.Url)).Content.Headers.ContentType?.MediaType);
     }
 
@@ -58,7 +58,7 @@ public class AvatarsTests
     {
         await using var usine = new UsineBackOffice();
         var html = await TexteAsync(await usine.Client(role).GetAsync(Page));
-        Assert.Matches($"src=\"{MonImage}\"[^>]*>\\s*<span class=\"sb-role\">{statut}</span>", html);
+        Assert.Matches($"src=\"{MonImage}[^\"]*\"[^>]*>\\s*<span class=\"sb-role\">{statut}</span>", html);
         Assert.DoesNotContain("S. Adjovi", html);
     }
 
@@ -86,6 +86,38 @@ public class AvatarsTests
         Assert.DoesNotContain("aria-pressed=\"true\"", await TexteAsync(await client.GetAsync(Page)));
     }
 
+    [Theory]
+    [InlineData(RolesApi.Guichetier, "employe", "administrateur")]
+    [InlineData(RolesApi.Administrateur, "administrateur", "employe")]
+    public async Task Sans_choix_l_image_est_celle_du_statut_et_on_peut_y_revenir(string role, string attendue, string interdite)
+    {
+        await using var usine = new UsineBackOffice();
+        var client = usine.Client(role);
+        async Task<HttpResponseMessage> ChoisirAsync(string dessin) =>
+            await client.PostAsync(Page + "?handler=Dessin", Formulaires.Champs(await Formulaires.JetonAsync(client, Page), ("dessin", dessin)));
+        async Task<string?> ImageAsync()
+        {
+            var html = await TexteAsync(await client.GetAsync(Page));
+            var url = System.Text.RegularExpressions.Regex.Match(html, $"src=\"({MonImage}[^\"]*)\"").Groups[1].Value;
+            return (await client.GetAsync(url)).Headers.Location?.OriginalString;
+        }
+
+        Assert.Equal($"/img/avatars/{attendue}.svg", await ImageAsync());
+        await ChoisirAsync("lion");
+        Assert.Equal("/img/avatars/lion.svg", await ImageAsync());
+        Assert.Contains("n'existe pas", await TexteAsync(await ChoisirAsync(interdite))); // l'image de l'autre statut n'est pas proposée
+        await ChoisirAsync(attendue);
+        Assert.Equal($"/img/avatars/{attendue}.svg", await ImageAsync());
+    }
+
+    [Theory]
+    [InlineData("::1", "#1")]
+    [InlineData("127.0.0.1", "#1")]
+    [InlineData("10.10.30.22", "10.10.30.22")]
+    [InlineData("poste-conseiller-01", "poste-conseiller-01")]
+    public void Le_menu_montre_un_nom_court_pour_la_machine_elle_meme(string poste, string affiche) =>
+        Assert.Equal(affiche, StarBank.BackOffice.Securite.ReseauInterne.NomCourt(poste));
+
     [Fact]
     public async Task Une_image_refusee_dit_pourquoi_et_garde_l_ancienne()
     {
@@ -97,7 +129,7 @@ public class AvatarsTests
         Assert.Contains("Choisissez d'abord", await TexteAsync(await EnvoyerAsync(client, [])));
         var inconnu = await client.PostAsync(Page + "?handler=Dessin", Formulaires.Champs(await Formulaires.JetonAsync(client, Page), ("dessin", "../secret")));
         Assert.Contains("n'existe pas", await TexteAsync(inconnu));
-        Assert.Equal(Dessins.PourEmploye(AuthentificationTest.EmployeId).Url, (await client.GetAsync(MonImage)).Headers.Location?.OriginalString);
+        Assert.Equal(Dessins.Employe.Url, (await client.GetAsync(MonImage)).Headers.Location?.OriginalString);
     }
 
     [Fact]

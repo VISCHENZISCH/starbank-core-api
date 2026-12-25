@@ -21,7 +21,7 @@ else
                 @foreach (var e in Model.Lignes)
                 {
                     <tr>
-                        <td title="@e.Nom"><span class="t-client"><sb-avatar employe="e.Id" /><span><span class="ell fw-500">@e.Nom</span><span class="ell mono-12 c-ink-3">@e.Login</span></span></span></td>
+                        <td title="@e.Nom"><span class="t-client"><sb-avatar employe="e.Id" administrateur="e.Role == RolesApi.Libelle(RolesApi.Administrateur)" /><span><span class="ell fw-500">@e.Nom</span><span class="ell mono-12 c-ink-3">@e.Login</span></span></span></td>
                         <td><span class="mono-14 c-ink-2">@e.Matricule</span></td>
                         <td class="c-ink-2">@e.Role</td>
                         <td>

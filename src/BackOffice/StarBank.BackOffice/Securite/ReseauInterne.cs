@@ -38,6 +38,9 @@ public sealed class ReseauInterne(IOptions<PosteOptions> options)
     public static bool MemePoste(string a, string b) =>
         a == b || (IPAddress.TryParse(a, out var x) && IPAddress.TryParse(b, out var y) && IPAddress.IsLoopback(x) && IPAddress.IsLoopback(y));
 
+    /// <summary>Nom montré dans le menu : « #1 » pour la machine elle-même (« ::1 » ou « 127.0.0.1 ») quand elle n'a pas de nom configuré.</summary>
+    public static string NomCourt(string poste) => IPAddress.TryParse(poste, out var a) && IPAddress.IsLoopback(a) ? "#1" : poste;
+
     public Poste Identifier(IPAddress? adresse)
     {
         if (adresse is null) return new Poste("poste inconnu", "—", false);

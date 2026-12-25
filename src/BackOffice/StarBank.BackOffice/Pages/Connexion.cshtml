@@ -13,14 +13,7 @@
             <partial name="_AccueilConnexion" model='@("Vos clients, leurs comptes et chaque opération, réunis dans un même espace de travail.")' />
 
             <div class="cx-panneau">
-                @if (!Model.Enrolement)
-                {
-                    <svg class="cx-coin" viewBox="0 0 300 100" aria-hidden="true" focusable="false">
-                        <path class="cx-coin-trait" d="M0 95H30L110 1H300" />
-                        <path class="cx-gris-2" d="M192 22h17l-28 39h-17ZM214 22h17l-28 39h-17ZM236 22h17l-28 39h-17Z" />
-                        <path class="cx-orange" d="M258 22h17l-28 39h-17Z" />
-                    </svg>
-                }
+                <partial name="_CadreConnexion" />
                 <div class="cx-cote">
                     <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo--panneau" width="310" height="54">
 

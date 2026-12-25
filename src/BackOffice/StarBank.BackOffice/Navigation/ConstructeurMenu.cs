@@ -1,3 +1,4 @@
+using StarBank.BackOffice.Securite;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using StarBank.BackOffice.Commun.Formatage;
@@ -36,7 +37,10 @@ public sealed record MenuVue(
     string LibelleRole,
     string Poste,
     SessionMenu Session,
-    string Aujourdhui);
+    string Aujourdhui)
+{
+    public bool Administrateur => Statut == "Administrateur";
+}
 
 /// <summary>
 /// Construit la barre latérale et la barre supérieure depuis les modules auxquels l'employé a accès
@@ -107,7 +111,7 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
             contexte.User.EmployeId(),
             contexte.User.Role() == RolesApi.Administrateur ? "Administrateur" : "Employé",
             RolesApi.Libelle(contexte.User.Role()),
-            contexte.User.FindFirst(Revendications.Poste)?.Value ?? string.Empty,
+            ReseauInterne.NomCourt(contexte.User.FindFirst(Revendications.Poste)?.Value ?? string.Empty),
             Session(ticket.Properties?.IssuedUtc, ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow),
             Format.DateHeure(DateTimeOffset.UtcNow).Split(',')[0]);
     }

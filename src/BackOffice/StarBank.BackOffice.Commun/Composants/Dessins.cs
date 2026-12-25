@@ -10,12 +10,20 @@ public sealed record Dessin(string Nom, string Libelle)
 }
 
 /// <summary>
-/// Dessins affichés à la place des initiales. Le dessin par défaut est tiré d'une clé (nom du client, identifiant de l'employé) :
-/// la même personne garde toujours le même, sur tous les écrans, sans rien enregistrer.
+/// Dessins affichés à la place des initiales. Client : un dessin de nature tiré de son nom ; il garde toujours le même, sur tous les
+/// écrans, sans rien enregistrer. Employé : l'image de son statut, tant qu'il n'a pas choisi un dessin de nature ou envoyé sa photo.
 /// </summary>
 public static class Dessins
 {
-    /// <summary>L'ordre compte : le changer, ou ajouter un dessin, change les dessins par défaut.</summary>
+    /// <summary>Une personne devant son poste.</summary>
+    public static readonly Dessin Employe = new("employe", "Employé");
+
+    /// <summary>Une personne en costume.</summary>
+    public static readonly Dessin Administrateur = new("administrateur", "Administrateur");
+
+    public static Dessin ParDefaut(bool administrateur) => administrateur ? Administrateur : Employe;
+
+    /// <summary>Dessins de nature. L'ordre compte : le changer, ou en ajouter un, change ceux des clients.</summary>
     public static readonly IReadOnlyList<Dessin> Tous =
     [
         new("pigeon-gris", "Pigeon gris"),
@@ -40,9 +48,8 @@ public static class Dessins
         new("tournesol", "Tournesol"),
     ];
 
+    /// <summary>Parmi les dessins de nature : les images de statut ne se choisissent pas, elles suivent le métier de l'employé.</summary>
     public static Dessin? Trouver(string? nom) => Tous.FirstOrDefault(d => d.Nom == nom);
-
-    public static Dessin PourEmploye(Guid id) => Tirer(id.ToString("N"));
 
     /// <summary>« Awa DOSSOU » et « Dossou Awa » donnent le même dessin : les écrans n'écrivent pas tous le nom dans le même ordre.</summary>
     public static Dessin PourNom(string nom)

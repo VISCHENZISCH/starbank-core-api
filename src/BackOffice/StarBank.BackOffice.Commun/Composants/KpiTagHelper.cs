@@ -47,8 +47,8 @@ public sealed class KpiTagHelper : TagHelper
         ["DÉCISIONS"] = "balance", ["VALIDÉES"] = "coche", ["REJETÉES"] = "fermer", ["MONTANT VALIDÉ"] = "coche", ["MONTANT REJETÉ"] = "fermer",
         ["LIGNES DU RELEVÉ"] = "liste", ["RAPPROCHÉES"] = "balance", ["À EXPLIQUER"] = "alerte", ["JUSTIFIÉES"] = "document",
         ["ÉVÉNEMENTS"] = "liste", ["ACTIONS SENSIBLES"] = "bouclier", ["REFUS ET ERREURS"] = "alerte",
-        ["EMPLOYÉS"] = "badge", ["EMPLOYÉS ACTIFS"] = "badge", ["DÉSACTIVÉS"] = "cadenas", ["MOTS DE PASSE PROVISOIRES"] = "cle",
-        ["CONNECTÉS AUJOURD'HUI"] = "personne", ["SESSIONS OUVERTES"] = "personne", ["CONNEXIONS 24 H"] = "cle", ["INCIDENTS 24 H"] = "alerte",
+        ["EMPLOYÉS"] = "employe", ["EMPLOYÉS ACTIFS"] = "employe", ["DÉSACTIVÉS"] = "cadenas", ["MOTS DE PASSE PROVISOIRES"] = "cle",
+        ["CONNECTÉS AUJOURD'HUI"] = "employe", ["SESSIONS OUVERTES"] = "ecran", ["CONNEXIONS 24 H"] = "cle", ["INCIDENTS 24 H"] = "alerte",
     };
 
     public override void Process(TagHelperContext context, TagHelperOutput output)

@@ -59,7 +59,10 @@ public static class Icones
             + """<rect x="8.25" y="10.9" width="7.5" height="5.6" rx="1.4" fill="currentColor" stroke="none"/>""",
         ["bouclier"] = Forme("M12 2.75c2.2 1.7 4.7 2.6 7.5 2.75v5.75c0 4.7-3 8.3-7.5 10-4.5-1.7-7.5-5.3-7.5-10V5.5c2.8-.15 5.3-1.05 7.5-2.75Z") + Trace("M8.6 11.9 11 14.3l4.5-4.7"),
         ["reglages"] = Trace("M3 7.5h8M17 7.5h4M3 16.5h4M13 16.5h8") + Rond(14, 7.5, 3) + Rond(10, 16.5, 3),
-        ["ecran"] = Cadre(2.75, 4, 18.5, 13) + Trace("M8 20.75h8M12 17v3.75"),
+        // Poste de travail : ordinateur portable, au trait fin.
+        ["ecran"] = """<g stroke-width="1.3">""" + Forme("M4 14.6V5.2a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 5.2v9.4Z") + Trace("M4.1 16.9h15.8l1.9 2.7a1.1 1.1 0 0 1-.9 1.7H3.1a1.1 1.1 0 0 1-.9-1.7ZM10.2 21.3l.5-1.8h2.6l.5 1.8") + "</g>",
+        // Employé : une personne devant son poste.
+        ["employe"] = """<g stroke-width="1.5">""" + Rond(12, 5.6, 3.6, false) + Trace("M6.3 12.1c.6-1.2 1.5-2.1 2.7-2.6M17.7 12.1c-.6-1.2-1.5-2.1-2.7-2.6M5.8 22h12.4") + Forme("M4 12.3h16l-1.3 6.7H5.3Z") + "</g>",
         // Actions
         ["recherche"] = Rond(10.75, 10.75, 7, false) + Trace("m21 21-5.25-5.25"),
         // Aide : une question dans une bulle.

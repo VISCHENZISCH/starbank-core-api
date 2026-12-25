@@ -50,7 +50,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 
 Étoile régulière à cinq pointes vives, orbite fermée qui passe derrière puis devant elle, texte en Oxanium ExtraBold (OFL) vectorisé. Aplats, aucun effet 3D. Version pour fond clair : `docs/images/logo-starbank-fond-clair.svg`.
 
-`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts séparés par des filets de 1 px. Une lame orange en biais la sépare du formulaire. Décor : triangles orange et gris en bas à gauche, barres obliques en haut à droite. Partie commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Masquée sur mobile.
+`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts séparés par des filets de 1 px. Un filet vertical à décrochés de 45°, doublé d'une barre orange dans le creux, la sépare du formulaire. Décor : triangles orange et gris en bas à gauche ; autour du formulaire, un cadre technique en fond (`_CadreConnexion.cshtml`) : quatre coins de taille fixe reliés par des filets de 1 px, gris `#5A5A5A` avec quelques touches orange. Le formulaire ne touche jamais le cadre. Partie commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Masquée sur mobile.
 
 ## 3. Espacement : un rythme de 8 px
 
@@ -83,7 +83,7 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 - **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#393939`), jamais de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px** (`--sb-trait`), sauf les champs de connexion : 2 px, sur 66 px de haut.
 - **Boutons :** aplat orange pour l'action principale ; aplat gris sans contour pour les autres, un ton au-dessus de leur support. Au survol seulement : arête claire de 1 px en haut et lumière intérieure douce (`--sb-relief`). Aucune ombre portée ni dégradé.
-- **Fin de session (`.session`, bas du menu) :** anneau orange de 68 px qui se vide autour d'un chrono (`chrono`, 46 px : tirets, flèche et deux aiguilles fines), temps restant en 28 px, puis nom du poste. Tenu à jour sans recharger. Dans la dernière demi-heure, tout passe au rouge clair et le texte dit « Session bientôt fermée ».
+- **Fin de session (`.session`, bas du menu) :** anneau orange de 68 px qui se vide autour d'un chrono (`chrono`, 46 px : tirets, flèche et deux aiguilles fines), temps restant en 28 px, puis nom du poste à côté d'un ordinateur portable (`ecran`, trait fin) ; la machine elle-même s'écrit « #1 », jamais « ::1 ». Tenu à jour sans recharger. Dans la dernière demi-heure, tout passe au rouge clair et le texte dit « Session bientôt fermée ».
 - **Notifications :** la cloche au trait, 28 px, sans plaque (`.ib--nu`) ; un point rouge (`#F5203A`), détaché en haut à droite, quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
@@ -124,7 +124,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 |---|---|
 | Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation horizontale du prototype. |
 | Barre supérieure (`.sb-top`) | Fil d'Ariane, recherche, notifications, image de l'employé avec « Administrateur » ou « Employé » à côté, jamais son nom (lien vers « Mes paramètres »), et action principale. |
-| Image d'une personne (`<sb-avatar>`, `.avatar`) | Ronde, 40, 48, 64 ou 112 px, jamais d'initiales. Client : un des 20 dessins de `wwwroot/img/avatars/`, tiré de son nom, toujours le même. Employé : sa photo, le dessin qu'il a choisi ou un dessin par défaut. Dessins en couleurs de terre, vert et orange, sans bleu. |
+| Image d'une personne (`<sb-avatar>`, `.avatar`) | Ronde, 40, 48, 64 ou 112 px, jamais d'initiales. Client : un des 20 dessins de `wwwroot/img/avatars/`, tiré de son nom, toujours le même. Employé : sa photo ou le dessin qu'il a choisi ; sinon l'image de son statut, personne devant son poste (`employe.svg`, portable orange) ou personne en costume pour un administrateur (`administrateur.svg`, fond orange). Dessins en couleurs de terre, vert et orange, sans bleu. |
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
 | Barre de recherche (`<sb-recherche>`, `.rech`) | Partout la même : champ gris de 46 px, un cran plus clair que son support (page `#303030`, carte `#393939`), et bouton blanc au bout, qui envoie la recherche. Le bouton passe à l'orange pendant la saisie. |

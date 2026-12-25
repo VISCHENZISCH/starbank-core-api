@@ -17,9 +17,9 @@ public sealed class ServiceAvatars(IAvatarsApi api, IMemoryCache memoire, ILogge
     /// <summary>Ce qu'il faut montrer : la photo si elle existe, sinon le dessin.</summary>
     public sealed record Image(Dessin Dessin, PhotoEmploye? Photo, Guid Version);
 
-    public async Task<Image> LireAsync(Guid employeId, CancellationToken ct)
+    public async Task<Image> LireAsync(Guid employeId, bool administrateur, CancellationToken ct)
     {
-        var parDefaut = new Image(Dessins.PourEmploye(employeId), null, Guid.Empty);
+        var parDefaut = new Image(Dessins.ParDefaut(administrateur), null, Guid.Empty);
         if (!(await ListerAsync(ct)).TryGetValue(employeId, out var choix)) return parDefaut;
         if (choix.Dessin is not null) return parDefaut with { Dessin = Dessins.Trouver(choix.Dessin) ?? parDefaut.Dessin };
         try
@@ -79,11 +79,14 @@ public sealed class ServiceAvatars(IAvatarsApi api, IMemoryCache memoire, ILogge
 
 public static class RouteAvatars
 {
-    /// <summary>GET /avatars/{id} : la photo de l'employé, ou une redirection vers son dessin. Réservé aux employés connectés (policy de repli).</summary>
+    /// <summary>
+    /// GET /avatars/{id} : la photo de l'employé, ou une redirection vers son dessin. Réservé aux employés connectés (policy de repli).
+    /// « administrateur » ne sert qu'à choisir l'image par défaut : l'écran connaît déjà le métier, pas besoin de le demander à l'API.
+    /// </summary>
     public static void MapperAvatars(this IEndpointRouteBuilder app) =>
-        app.MapGet("/avatars/{id:guid}", async (Guid id, ServiceAvatars avatars, HttpContext contexte) =>
+        app.MapGet("/avatars/{id:guid}", async (Guid id, ServiceAvatars avatars, HttpContext contexte, bool administrateur = false) =>
         {
-            var image = await avatars.LireAsync(id, contexte.RequestAborted);
+            var image = await avatars.LireAsync(id, administrateur, contexte.RequestAborted);
             // Revérifiée à chaque affichage (304 si rien n'a changé) : une nouvelle photo se voit tout de suite.
             contexte.Response.Headers.CacheControl = "private, no-cache";
             return image.Photo is { } photo

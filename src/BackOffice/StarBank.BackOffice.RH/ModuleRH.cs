@@ -19,7 +19,7 @@ public sealed class ModuleRH : IModuleBackOffice
 
     public IReadOnlyList<EntreeMenu> Menu =>
     [
-        new("Employés", LiensRH.Employes, "badge"),
+        new("Employés", LiensRH.Employes, "employe"),
     ];
 
     public IReadOnlyList<EntreeMenu> Raccourcis =>

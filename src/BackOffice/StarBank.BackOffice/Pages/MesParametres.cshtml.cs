@@ -18,10 +18,15 @@ public class MesParametresModel(ServiceAvatars avatars, ILogger<MesParametresMod
     /// <summary>Dessin affiché en ce moment ; null quand c'est la photo de l'employé.</summary>
     public string? DessinActuel { get; private set; }
 
+    private bool Administrateur => User.Role() == RolesApi.Administrateur;
+
+    /// <summary>L'image du statut d'abord, pour y revenir, puis les dessins de nature.</summary>
+    public IEnumerable<Dessin> Choix => Dessins.Tous.Prepend(Dessins.ParDefaut(Administrateur));
+
     public Task OnGetAsync(CancellationToken ct) => LireAsync(ct);
 
     public Task<IActionResult> OnPostDessinAsync(string? dessin, CancellationToken ct) =>
-        Dessins.Trouver(dessin) is { } choisi
+        Choix.FirstOrDefault(d => d.Nom == dessin) is { } choisi
             ? EnregistrerAsync(() => avatars.ChoisirDessinAsync(User.EmployeId(), choisi, ct), "Votre image a été changée.", ct)
             : RefuserAsync("Ce dessin n'existe pas. Choisissez-en un dans la liste.", ct);
 
@@ -59,7 +64,7 @@ public class MesParametresModel(ServiceAvatars avatars, ILogger<MesParametresMod
 
     private async Task LireAsync(CancellationToken ct)
     {
-        var image = await avatars.LireAsync(User.EmployeId(), ct);
+        var image = await avatars.LireAsync(User.EmployeId(), Administrateur, ct);
         DessinActuel = image.Photo is null ? image.Dessin.Nom : null;
     }
 }

@@ -383,3 +383,5 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Bas du menu : temps de session restant bien visible (anneau et grand chiffre) ; icônes notifications, verrouillage et aide redessinées |
 | 25/12/2026 | Corrections C1 (caisse oubliée), C2 (motif dans le journal d'audit) et C7 (fil d'Ariane) faites, sans migration ; C3 (tests sur GitHub) écrit, à confirmer au premier push |
 | 25/12/2026 | Icônes redessinées : chrono dans l'anneau de fin de session, cloche au trait avec point rouge |
+| 25/12/2026 | Page de connexion : cadre technique autour du formulaire, séparateur à décrochés à la place de la lame oblique |
+| 25/12/2026 | Images par défaut selon le statut (employé devant son poste, administrateur en costume), dessins de nature pour les clients et au choix ; icône d'ordinateur portable pour les postes, « #1 » à la place de « ::1 » |

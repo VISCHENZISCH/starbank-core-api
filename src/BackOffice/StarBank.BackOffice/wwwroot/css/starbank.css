@@ -799,14 +799,18 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .toast form { margin: 0; }
 
 /* ---------- 19. Connexion ---------- */
-/* Bord à bord. À gauche, le bâtiment en noir et gris porte le logo, l'accroche et les atouts ; une lame orange en biais le sépare
-   du formulaire. Les libellés posés sur les contours prennent la couleur du fond. */
+/* Bord à bord. À gauche, le bâtiment en noir et gris porte le logo, l'accroche et les atouts ; un filet à décrochés le sépare
+   du formulaire, entouré d'un cadre technique. Les libellés posés sur les contours prennent la couleur du fond. */
 .cx-page { background: var(--sb-bg); --sb-border: #4A4A4A; --sb-border-hover: #767676; --sb-surface: var(--sb-bg); min-height: var(--sb-vh); display: flex; }
 .cx-carte { width: 100%; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-/* La lame : le panneau orange est coupé en biais, et la photo un peu plus court, d'une épaisseur qui s'affine vers le bas. */
-.cx-accueil { --biais: 77%; position: relative; isolation: isolate; min-width: 0; padding: 56px 0 150px 64px; display: flex; flex-direction: column; gap: 32px;
-  background: var(--sb-orange); clip-path: polygon(0 0, 100% 0, var(--biais) 100%, 0 100%); }
-.cx-fond { position: absolute; z-index: -2; inset: 0; clip-path: polygon(0 0, calc(100% - 11px) 0, calc(var(--biais) - 2px) 100%, 0 100%);
+/* Le séparateur : un filet vertical à décrochés de 45°, comme le cadre du formulaire. La photo reprend sa forme, 1 px en retrait (--o),
+   et une barre orange double le filet dans le creux. */
+.cx-accueil { --cran: 40px; --haut: 26%; --bas: 70%; position: relative; isolation: isolate; min-width: 0; padding: 56px 0 150px 64px; display: flex; flex-direction: column; gap: 32px; }
+.cx-accueil::before, .cx-fond { content: ""; position: absolute; z-index: -3; inset: 0; background: #6A6A6A; --o: 0px; --d: calc(var(--o) * .414); clip-path: polygon(0 0, calc(100% - var(--o)) 0,
+  calc(100% - var(--o)) calc(var(--haut) - var(--d)), calc(100% - var(--cran) - var(--o)) calc(var(--haut) + var(--cran) - var(--d)),
+  calc(100% - var(--cran) - var(--o)) calc(var(--bas) + var(--d)), calc(100% - var(--o)) calc(var(--bas) + var(--cran) + var(--d)), calc(100% - var(--o)) 100%, 0 100%); }
+.cx-barre { position: absolute; z-index: -1; right: var(--cran); top: calc(var(--haut) + var(--cran)); bottom: calc(100% - var(--bas)); width: 8px; background: var(--sb-orange); clip-path: polygon(100% 0, 100% 100%, 0 calc(100% - 8px), 0 8px); }
+.cx-fond { z-index: -2; --o: 1px;
   background: linear-gradient(90deg, #131313 6%, rgba(19,19,19,.9) 30%, rgba(19,19,19,.5) 52%, rgba(19,19,19,0) 74%), linear-gradient(0deg, #131313 4%, rgba(19,19,19,.72) 24%, rgba(19,19,19,0) 56%), url(../img/connexion.webp) 41% center / cover no-repeat #131313; }
 .cx-marque { max-width: 58%; }
 .cx-logo-grand { display: block; width: 440px; max-width: 100%; height: auto; }
@@ -821,13 +825,17 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + 
 .cx-atouts li:first-child { padding-left: 0; width: 152px; }
 .cx-atouts li + li { border-left: 1px solid #5A5A5A; }
 .cx-triangles { position: absolute; z-index: -1; left: 0; bottom: 0; width: 400px; height: auto; }
-.cx-orange { fill: var(--sb-orange); } .cx-gris-1 { fill: #2A2A2A; } .cx-gris-2 { fill: #3A3A3A; }
-.cx-coin { position: absolute; top: 36px; right: 0; width: 280px; height: auto; }
-.cx-coin-trait { fill: none; stroke: #4A4A4A; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cx-orange { fill: var(--sb-orange); } .cx-gris-1 { fill: #2A2A2A; }
+/* Cadre du formulaire : les coins sont des dessins de taille fixe, les filets entre eux des fonds de 1 px qui s'allongent. */
+.cx-cadre { --f: linear-gradient(#5A5A5A, #5A5A5A) no-repeat; position: absolute; inset: 14px; pointer-events: none; background:
+  var(--f) 200px 20px / calc(100% - 300px) 1px, var(--f) 34px 230px / 1px calc(100% - 300px), var(--f) calc(100% - 18px) 60px / 1px calc(100% - 320px),
+  var(--f) 200px calc(100% - 20px) / calc(100% - 390px) 1px, var(--f) 200px calc(100% - 6px) / calc(100% - 390px) 1px; }
+.cx-cadre svg { position: absolute; } .cx-hg { top: 0; left: 0; } .cx-hd { top: 0; right: 0; } .cx-bg { bottom: 0; left: 0; } .cx-bd { bottom: 0; right: 0; }
+.cx-trait { fill: none; stroke: #5A5A5A; } .cx-gris-3 { fill: #5A5A5A; }
 .cx-logo--panneau { display: none; width: 310px; max-width: 100%; height: auto; }
 
-.cx-panneau { position: relative; padding: 32px; display: grid; place-items: center; }
-.cx-cote { width: 100%; max-width: 432px; display: flex; flex-direction: column; gap: 20px; }
+.cx-panneau { position: relative; padding: 68px 72px; display: grid; place-items: center; }
+.cx-cote { position: relative; width: 100%; max-width: 432px; display: flex; flex-direction: column; gap: 20px; }
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
 /* Les deux étapes de la connexion : l'étape en cours est relevée, son icône en orange. */
@@ -903,7 +911,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   .bento--large > .sb-col { flex-direction: row; } .bento--large > .sb-col > * { flex: 1 1 0; }
 }
 @container sb (max-width: 1240px) {
-  .cx-accueil { --biais: 84%; padding: 40px 0 110px 32px; } .cx-marque, .cx-message { max-width: 74%; } .cx-triangles { width: 280px; } .cx-coin { display: none; }
+  .cx-accueil { --cran: 28px; padding: 40px 0 110px 32px; } .cx-marque, .cx-message { max-width: 74%; } .cx-triangles { width: 280px; }
   .cx-slogan { letter-spacing: .06em; } .cx-slogan span + span::before { margin: 0 8px; }
   .cx-atouts li { width: 124px; padding: 4px 10px; font-size: var(--sb-t1); } .cx-atouts li:first-child { width: 114px; }
   .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); }
@@ -911,7 +919,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 @container sb (max-width: 1080px) {
   .cx-carte { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .cx-accroche { font-size: var(--sb-t6); }
-  .cx-panneau { padding: 32px 28px 32px 20px; }
+  .cx-panneau { padding: 68px 48px 68px 64px; }
 }
 
 /* ---------- 20. Passage en mobile (Tableau-de-bord-mobile, conteneur ≤ 760 px) ---------- */
@@ -942,7 +950,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   .cx-page { padding: 16px; }
   .cx-carte { grid-template-columns: minmax(0, 1fr); }
   .cx-accueil { display: none; }
-  .cx-panneau { padding: 16px 4px; place-items: start center; }
+  .cx-panneau { padding: 16px 4px; place-items: start center; } .cx-cadre { display: none; }
   .cx-logo--panneau { display: block; margin-bottom: 12px; }
   .cx-titre { font-size: var(--sb-t6); }
 }
@@ -951,6 +959,6 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 /* Sans cela, les textes de 14 px seraient minuscules. Un écran 4K réglé à 150 ou 200 % garde l'échelle normale. */
 @media (min-width: 2400px) { :root { --sb-zoom: 1.2; } body { zoom: 1.2; } }
 /* Écran peu haut : le décor s'efface avant le contenu */
-@media (max-height: 780px) { .cx-coin { display: none; } .cx-accueil { padding-top: 36px; padding-bottom: 96px; gap: 20px; } .cx-triangles { width: 280px; } .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); } }
+@media (max-height: 780px) { .cx-accueil { padding-top: 36px; padding-bottom: 96px; gap: 20px; } .cx-triangles { width: 280px; } .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); } }
 @media (min-width: 2400px) { .cx-cote { zoom: 1.25; } }
 @media (min-width: 3200px) { :root { --sb-zoom: 1.6; } body { zoom: 1.6; } }

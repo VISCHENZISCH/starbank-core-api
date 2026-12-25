@@ -27,6 +27,7 @@ public sealed class VueFicheEmploye
     public required string Nom { get; init; }
     public required string Matricule { get; init; }
     public required string SousTitre { get; init; }
+    public bool Administrateur { get; init; }
     public required (string Libelle, StatutPastille Statut) Statut { get; init; }
     public required (string Libelle, StatutPastille Statut) SecondFacteur { get; init; }
     public required string ExplicationSecondFacteur { get; init; }
@@ -136,6 +137,7 @@ public sealed class VueFicheEmploye
             Nom = e.Nom,
             Matricule = e.Matricule,
             SousTitre = RolesApi.Libelle(e.Role) + (f.EntreLe is { } entre ? $" · depuis {Format.Mois[entre.Month - 1]} {entre.Year}" : ""),
+            Administrateur = e.Role == RolesApi.Administrateur,
             Statut = VueEmployes.Statut(e),
             SecondFacteur = (libelle2f, pastille2f),
             ExplicationSecondFacteur = explication2f,

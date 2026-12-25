@@ -212,7 +212,7 @@
                         <tr>
                             <td>
                                 <div class="t-client">
-                                    <sb-avatar employe="s.EmployeId" />
+                                    <sb-avatar employe="s.EmployeId" administrateur="s.Role == RolesApi.Libelle(RolesApi.Administrateur)" />
                                     <span class="t-double">
                                         <span class="t-ligne"><span class="fw-600">@s.Login</span>@if (s.Courante)
                                         {
@@ -224,7 +224,7 @@
                             </td>
                             <td>
                                 <span class="t-double">
-                                    <span class="t-ligne">@if (s.PosteInconnu)
+                                    <span class="t-ligne"><sb-icone nom="ecran" taille="20" />@if (s.PosteInconnu)
                                     {
                                         <sb-pastille statut="Attente">@s.Poste</sb-pastille>
                                     }
