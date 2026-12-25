@@ -861,6 +861,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .cx-atouts { list-style: none; margin: 12px 0 0; padding: 0; display: flex; }
 .cx-atouts li { width: 172px; padding: 4px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; text-wrap: balance; font-family: var(--sb-titre); font-size: var(--sb-t3); font-weight: 600; line-height: 1.3; }
 .cx-atouts li:first-child { padding-left: 0; width: 152px; }
+.ico-or { stroke: var(--sb-orange); } .ico-or-plein { fill: var(--sb-orange); stroke: none; }
 .cx-orange { fill: var(--sb-orange); }
 /* Décor du formulaire : le même motif aux deux angles opposés, sans plaque ni contour. */
 .cx-cadre { position: absolute; inset: 16px; pointer-events: none; }

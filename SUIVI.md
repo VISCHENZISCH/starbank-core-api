@@ -422,3 +422,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Back-office : cartes de choix toutes carrées, icônes « Désactivés » et « Mots de passe provisoires », transitions fluides, connexion sans filet entre les atouts ; contrôle de l'horloge du VPS ajouté au guide de déploiement |
 | 25/12/2026 | Back-office : la pagination montre toujours la page d'avant et celle d'après ; nouvelles icônes (attente, historique, validé, rejeté, réussite, connexions, encours, cadenas, accès en ligne, calendrier, e-mail, employé) ; transitions à 0,5 s |
 | 25/12/2026 | Page de connexion : un seul fond pour toute la partie droite, décor redessiné en un seul motif d'angle répété |
+| 25/12/2026 | Page de connexion : icônes des trois atouts agrandies (64 px), en blanc et orange ; puce avec cadenas pour la sécurité |
