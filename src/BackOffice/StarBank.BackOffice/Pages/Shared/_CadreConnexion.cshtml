@@ -1,20 +1,20 @@
-@* Fond du formulaire : une plaque pleine aux angles coupés (.cx-cadre::before, sans bordure) et quatre coins dessinés, de taille fixe.
-   Traits de 2 px posés sur des pixels entiers : plus fins, les obliques se hachent. *@
+@* Décor du formulaire : un seul motif d'angle, en haut à gauche, repris à l'identique en bas à droite (demi-tour en CSS).
+   Taille fixe, traits de 2 px et aplats posés sur des pixels entiers, toutes les coupes à 45° : le dessin reste net.
+   En haut à droite, une ligne part du bord de l'écran, à la hauteur de la tige de gauche, et s'efface ; quatre barres, la dernière orange. *@
 <div class="cx-cadre" aria-hidden="true">
-    <svg class="cx-hg" viewBox="0 0 200 230" width="200" height="230" focusable="false">
-        <path class="cx-trait" d="M5 100V5H150" />
-        <path class="cx-gris" d="M18 20h7v77l-7-7ZM34 106l7 7v39h-7ZM8 112l16 16v9L8 121ZM8 130l16 16v9L8 139ZM8 148l16 16v9L8 157ZM8 166l16 16v9L8 175ZM8 184l16 16v9L8 193Z" />
-        <circle class="cx-orange" cx="5" cy="100" r="4" /><circle class="cx-orange" cx="150" cy="5" r="4" />
-    </svg>
-    <svg class="cx-hd" viewBox="0 0 100 60" width="100" height="60" focusable="false">
-        <path class="cx-gris" d="M50 4h10v10H50Z" /><path class="cx-orange" d="M70 4h10v10H70Z" />
-    </svg>
-    <svg class="cx-bg" viewBox="0 0 200 70" width="200" height="70" focusable="false">
-        <path class="cx-gris" d="M40 62H200v2h-9l-5 5H47Z" />
-        <circle class="cx-gris" cx="46" cy="24" r="3" /><circle class="cx-gris" cx="46" cy="37" r="3" />
-    </svg>
-    <svg class="cx-bd" viewBox="0 0 190 260" width="190" height="260" focusable="false">
-        <path class="cx-trait" d="M185 60V197L129 253H0" />
-        <path class="cx-orange" d="M22 240l13-13H136l-13 13Z" /><circle class="cx-orange" cx="185" cy="60" r="4" />
+    @foreach (var angle in new[] { "cx-angle", "cx-angle cx-angle--bas" })
+    {
+        <svg class="@angle" viewBox="0 0 320 230" width="320" height="230" focusable="false">
+            <path class="cx-trait" d="M5 226V57L57 5H311M197 19H241M19 179V207" />
+            <path class="cx-orange" d="M15 79V61L61 15H79Z" />
+            <path class="cx-gris" d="M89 15H189L181 23H81ZM15 89L23 81V95L15 103ZM15 111L23 103V117L15 125ZM15 133L23 125V139L15 147ZM15 155L23 147V161L15 169Z" />
+            <circle class="cx-orange" cx="311" cy="5" r="5" />
+        </svg>
+    }
+    <svg class="cx-ligne" viewBox="0 0 220 64" width="220" height="64" focusable="false">
+        <defs><linearGradient id="cx-fondu" gradientUnits="userSpaceOnUse" x1="12" y1="0" x2="120" y2="0"><stop offset="0" stop-color="#8C8C8C" stop-opacity="0" /><stop offset="1" stop-color="#8C8C8C" /></linearGradient></defs>
+        <path d="M220 21H84L44 61H12" fill="none" stroke="url(#cx-fondu)" stroke-width="2" />
+        <path class="cx-sombre" d="M109 31H121L97 55H85ZM126 31H138L114 55H102ZM143 31H155L131 55H119Z" />
+        <path class="cx-orange" d="M160 31H172L148 55H136Z" />
     </svg>
 </div>

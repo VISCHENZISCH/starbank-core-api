@@ -1,6 +1,13 @@
 @* Partie gauche des pages de connexion et de changement de mot de passe. Le modèle est la phrase sous l'accroche. *@
 @model string
 <section class="cx-accueil" aria-label="Présentation">
+    @* Au pied de la lame : le motif du coin haut droit, retourné ; sa ligne passe derrière la lame, qui la coupe dans son biais. *@
+    <svg class="cx-pied" viewBox="0 0 220 64" width="220" height="64" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="cx-fondu-pied" gradientUnits="userSpaceOnUse" x1="100" y1="0" x2="208" y2="0"><stop offset="0" stop-color="#8C8C8C" /><stop offset="1" stop-color="#8C8C8C" stop-opacity="0" /></linearGradient></defs>
+        <path d="M0 43H136L176 3H208" fill="none" stroke="url(#cx-fondu-pied)" stroke-width="2" />
+        <path class="cx-orange" d="M72 9H84L60 33H48Z" />
+        <path class="cx-sombre" d="M89 9H101L77 33H65ZM106 9H118L94 33H82ZM123 9H135L111 33H99Z" />
+    </svg>
     <div class="cx-lame" aria-hidden="true"></div>
     <div class="cx-fond" aria-hidden="true"></div>
     <div class="cx-marque">

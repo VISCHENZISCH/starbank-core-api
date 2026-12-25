@@ -840,14 +840,16 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 
 /* ---------- 19. Connexion ---------- */
 /* Bord à bord. À gauche, le bâtiment en noir et gris porte le logo, l'accroche et les atouts ; une lame orange en biais le sépare
-   du formulaire, entouré d'un cadre technique. Les libellés posés sur les contours prennent la couleur du fond. */
-.cx-page { background: var(--sb-bg); --sb-border: #4A4A4A; --sb-border-hover: #767676; --sb-surface: var(--sb-bg); min-height: var(--sb-vh); display: flex; }
+   du formulaire. Les libellés posés sur les contours prennent la couleur du fond. */
+/* Un seul fond pour toute la partie droite, de la lame au bord de l'écran. */
+.cx-page { --sb-surface: #262626; background: var(--sb-surface); --sb-border: #4A4A4A; --sb-border-hover: #767676; min-height: var(--sb-vh); display: flex; }
 .cx-carte { width: 100%; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-columns: round(60%, 1px) minmax(0, 1fr); } /* largeur entière : le haut de la lame tombe sur un pixel */
 /* Le séparateur : la photo est coupée en biais (--biais : sa largeur en bas) et la lame orange dépasse derrière elle, en s'affinant vers le bas. */
 .cx-accueil { --biais: 77%; position: relative; isolation: isolate; min-width: 0; padding: 56px 0 72px 64px; display: flex; flex-direction: column; gap: 32px; }
 .cx-fond { position: absolute; z-index: -2; inset: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, calc(var(--biais) - 3px) 100%, 0 100%);
   background: linear-gradient(90deg, #131313 6%, rgba(19,19,19,.9) 30%, rgba(19,19,19,.5) 52%, rgba(19,19,19,0) 74%), linear-gradient(0deg, #131313 12%, rgba(19,19,19,.78) 32%, rgba(19,19,19,0) 62%), url(../img/connexion.webp) 41% center / cover no-repeat #131313; }
 .cx-lame { position: absolute; z-index: -3; inset: 0; background: var(--sb-orange); clip-path: polygon(calc(100% - 16px) 0, 100% 0, var(--biais) 100%, calc(var(--biais) - 7px) 100%); }
+.cx-pied { position: absolute; z-index: -4; bottom: 0; left: calc(round(var(--biais), 1px) - 20px); }
 .cx-marque { max-width: 58%; }
 .cx-logo-grand { display: block; width: 440px; max-width: 100%; height: auto; }
 .cx-slogan { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; font-family: var(--sb-titre); font-size: var(--sb-t1); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--sb-ink-2); }
@@ -860,15 +862,14 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .cx-atouts li { width: 172px; padding: 4px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; text-wrap: balance; font-family: var(--sb-titre); font-size: var(--sb-t3); font-weight: 600; line-height: 1.3; }
 .cx-atouts li:first-child { padding-left: 0; width: 152px; }
 .cx-orange { fill: var(--sb-orange); }
-/* Cadre du formulaire : une plaque pleine, un ton au-dessus du fond, dont la découpe fait le contour ; pas de bordure. Les coins sont
-   des dessins de taille fixe, le trait du bas (2 px) s'allonge entre eux. */
-.cx-cadre { position: absolute; inset: 14px; pointer-events: none; background: linear-gradient(#8C8C8C, #8C8C8C) 200px calc(100% - 6px) / calc(100% - 390px) 2px no-repeat; }
-.cx-cadre::before { content: ""; position: absolute; inset: 20px 18px; background: var(--sb-surface); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 50px), calc(100% - 50px) 100%, 16px 100%, 16px 86px, 0 70px); }
-.cx-cadre svg { position: absolute; } .cx-hg { top: 0; left: 0; } .cx-hd { top: 0; right: 0; } .cx-bg { bottom: 0; left: 0; } .cx-bd { bottom: 0; right: 0; }
+/* Décor du formulaire : le même motif aux deux angles opposés, sans plaque ni contour. */
+.cx-cadre { position: absolute; inset: 16px; pointer-events: none; }
+.cx-angle { position: absolute; top: 0; left: 0; } .cx-angle--bas { top: auto; left: auto; right: 0; bottom: 0; transform: rotate(180deg); }
+.cx-ligne { position: absolute; top: -16px; right: -16px; } .cx-sombre { fill: #505050; }   /* jusqu'au bord de l'écran */
 .cx-trait { fill: none; stroke: #8C8C8C; stroke-width: 2; } .cx-gris { fill: #8C8C8C; }
 .cx-logo--panneau { display: none; width: 310px; max-width: 100%; height: auto; }
 
-.cx-panneau { --sb-surface: #262626; position: relative; padding: 68px 72px; display: grid; place-items: center; }
+.cx-panneau { position: relative; padding: 68px 72px; display: grid; place-items: center; }
 .cx-cote { position: relative; width: 100%; max-width: 432px; display: flex; flex-direction: column; gap: 20px; }
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
@@ -945,12 +946,14 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   .bento--large > .sb-col { flex-direction: row; } .bento--large > .sb-col > * { flex: 1 1 0; }
 }
 @container sb (max-width: 1240px) {
+  .cx-ligne { display: none; }   /* pas la place à côté de la tige de gauche */
   .cx-accueil { --biais: 84%; padding: 40px 0 48px 32px; } .cx-marque, .cx-message { max-width: 74%; }
   .cx-slogan { letter-spacing: .06em; } .cx-slogan span + span::before { margin: 0 8px; }
   .cx-atouts li { width: 124px; padding: 4px 10px; font-size: var(--sb-t1); } .cx-atouts li:first-child { width: 114px; }
   .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); }
 }
 @container sb (max-width: 1080px) {
+  .cx-pied { display: none; }
   .cx-carte { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-columns: round(55.5%, 1px) minmax(0, 1fr); }
   .cx-accroche { font-size: var(--sb-t6); }
   .cx-panneau { padding: 68px 48px 68px 64px; }
@@ -987,7 +990,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
   .cx-page { padding: 16px; }
   .cx-carte { grid-template-columns: minmax(0, 1fr); }
   .cx-accueil { display: none; }
-  .cx-panneau { --sb-surface: var(--sb-bg); padding: 16px 4px; place-items: start center; } .cx-cadre { display: none; }
+  .cx-panneau { padding: 16px 4px; place-items: start center; } .cx-cadre { display: none; }
   .cx-logo--panneau { display: block; margin-bottom: 12px; }
   .cx-titre { font-size: var(--sb-t6); }
 }
