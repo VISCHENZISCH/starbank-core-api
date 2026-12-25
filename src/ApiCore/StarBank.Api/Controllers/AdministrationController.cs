@@ -46,6 +46,7 @@ public class AdministrationController(
 
     /// <summary>Invalide tous les jetons déjà émis pour cet employé, sans le désactiver : il doit se reconnecter.</summary>
     [HttpPost("employes/{id:guid}/revoquer-sessions")]
+    [AuditTransactionnel]
     public Task<EmployeDto> RevoquerSessions(Guid id, CancellationToken ct) => service.RevoquerSessionsAsync(id, ct);
 
     /// <summary>Sessions ouvertes (ni fermées ni expirées), les plus récemment actives d'abord ; Courante = la vôtre.</summary>
@@ -54,6 +55,7 @@ public class AdministrationController(
 
     /// <summary>Ferme une session : le jeton correspondant est refusé dès la requête suivante. 422 SessionFermee ou SessionCourante.</summary>
     [HttpPost("sessions/{id:guid}/fermer")]
+    [AuditTransactionnel]
     public async Task<IActionResult> FermerSession(Guid id, CancellationToken ct)
     {
         await sessions.FermerAsync(id, User.SessionId(), ct);

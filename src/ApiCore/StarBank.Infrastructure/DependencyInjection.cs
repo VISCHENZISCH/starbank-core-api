@@ -23,6 +23,7 @@ public static class DependencyInjection
                 npgsql.MigrationsAssembly(typeof(StarBankDbContext).Assembly.FullName)));
 
         services.AddScoped<IStarBankDbContext>(sp => sp.GetRequiredService<StarBankDbContext>());
+        services.AddScoped<IOuvreurTransaction, OuvreurTransaction>();
         services.AddSingleton<IMotDePasseHasher, MotDePasseHasher>();
 
         services.AddOptions<SecondFacteurOptions>()

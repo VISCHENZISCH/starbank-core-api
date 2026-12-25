@@ -81,6 +81,7 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
 
     /// <summary>Gèle l'accès en ligne (motif de 20 à 500 caractères) : 200 avec le nouvel état, 409 AccesInexistant ou AccesDejaGele.</summary>
     [HttpPost("clients/{id:guid}/acces-en-ligne/gel")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public async Task<AccesEnLigneClientDto> Geler(Guid id, DecisionAccesRequest req, CancellationToken ct)
     {
@@ -92,6 +93,7 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
 
     /// <summary>Réactive un accès gelé : 200 avec le nouvel état, 409 AccesInexistant ou AccesDejaActif.</summary>
     [HttpPost("clients/{id:guid}/acces-en-ligne/reactivation")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public async Task<AccesEnLigneClientDto> Reactiver(Guid id, DecisionAccesRequest req, CancellationToken ct)
     {
@@ -103,6 +105,7 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
 
     /// <summary>Envoie un nouveau code d'activation par e-mail (l'ancien cesse de fonctionner) ; sans corps. 409 AccesNonActif si l'accès n'est pas actif ; 422 CourrielManquant ou CourrielRecent.</summary>
     [HttpPost("clients/{id:guid}/acces-en-ligne/nouveau-code")]
+    [AuditTransactionnel]
     public async Task<NouveauCodeEnvoyeDto> NouveauCode(Guid id, CancellationToken ct)
     {
         var envoi = await service.EnvoyerNouveauCodeAsync(Acteur.PorteeAction(), id, ct);
@@ -112,6 +115,7 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
 
     /// <summary>Crée une demande d'accès en ligne au nom du client (canal « Agence »), sans corps : 201. 409 AccesExistant ou DemandeEnCours.</summary>
     [HttpPost("clients/{id:guid}/demandes-acces")]
+    [AuditTransactionnel]
     public async Task<ActionResult<DemandeAccesCreeeDto>> CreerDemande(Guid id, CancellationToken ct)
     {
         var demande = await service.CreerDemandeAsync(Acteur.PorteeAction(), id, ct);
@@ -121,11 +125,13 @@ public class ConseilController(ConseilService service, TableauDeBordService tabl
 
     /// <summary>Active l'accès demandé : l'accès est créé et le code envoyé par e-mail. 409 DemandeDejaTraitee ou AccesExistant ; 422 CourrielManquant ou CourrielRecent.</summary>
     [HttpPost("demandes-acces/{id:guid}/activation")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public Task<DemandeTraiteeDto> Activer(Guid id, DecisionAccesRequest req, CancellationToken ct) => Traiter(id, req, true, ct);
 
     /// <summary>Refuse la demande. 409 DemandeDejaTraitee.</summary>
     [HttpPost("demandes-acces/{id:guid}/refus")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public Task<DemandeTraiteeDto> Refuser(Guid id, DecisionAccesRequest req, CancellationToken ct) => Traiter(id, req, false, ct);
 

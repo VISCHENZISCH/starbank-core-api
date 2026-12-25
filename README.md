@@ -47,7 +47,7 @@ Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de
 |  **Banque** | Clients, comptes courant/épargne, dépôts, retraits, virements |
 |  **Validation** | Les transactions sont saisies puis validées : le saisisseur ne peut pas valider sa propre opération (principe des quatre yeux) |
 |  **Sécurité** | Mot de passe puis code d'une application d'authentification, jeton JWT, droits par rôle, révocation immédiate, limite de tentatives de connexion, mot de passe provisoire à changer |
-|  **Audit** | Chaque appel est journalisé ; export XML signé (HMAC-SHA256) et vérifiable |
+|  **Audit** | Chaque appel est journalisé, et une action qui modifie des données est enregistrée dans la même transaction que sa trace ; export XML signé (HMAC-SHA256) et vérifiable |
 |  **Admin** | Tableau de bord, recherche globale, détection de force brute, déconnexion forcée |
 
 ## Architecture

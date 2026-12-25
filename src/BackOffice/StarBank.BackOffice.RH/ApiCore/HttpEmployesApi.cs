@@ -69,7 +69,7 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
     public Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
         ActionAsync($"api/employes/{id}/reinitialiser-second-facteur", new ChangementEtatRequete { Motif = motif }, ct);
 
-    /// <summary>POST d'une action sur un compte : 404 → Introuvable, 403/422 → Refuse (message de l'API), autre erreur → exception.</summary>
+    /// <summary>POST d'une action sur un compte : 404 → Introuvable, 403/422 et 409 (devancé par une autre demande) → Refuse (message de l'API), autre erreur → exception.</summary>
     private async Task<ResultatChangementEmploye> ActionAsync<TCorps>(string chemin, TCorps corps, CancellationToken ct)
     {
         try
@@ -81,7 +81,7 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
         {
             return new ResultatChangementEmploye(IssueChangementEmploye.Introuvable);
         }
-        catch (ApiCoreException e) when (e.EstRefusMetier)
+        catch (ApiCoreException e) when (e.EstRefusMetier || e.Statut == HttpStatusCode.Conflict)
         {
             return new ResultatChangementEmploye(IssueChangementEmploye.Refuse, e.Probleme?.Detail);
         }

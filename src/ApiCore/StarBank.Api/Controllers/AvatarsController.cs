@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using StarBank.Api.Audit;
 using StarBank.Api.Securite;
 using StarBank.Application.Avatars;
 
@@ -17,12 +18,14 @@ public class AvatarsController(AvatarService service) : ControllerBase
     public Task<PhotoDto> Photo(Guid employeId, CancellationToken ct) => service.PhotoAsync(employeId, ct);
 
     [HttpPut("moi/dessin")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public Task<AvatarDto> ChoisirDessin(ChoixDessinRequest req, CancellationToken ct) =>
         service.ChoisirDessinAsync(User.EmployeId(), req.Dessin, ct);
 
     /// <summary>Remplace le dessin ou la photo précédente. 422 si l'image dépasse 600 Ko ou n'est ni JPEG, ni PNG, ni WebP.</summary>
     [HttpPut("moi/photo")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     [RequestSizeLimit(1024 * 1024)]
     public Task<AvatarDto> EnregistrerPhoto(NouvellePhotoRequest req, CancellationToken ct) =>

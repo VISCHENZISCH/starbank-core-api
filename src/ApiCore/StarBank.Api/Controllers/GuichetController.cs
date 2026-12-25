@@ -24,6 +24,7 @@ public class GuichetController(GuichetService service) : ControllerBase
         service.ObtenirCaisseAsync(User.EmployeId(), jour, ct);
 
     [HttpPost("caisse/ouvrir")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public async Task<ActionResult<CaisseDto>> Ouvrir(OuvertureCaisseRequest req, CancellationToken ct)
     {
@@ -33,6 +34,7 @@ public class GuichetController(GuichetService service) : ControllerBase
 
     /// <summary>Clôture la caisse du jour, ou celle d'un jour passé oubliée (Jour), avec un motif noté dans l'audit.</summary>
     [HttpPost("caisse/cloturer")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public async Task<ActionResult<CaisseDto>> Cloturer(ClotureCaisseRequest req, CancellationToken ct)
     {
@@ -56,6 +58,7 @@ public class GuichetController(GuichetService service) : ControllerBase
     /// au-delà : en attente d'un comptable (EnAttente), sans mouvement de fonds.
     /// </summary>
     [HttpPost("operations")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public async Task<ActionResult<ResultatOperationDto>> Operation(OperationGuichetRequest req, CancellationToken ct)
     {

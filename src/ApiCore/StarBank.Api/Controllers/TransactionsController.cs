@@ -82,6 +82,7 @@ public class TransactionsController(TransactionService service) : ControllerBase
     /// les dépôts et retraits d'espèces passent par POST api/guichet/operations (422 VirementSeulement ici).
     /// </summary>
     [HttpPost]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<ActionResult<TransactionDto>> Creer(NouvelleTransactionRequest req, CancellationToken ct)
@@ -95,6 +96,7 @@ public class TransactionsController(TransactionService service) : ControllerBase
     /// &lt;Decision&gt;&lt;Motif&gt;…&lt;/Motif&gt;&lt;/Decision&gt; (500 caractères au plus). 422 : code DejaTraitee ou QuatreYeux.
     /// </summary>
     [HttpPost("{id:guid}/valider")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.ValidationOperations)]
     public Task<TransactionDto> Valider(Guid id, ValiderTransactionRequest? req, CancellationToken ct)
     {
@@ -105,6 +107,7 @@ public class TransactionsController(TransactionService service) : ControllerBase
 
     /// <summary>Motif obligatoire (20 à 500 caractères). 422 : code DejaTraitee ou QuatreYeux.</summary>
     [HttpPost("{id:guid}/rejeter")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.ValidationOperations)]
     [Consumes("application/xml")]
     public Task<TransactionDto> Rejeter(Guid id, RejeterTransactionRequest req, CancellationToken ct)

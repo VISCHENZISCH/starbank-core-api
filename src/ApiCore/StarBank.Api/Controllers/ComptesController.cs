@@ -33,6 +33,7 @@ public class ComptesController(CompteService service) : ControllerBase
     /// DeviseDifferente, CleUtilisee. Le motif est inscrit au journal d'audit.
     /// </summary>
     [HttpPost]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<ActionResult<CompteDto>> Ouvrir(
@@ -50,12 +51,14 @@ public class ComptesController(CompteService service) : ControllerBase
     /// 409 « SansEffet » si le compte est déjà bloqué.
     /// </summary>
     [HttpPost("{id:guid}/bloquer")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public Task<CompteDto> Bloquer(Guid id, DecisionAccesRequest req, CancellationToken ct) => DefinirBlocageAsync(id, req, true, ct);
 
     /// <summary>Débloque le compte (même motif) : 200 avec le compte. 404 hors portefeuille ; 409 « SansEffet » si le compte n'est pas bloqué.</summary>
     [HttpPost("{id:guid}/debloquer")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public Task<CompteDto> Debloquer(Guid id, DecisionAccesRequest req, CancellationToken ct) => DefinirBlocageAsync(id, req, false, ct);

@@ -51,6 +51,7 @@ public class ClientsController(ClientService service) : ControllerBase
     /// Un conseiller crée dans son propre portefeuille.
     /// </summary>
     [HttpPost]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<ActionResult<ClientDto>> Creer(
@@ -66,6 +67,7 @@ public class ClientsController(ClientService service) : ControllerBase
     /// 409 CoordonneesInchangees si rien ne change, Doublon si un autre client a ce téléphone ou cet e-mail. L'audit liste les champs changés, jamais les valeurs.
     /// </summary>
     [HttpPut("{id:guid}/coordonnees")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<CoordonneesModifieesDto> ModifierCoordonnees(Guid id, ModifierCoordonneesRequest req, CancellationToken ct)
@@ -79,6 +81,7 @@ public class ClientsController(ClientService service) : ControllerBase
 
     /// <summary>Renseigne la pièce d'identité d'un client existant : 204. Le numéro n'est jamais conservé ni journalisé.</summary>
     [HttpPut("{id:guid}/piece")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<IActionResult> DefinirPiece(Guid id, PieceClientRequest req, CancellationToken ct)
@@ -93,6 +96,7 @@ public class ClientsController(ClientService service) : ControllerBase
     /// « coordonnees ». 403 si un conseiller vise un autre portefeuille ; 422 PrenomRequis pour un particulier sans prénom.
     /// </summary>
     [HttpPut("{id:guid}")]
+    [AuditTransactionnel]
     [Authorize(Policy = Politiques.GestionClientele)]
     [Consumes("application/xml")]
     public async Task<ClientDto> Modifier(Guid id, ModifierClientRequest req, CancellationToken ct)

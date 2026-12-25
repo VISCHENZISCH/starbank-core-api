@@ -195,6 +195,7 @@ public class HttpEmployesApiTests
     [Theory]
     [InlineData(HttpStatusCode.UnprocessableEntity, 422, "Vous ne pouvez pas désactiver votre propre compte.")]
     [InlineData(HttpStatusCode.Forbidden, 403, "Seul un administrateur peut agir sur le compte d'un administrateur.")]
+    [InlineData(HttpStatusCode.Conflict, 409, "La ressource a été modifiée par une autre opération. Réessayez.")]
     public async Task Refus_metier_porte_le_detail_de_l_api(HttpStatusCode statut, int code, string detail)
     {
         var (api, _) = Creer(_ => (statut, Probleme(code, detail)));

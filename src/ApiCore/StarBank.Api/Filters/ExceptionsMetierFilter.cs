@@ -16,6 +16,19 @@ public class ExceptionsMetierFilter : IExceptionFilter
     /// <summary>Code SQLSTATE d'une violation d'unicité.</summary>
     private const string CleDupliquee = "23505";
 
+    private const string TitreConflit = "Conflit de mise à jour";
+
+    /// <summary>Codes SQLSTATE d'une transaction refusée parce qu'une autre l'a devancée (sérialisation) ou bloquée (interblocage).</summary>
+    private static readonly string[] TransactionDevancee = ["40001", "40P01"];
+
+    /// <summary>L'erreur peut venir d'une lecture, d'un enregistrement ou de la validation : EF Core l'enveloppe différemment à chaque fois.</summary>
+    private static bool EstDevancee(Exception? e)
+    {
+        for (; e is not null; e = e.InnerException)
+            if (e is DbException { SqlState: { } code } && TransactionDevancee.Contains(code)) return true;
+        return false;
+    }
+
     public void OnException(ExceptionContext context)
     {
         (int status, string titre)? mapping = context.Exception switch
@@ -26,9 +39,10 @@ public class ExceptionsMetierFilter : IExceptionFilter
             DoublonException => (StatusCodes.Status409Conflict, "Doublon"),
             ConflitMetierException => (StatusCodes.Status409Conflict, "Action sans effet ou conflit"),
             DomainException => (StatusCodes.Status422UnprocessableEntity, "Règle métier non respectée"),
-            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflit de mise à jour"),
+            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, TitreConflit),
             // Deux créations simultanées de la même valeur : le contrôle préalable passe deux fois, l'index unique refuse la seconde.
             DbUpdateException { InnerException: DbException { SqlState: CleDupliquee } } => (StatusCodes.Status409Conflict, "Doublon"),
+            _ when EstDevancee(context.Exception) => (StatusCodes.Status409Conflict, TitreConflit),
             _ => null
         };
         if (mapping is not { } m) return; // laissé au gestionnaire global (500)
@@ -36,7 +50,7 @@ public class ExceptionsMetierFilter : IExceptionFilter
         // Le message d'une exception de base de données n'est jamais renvoyé : il décrit le schéma.
         var detail = context.Exception switch
         {
-            DbUpdateConcurrencyException => "La ressource a été modifiée par une autre opération. Réessayez.",
+            _ when m.titre == TitreConflit => "La ressource a été modifiée par une autre opération. Réessayez.",
             DbUpdateException => "Une autre opération vient d'enregistrer la même valeur. Rechargez, puis réessayez.",
             _ => context.Exception.Message
         };

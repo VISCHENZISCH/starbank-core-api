@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 25 décembre 2026.
 
-**Première série de corrections faite :** C1, C2 et C7. C3 attend son premier passage sur GitHub. Suite prévue : C5, C6 et C4.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 est codé ; il reste à le prouver sur PostgreSQL. Suite prévue : C4.
 
 ## Comment s'en servir
 
@@ -21,8 +21,8 @@ Dernière mise à jour : 25 décembre 2026.
 | C2 | Afficher le motif dans le journal d'audit | 1 | Fait | Développement |
 | C3 | Lancer les tests automatiquement sur GitHub | 1 | En cours | Développement |
 | C4 | Envoyer de vrais e-mails | 2 | À faire | Développement, Jules |
-| C5 | Enregistrer l'action et son audit ensemble | 2 | À faire | Développement |
-| C6 | Garantir qu'il reste toujours un administrateur | 2 | À faire | Développement |
+| C5 | Enregistrer l'action et son audit ensemble | 2 | Fait | Développement |
+| C6 | Garantir qu'il reste toujours un administrateur | 2 | En cours | Développement |
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Rapprochements comptables | 3 | À faire | Développement |
 | C9 | Graphique des connexions des employés | 3 | À faire | Développement |
@@ -138,8 +138,14 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **Terminé quand :**
 
-- [ ] un échec d'audit annule l'action ;
-- [ ] aucune action n'est notée deux fois.
+- [x] un échec d'audit annule l'action ;
+- [x] aucune action n'est notée deux fois.
+
+**Fait le 25/12/2026.** Toutes les routes qui modifient des données portent `[AuditTransactionnel]` : l'action et sa ligne d'audit sont validées ensemble. Un test refuse toute nouvelle route d'écriture qui l'oublie.
+
+**Exception voulue :** la connexion, le changement de son propre mot de passe et la déconnexion gardent l'ancien fonctionnement. Un mot de passe faux doit être compté même si la demande est refusée ; une annulation effacerait ce compteur.
+
+**À savoir pour C4 :** l'e-mail part avant la validation. Si l'envoi d'un code échoue, l'action est annulée. Prévoir un délai d'envoi court.
 
 ### C6. Garantir qu'il reste toujours un administrateur
 
@@ -154,7 +160,11 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 **Terminé quand :**
 
 - [ ] sur deux demandes simultanées, une seule réussit ;
-- [ ] la même protection couvre le changement de rôle.
+- [x] la même protection couvre le changement de rôle.
+
+**Codé le 25/12/2026.** La désactivation et le changement de rôle utilisent une transaction sérialisable. La demande devancée reçoit une réponse 409 : « La ressource a été modifiée par une autre opération. Réessayez. »
+
+**Reste à faire :** prouver la première ligne avec deux vraies demandes simultanées sur PostgreSQL. La base en mémoire des tests ne sait pas le faire.
 
 ### C7. Fil d'Ariane du tableau de bord
 
@@ -389,3 +399,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Bas du menu : poste en gras sous « dans », à la taille de l'icône ; cartes de rôle carrées |
 | 25/12/2026 | Contrôle complet du back-office dans un navigateur (données de démonstration) : tous les écrans, 61 opérations et fenêtres. Corrigé : « Verrouiller le poste » absent sur fenêtre étroite, images des clients dans quatre tableaux, fenêtres (curseur sur le premier champ, boutons à droite, croix alignée), ouverture de compte, message de clôture |
 | 25/12/2026 | Export du journal d'audit : l'auteur et la date de création sont maintenant dans l'empreinte (attribut `Version="2"`). Les anciens exports restent vérifiables, sans migration |
+| 25/12/2026 | C5 : une action qui modifie des données et sa ligne d'audit sont enregistrées dans la même transaction. C6 : transaction sérialisable pour la désactivation et le changement de rôle, réponse 409 affichée comme un refus au back-office ; preuve sur PostgreSQL à faire |

@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StarBank.Api.Audit;
@@ -26,6 +27,7 @@ public class EmployesController(EmployeService service) : ControllerBase
     /// Un matricule ou un login déjà pris : 409 avec l'extension « champ ».
     /// </summary>
     [HttpPost]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public async Task<ActionResult<EmployeDto>> Creer(
         NouvelEmployeRequest req, [FromHeader(Name = "Idempotency-Key")] Guid? cle, CancellationToken ct)
@@ -38,6 +40,7 @@ public class EmployesController(EmployeService service) : ControllerBase
 
     /// <summary>Coupe l'accès immédiatement, y compris pour les jetons déjà émis. Motif obligatoire.</summary>
     [HttpPost("{id:guid}/desactiver")]
+    [AuditTransactionnel(IsolationLevel.Serializable)]
     [Consumes("application/xml")]
     public Task<EmployeDto> Desactiver(Guid id, ChangementEtatRequest req, CancellationToken ct)
     {
@@ -46,6 +49,7 @@ public class EmployesController(EmployeService service) : ControllerBase
     }
 
     [HttpPost("{id:guid}/reactiver")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public Task<EmployeDto> Reactiver(Guid id, ChangementEtatRequest req, CancellationToken ct)
     {
@@ -55,11 +59,13 @@ public class EmployesController(EmployeService service) : ControllerBase
 
     /// <summary>Les jetons émis avec l'ancien rôle deviennent invalides immédiatement.</summary>
     [HttpPut("{id:guid}/role")]
+    [AuditTransactionnel(IsolationLevel.Serializable)]
     [Consumes("application/xml")]
     public Task<EmployeDto> ChangerRole(Guid id, ChangerRoleRequest req, CancellationToken ct) =>
         service.ChangerRoleAsync(id, req, User.EmployeId(), ct);
 
     [HttpPost("{id:guid}/reinitialiser-mot-de-passe")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public Task<EmployeDto> ReinitialiserMotDePasse(Guid id, ReinitialiserMotDePasseRequest req, CancellationToken ct)
     {
@@ -69,6 +75,7 @@ public class EmployesController(EmployeService service) : ControllerBase
 
     /// <summary>Efface l'enrôlement du second facteur et coupe les sessions : l'employé se réenrôlera à sa prochaine connexion.</summary>
     [HttpPost("{id:guid}/reinitialiser-second-facteur")]
+    [AuditTransactionnel]
     [Consumes("application/xml")]
     public Task<EmployeDto> ReinitialiserSecondFacteur(Guid id, ChangementEtatRequest req, CancellationToken ct)
     {
