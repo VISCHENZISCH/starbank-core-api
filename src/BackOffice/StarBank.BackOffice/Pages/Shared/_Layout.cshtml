@@ -58,7 +58,7 @@
                         <svg viewBox="0 0 68 68" width="68" height="68" fill="none" stroke-width="4"><circle cx="34" cy="34" r="32" class="session-piste" /><circle cx="34" cy="34" r="32" class="session-reste" pathLength="100" stroke-dasharray="@menu.Session.Pourcent 100" transform="rotate(-90 34 34)" /></svg>
                         <sb-icone nom="chrono" taille="46" />
                     </span>
-                    <p class="session-texte"><span class="session-libelle">@menu.Session.Libelle</span> <strong class="session-heure">@menu.Session.Reste</strong> <span class="session-poste" title="@menu.Poste"><sb-icone nom="ecran" taille="22" /><span class="ell">@menu.Poste</span></span></p>
+                    <p class="session-texte"><span class="session-libelle">@menu.Session.Libelle</span> <strong class="session-heure">@menu.Session.Reste</strong> <span class="session-poste@(menu.Poste.Length > 3 ? " session-poste--long" : "")" title="@menu.Poste"><sb-icone nom="ecran" taille="22" /><span class="ell">@menu.Poste</span></span></p>
                 </div>
             </div>
         </aside>

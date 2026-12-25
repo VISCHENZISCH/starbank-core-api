@@ -35,7 +35,7 @@
 
         <section aria-labelledby="t-role" class="sb-carte">
             <h2 id="t-role" class="sb-titre-carte">Rôle</h2>
-            <fieldset class="choix-groupe" aria-describedby="@(ViewData.ModelState.TryGetValue("Role", out var er) && er.Errors.Count > 0 ? "role-err" : null)">
+            <fieldset class="choix-groupe choix-groupe--carres" aria-describedby="@(ViewData.ModelState.TryGetValue("Role", out var er) && er.Errors.Count > 0 ? "role-err" : null)">
                 <legend class="sr-only">Rôle</legend>
                 @foreach (var r in vue.Roles)
                 {

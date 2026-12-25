@@ -386,3 +386,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Page de connexion : cadre technique autour du formulaire, séparateur à décrochés à la place de la lame oblique |
 | 25/12/2026 | Images par défaut selon le statut (employé devant son poste, administrateur en costume), dessins de nature pour les clients et au choix ; icône d'ordinateur portable pour les postes, « #1 » à la place de « ::1 » |
 | 25/12/2026 | Page de connexion : séparateur et cadre sans bordure de 1 px, traits plus appuyés, triangles remplacés par le voile sombre |
+| 25/12/2026 | Bas du menu : poste en gras sous « dans », à la taille de l'icône ; cartes de rôle carrées |

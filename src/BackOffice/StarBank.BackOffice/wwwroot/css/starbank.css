@@ -170,11 +170,13 @@ svg { flex: none; }
 .session-anneau { position: relative; flex: none; display: grid; place-items: center; color: var(--session); }
 .session-anneau > * { grid-area: 1 / 1; }
 .session-piste { stroke: var(--sb-bar); } .session-reste { stroke: var(--session); }
-.session-texte { min-width: 0; display: flex; flex-direction: column; }
-.session-libelle { font-size: var(--sb-t1); line-height: 1.4; color: var(--sb-ink-2); white-space: nowrap; }
-.session-heure { font: 700 28px/1.2 var(--sb-titre); font-variant-numeric: tabular-nums; color: var(--sb-ink); white-space: nowrap; }
+.session-texte { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; }
+.session-libelle { flex: 0 0 100%; font-size: var(--sb-t1); line-height: 1.4; color: var(--sb-ink-2); white-space: nowrap; }
+.session-heure { min-width: 93px; font: 700 28px/1.2 var(--sb-titre); font-variant-numeric: tabular-nums; color: var(--sb-ink); white-space: nowrap; }
 .session[data-bientot="oui"] .session-heure { color: var(--sb-err); }
-.session-poste { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; font-size: var(--sb-t1); line-height: 1.4; color: var(--sb-ink-3); } .session-poste svg { flex: none; }
+/* Numéro court (« #1 ») : à côté du temps, sous « dans », aussi grand que l'icône. Nom long : sur sa propre ligne. */
+.session-poste { display: flex; align-items: center; gap: 10px; min-width: 0; font: 700 22px/1 var(--sb-titre); color: var(--sb-ink-2); }
+.session-poste--long { flex: 0 0 100%; gap: 8px; margin-top: 2px; font: 600 var(--sb-t1)/1.4 var(--sb-font); } .session-poste svg { flex: none; }
 
 .sb-main { flex: 1 1 auto; min-width: 0; padding: 0 var(--sb-marge) 32px; display: flex; flex-direction: column; gap: 24px; }
 /* Barre du haut : bord à bord, opaque ; la page défile dessous. */
@@ -560,6 +562,9 @@ fieldset.seg { margin: 0; min-width: 0; }
 /* Cartes de choix (radio natif) : des tuiles côte à côte ; la tuile choisie est pleine */
 .choix-groupe { display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr)); gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .tc { position: relative; min-height: 168px; padding: 16px; border-radius: var(--sb-r); background: var(--sb-champ); border: 1px solid var(--sb-champ-bord); cursor: pointer; display: flex; flex-direction: column; gap: 14px; }
+/* Cartes carrées : largeur et hauteur identiques, quel que soit le texte. */
+.choix-groupe--carres { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); }
+.choix-groupe--carres .tc { width: 100%; max-width: 240px; min-height: 0; aspect-ratio: 1; }
 .tc:hover { border-color: var(--sb-border-hover); background: var(--sb-surface-2); }
 .tc input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .tc:has(:focus-visible) { outline: 2px solid var(--sb-accent-texte); outline-offset: 3px; }
@@ -579,6 +584,9 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) { disp
 form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * { grid-column: 2; }
 form.sb-col > .sb-carte > :is(.sb-titre-carte, .sb-pile):first-child { grid-column: 1; grid-row: 1 / span 12; align-self: start; }
 form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + * + * { margin-top: 20px; }
+/* Cartes carrées : le titre passe au-dessus, pour en mettre trois ou quatre par ligne. */
+form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--carres) { display: flex; flex-direction: column; gap: 18px; }
+form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--carres) > * + * { margin-top: 0; }
 .sb-carte > form .champ, .sb-carte > form.champ { max-width: 560px; }
 .champ-aide { line-height: 1.4; }
 /* Deux champs côte à côte : libellés, champs et aides alignés ligne à ligne, même si un libellé passe sur deux lignes */

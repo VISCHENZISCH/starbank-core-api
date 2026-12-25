@@ -83,7 +83,7 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 - **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#393939`), jamais de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px** (`--sb-trait`), sauf les champs de connexion : 2 px, sur 66 px de haut.
 - **Boutons :** aplat orange pour l'action principale ; aplat gris sans contour pour les autres, un ton au-dessus de leur support. Au survol seulement : arête claire de 1 px en haut et lumière intérieure douce (`--sb-relief`). Aucune ombre portée ni dégradé.
-- **Fin de session (`.session`, bas du menu) :** anneau orange de 68 px qui se vide autour d'un chrono (`chrono`, 46 px : tirets, flèche et deux aiguilles fines), temps restant en 28 px, puis nom du poste à côté d'un ordinateur portable (`ecran`, trait fin) ; la machine elle-même s'écrit « #1 », jamais « ::1 ». Tenu à jour sans recharger. Dans la dernière demi-heure, tout passe au rouge clair et le texte dit « Session bientôt fermée ».
+- **Fin de session (`.session`, bas du menu) :** anneau orange de 68 px qui se vide autour d'un chrono (`chrono`, 46 px : tirets, flèche et deux aiguilles fines), temps restant en 28 px, et poste : un ordinateur portable (`ecran`, trait fin, 22 px) puis « #1 » en gras à la même taille, sous le mot « dans ». La machine elle-même s'écrit « #1 », jamais « ::1 » ; un nom de poste long passe sur sa propre ligne, en 14 px. Tenu à jour sans recharger. Dans la dernière demi-heure, tout passe au rouge clair et le texte dit « Session bientôt fermée ».
 - **Notifications :** la cloche au trait, 28 px, sans plaque (`.ib--nu`) ; un point rouge (`#F5203A`), détaché en haut à droite, quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
@@ -111,7 +111,7 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · sans carte, filets de 1 px en haut, en bas et entre les chiffres |
 | Tableau de données | `project/Liste-clients.dc.html` | `.t` · en-tête en bande grise · séparateurs 1 px |
 | Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
-| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · tuiles côte à côte, la choisie pleine |
+| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · tuiles côte à côte, la choisie pleine. Rôles d'un employé : carrés, trois ou quatre par ligne sur ordinateur, 188 px de côté au moins et 240 au plus (`.choix-groupe--carres`) |
 | Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>`, étape courante pleine, numéro orange |
 | Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` |
 | Barre latérale + barre supérieure | `project/Tableau-de-bord.dc.html` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |
