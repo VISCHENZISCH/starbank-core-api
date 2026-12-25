@@ -13,6 +13,8 @@ namespace StarBank.BackOffice.Administration.ApiCore;
 /// </summary>
 internal static class ExportFactice
 {
+    private const string VersionActuelle = "2";
+
     public static string Iso(DateTimeOffset d) => d.UtcDateTime.ToString("o", CultureInfo.InvariantCulture);
 
     /// <summary>Le fichier XML d'export et son empreinte.</summary>
@@ -20,9 +22,9 @@ internal static class ExportFactice
         DateTimeOffset genereLe, string generePar, Func<string?, Guid?> employeId, string? filtres = null)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        AjouterEnTete(hash, Iso(debut), Iso(fin), filtres);
+        AjouterEnTete(hash, VersionActuelle, Iso(debut), Iso(fin), filtres, Iso(genereLe), generePar);
         var racine = new XElement("ExportAudit",
-            new XAttribute("Depuis", Iso(debut)), new XAttribute("Jusqua", Iso(fin)),
+            new XAttribute("Version", VersionActuelle), new XAttribute("Depuis", Iso(debut)), new XAttribute("Jusqua", Iso(fin)),
             string.IsNullOrEmpty(filtres) ? null : new XAttribute("Filtres", filtres),
             new XAttribute("GenereLe", Iso(genereLe)), new XAttribute("GenerePar", generePar));
         foreach (var e in entrees.OrderBy(e => e.Horodatage))
@@ -58,8 +60,11 @@ internal static class ExportFactice
         if (racine.Name.LocalName != "ExportAudit") throw new FormatException("Ce fichier n'est pas un export du journal d'audit.");
 
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        var filtres = (string?)racine.Attribute("Filtres");
-        AjouterEnTete(hash, (string?)racine.Attribute("Depuis") ?? "", (string?)racine.Attribute("Jusqua") ?? "", filtres);
+        string? A(string n) => (string?)racine.Attribute(n);
+        var version = A("Version");
+        if (version is not (null or VersionActuelle)) throw new FormatException("La version de cet export n'est pas reconnue par l'API.");
+        var filtres = A("Filtres");
+        AjouterEnTete(hash, version, A("Depuis") ?? "", A("Jusqua") ?? "", filtres, A("GenereLe") ?? "", A("GenerePar") ?? "");
         var nombre = 0;
         foreach (var e in racine.Elements("EntreeAudit"))
         {
@@ -72,10 +77,11 @@ internal static class ExportFactice
         return (racine.Element("Empreinte")?.Value.Trim(), Convert.ToHexStringLower(hash.GetHashAndReset()), nombre, filtres);
     }
 
-    /// <summary>Comme l'API Core : les filtres d'un export filtré sont comptés dans l'en-tête de l'empreinte.</summary>
-    private static void AjouterEnTete(IncrementalHash hash, string depuis, string jusqua, string? filtres)
+    /// <summary>Comme l'API Core : en version 2, tout l'en-tête (filtres, date, auteur) est dans l'empreinte ; sans version, le format d'origine.</summary>
+    private static void AjouterEnTete(IncrementalHash hash, string? version, string depuis, string jusqua, string? filtres, string genereLe, string generePar)
     {
-        if (string.IsNullOrEmpty(filtres)) Ajouter(hash, "ExportAudit", depuis, jusqua);
+        if (version is not null) Ajouter(hash, "ExportAudit", version, depuis, jusqua, filtres, genereLe, generePar);
+        else if (string.IsNullOrEmpty(filtres)) Ajouter(hash, "ExportAudit", depuis, jusqua);
         else Ajouter(hash, "ExportAudit", depuis, jusqua, filtres);
     }
 

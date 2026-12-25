@@ -8,10 +8,12 @@ namespace StarBank.Application.Audit;
 /// (<see cref="AuditOptions.CleEmpreinte"/>) pour tout nouvel export, SHA-256 simple pour vérifier les exports d'avant.
 /// Forme canonique (indépendante de l'indentation XML) : chaque valeur est encodée
 /// « longueur:valeur » (UTF-8) — aucune ambiguïté possible entre champs —, une ligne par bloc :
-///   ExportAudit | Depuis | Jusqua
+///   ExportAudit | Version | Depuis | Jusqua | Filtres | GenereLe | GenerePar
 ///   puis une ligne par entrée : Id | Horodatage | EmployeId | Login | Action | Ressource | AdresseIp | Resultat
 ///   puis le nombre d'entrées.
-/// Les valeurs absentes (EmployeId, Login) valent la chaîne vide.
+/// Les valeurs absentes (EmployeId, Login, Filtres) valent la chaîne vide.
+/// Un export d'avant la version 2 n'a pas d'attribut Version : sa première ligne est « ExportAudit | Depuis | Jusqua » (et Filtres
+/// s'il y en a), sans l'auteur ni la date de création. Retirer Version d'un export récent change donc l'empreinte.
 /// Un export d'avant le classement par l'API n'a ni Libelle ni Sensible : sa ligne s'arrête à Resultat, ce qui garde
 /// son empreinte identique et donc vérifiable. Un export récent ajoute Libelle puis Sensible (« true » ou « false »).
 /// </summary>
@@ -22,6 +24,12 @@ public sealed class EmpreinteExport : IDisposable
 
     /// <summary>Exports actuels : l'empreinte ne se calcule qu'avec la clé de l'API.</summary>
     public const string AlgorithmeHmac = "HMAC-SHA256";
+
+    /// <summary>Version écrite dans tout nouvel export : l'auteur et la date de création sont dans l'empreinte.</summary>
+    public const string VersionActuelle = "2";
+
+    /// <summary>Sans version : export d'avant la version 2, toujours vérifiable.</summary>
+    public static bool VersionConnue(string? version) => version is null or VersionActuelle;
 
     private readonly IncrementalHash _hash;
 
@@ -52,13 +60,20 @@ public sealed class EmpreinteExport : IDisposable
     }
 
     /// <summary>
-    /// En-tête : « ExportAudit | Depuis | Jusqua », suivi de « | Filtres » pour un export filtré (un export complet garde
+    /// En-tête d'avant la version 2 : « ExportAudit | Depuis | Jusqua », suivi de « | Filtres » pour un export filtré (un export complet garde
     /// exactement l'empreinte d'avant les filtres, et un filtre retiré du fichier fait échouer la vérification).
     /// </summary>
     public void AjouterEnTete(string depuis, string jusqua, string? filtres = null)
     {
         if (string.IsNullOrEmpty(filtres)) Ajouter("ExportAudit", depuis, jusqua);
         else Ajouter("ExportAudit", depuis, jusqua, filtres);
+    }
+
+    /// <summary>En-tête selon la version lue dans le fichier : tous les attributs en version 2, le format d'origine sans version.</summary>
+    public void AjouterEnTete(string? version, string depuis, string jusqua, string? filtres, string genereLe, string generePar)
+    {
+        if (version is null) AjouterEnTete(depuis, jusqua, filtres);
+        else Ajouter("ExportAudit", version, depuis, jusqua, filtres, genereLe, generePar);
     }
 
     public void AjouterEntree(string id, string horodatage, string? employeId, string? login,

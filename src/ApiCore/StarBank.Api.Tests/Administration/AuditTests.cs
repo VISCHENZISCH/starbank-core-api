@@ -287,7 +287,8 @@ public class AuditTests
     private static string Empreinte(XElement fichier, byte[]? cle)
     {
         using var e = new EmpreinteExport(cle);
-        e.AjouterEnTete(fichier.Attribute("Depuis")!.Value, fichier.Attribute("Jusqua")!.Value, fichier.Attribute("Filtres")?.Value);
+        e.AjouterEnTete(fichier.Attribute("Version")?.Value, fichier.Attribute("Depuis")!.Value, fichier.Attribute("Jusqua")!.Value,
+            fichier.Attribute("Filtres")?.Value, fichier.Attribute("GenereLe")!.Value, fichier.Attribute("GenerePar")!.Value);
         var entrees = fichier.Elements("EntreeAudit").ToList();
         foreach (var x in entrees)
         {
@@ -316,6 +317,53 @@ public class AuditTests
         var verdict = await VerifierAsync(usine, jeton, fichier.ToString());
         Assert.Equal("true", verdict.Element("Authentique")!.Value);
         Assert.Equal(EmpreinteExport.AlgorithmeHmac, verdict.Element("Algorithme")!.Value);
+    }
+
+    [Theory]
+    [InlineData("GenerePar", "admin.99")]
+    [InlineData("GenerePar", null)]
+    [InlineData("GenereLe", "2020-01-01T00:00:00.0000000Z")]
+    [InlineData("Version", null)] // se faire passer pour un ancien export
+    public async Task L_auteur_et_la_date_de_l_export_ne_peuvent_pas_etre_changes(string attribut, string? valeur)
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var fichier = XElement.Parse(await ExporterAsync(usine, jeton, admin));
+        Assert.Equal(admin.Login, fichier.Attribute("GenerePar")!.Value);
+
+        fichier.SetAttributeValue(attribut, valeur);
+        if (attribut == "Version") fichier.SetAttributeValue("GenerePar", "admin.99");
+
+        var verdict = await VerifierAsync(usine, jeton, fichier.ToString());
+        Assert.Equal("false", verdict.Element("Authentique")!.Value);
+        Assert.Equal("false", verdict.Element("ContenuIntact")!.Value);
+    }
+
+    [Fact]
+    public async Task Un_export_hmac_d_avant_la_version_2_se_verifie_toujours()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var fichier = XElement.Parse(await ExporterAsync(usine, jeton, admin));
+        fichier.SetAttributeValue("Version", null);
+        fichier.Element("Empreinte")!.Value = Empreinte(fichier, UsineApi.CleEmpreinteAudit); // ce que l'API écrivait alors
+
+        var verdict = await VerifierAsync(usine, jeton, fichier.ToString());
+        Assert.Equal("true", verdict.Element("Authentique")!.Value);
+        Assert.Equal("true", verdict.Element("ContenuIntact")!.Value);
+    }
+
+    [Fact]
+    public async Task Un_export_de_version_inconnue_est_refuse()
+    {
+        var (usine, jeton, admin) = await AdministrateurAsync();
+        await using var _u = usine;
+        var fichier = XElement.Parse(await ExporterAsync(usine, jeton, admin));
+        fichier.SetAttributeValue("Version", "3");
+
+        var r = await usine.ClientXml(jeton).PostAsync("api/admin/audit/export/verifier",
+            new StringContent(fichier.ToString(), Encoding.UTF8, "application/xml"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
     }
 
     [Fact]

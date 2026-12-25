@@ -207,6 +207,20 @@ public class FakeExportAuditTests
         Assert.Equal(IssueVerificationExport.Modifie, v.Issue);
     }
 
+    [Theory]
+    [InlineData(" GenerePar=\"admin\"", " GenerePar=\"pirate\"")]
+    [InlineData(" Version=\"2\"", "")]
+    public async Task L_auteur_d_un_export_factice_ne_peut_pas_etre_change(string avant, string apres)
+    {
+        var api = Api();
+        var texte = Encoding.UTF8.GetString((await api.ExporterAuditAsync(Recherche, default)).Contenu);
+        Assert.Contains(avant, texte);
+
+        var v = await api.VerifierExportAsync(Encoding.UTF8.GetBytes(texte.Replace(avant, apres)), default);
+
+        Assert.Equal(IssueVerificationExport.Modifie, v.Issue);
+    }
+
     [Fact]
     public async Task Un_export_d_une_autre_instance_est_inconnu()
     {

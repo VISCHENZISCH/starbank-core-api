@@ -89,13 +89,16 @@ public class AdministrationController(
         await xml.WriteStartDocumentAsync();
         await xml.WriteStartElementAsync(null, "ExportAudit", null);
         using var empreinte = new EmpreinteExport(audit.Value.CleOctets());
-        empreinte.AjouterEnTete(Iso(debut), Iso(fin), filtres);
+        var genereLe = Iso(horloge.GetUtcNow().UtcDateTime);
+        var generePar = User.Identity?.Name ?? "";
+        empreinte.AjouterEnTete(EmpreinteExport.VersionActuelle, Iso(debut), Iso(fin), filtres, genereLe, generePar);
+        await xml.WriteAttributeStringAsync(null, "Version", null, EmpreinteExport.VersionActuelle);
         await xml.WriteAttributeStringAsync(null, "Depuis", null, Iso(debut));
         await xml.WriteAttributeStringAsync(null, "Jusqua", null, Iso(fin));
         // Export filtré : les filtres sont dans le fichier et dans l'empreinte (il ne peut pas passer pour un export complet).
         if (filtres is not null) await xml.WriteAttributeStringAsync(null, "Filtres", null, filtres);
-        await xml.WriteAttributeStringAsync(null, "GenereLe", null, Iso(horloge.GetUtcNow().UtcDateTime));
-        await xml.WriteAttributeStringAsync(null, "GenerePar", null, User.Identity?.Name ?? "");
+        await xml.WriteAttributeStringAsync(null, "GenereLe", null, genereLe);
+        await xml.WriteAttributeStringAsync(null, "GenerePar", null, generePar);
 
         var nombre = 0;
         await foreach (var e in entrees.WithCancellation(ct))
@@ -159,9 +162,13 @@ public class AdministrationController(
             await lecteur.MoveToContentAsync();
             if (lecteur.LocalName != "ExportAudit")
                 throw new Domain.Exceptions.DomainException("Ce fichier n'est pas un export du journal d'audit.");
+            var version = lecteur.GetAttribute("Version");
+            if (!EmpreinteExport.VersionConnue(version))
+                throw new Domain.Exceptions.DomainException("La version de cet export n'est pas reconnue par l'API.");
             filtres = lecteur.GetAttribute("Filtres");
             foreach (var empreinte in new[] { hmac, sha256 })
-                empreinte.AjouterEnTete(lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "", filtres);
+                empreinte.AjouterEnTete(version, lecteur.GetAttribute("Depuis") ?? "", lecteur.GetAttribute("Jusqua") ?? "", filtres,
+                    lecteur.GetAttribute("GenereLe") ?? "", lecteur.GetAttribute("GenerePar") ?? "");
             await lecteur.ReadAsync();
 
             while (!lecteur.EOF)

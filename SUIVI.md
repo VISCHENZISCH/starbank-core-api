@@ -388,3 +388,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Page de connexion : séparateur et cadre sans bordure de 1 px, traits plus appuyés, triangles remplacés par le voile sombre |
 | 25/12/2026 | Bas du menu : poste en gras sous « dans », à la taille de l'icône ; cartes de rôle carrées |
 | 25/12/2026 | Contrôle complet du back-office dans un navigateur (données de démonstration) : tous les écrans, 61 opérations et fenêtres. Corrigé : « Verrouiller le poste » absent sur fenêtre étroite, images des clients dans quatre tableaux, fenêtres (curseur sur le premier champ, boutons à droite, croix alignée), ouverture de compte, message de clôture |
+| 25/12/2026 | Export du journal d'audit : l'auteur et la date de création sont maintenant dans l'empreinte (attribut `Version="2"`). Les anciens exports restent vérifiables, sans migration |
