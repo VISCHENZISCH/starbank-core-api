@@ -18,6 +18,7 @@
   color-scheme: dark;
   --sb-orange: #FF6A1F;
   --sb-orange-vif: #FF8443;
+  --sb-duree: .3s; --sb-courbe: cubic-bezier(.25,.6,.3,1);   /* tous les survols et changements d'état */
   --sb-nuit: #141414;            /* texte posé sur l'orange, le blanc ou une teinte claire */
 
   --sb-bg: #1C1C1C;              /* page, menu et barre du haut */
@@ -105,7 +106,7 @@ input::placeholder, textarea::placeholder { color: var(--sb-ink-3); }
 [hidden] { display: none !important; }
 p, h1, h2, h3, dl, dd, ol, ul { margin: 0; }
 svg { flex: none; }
-.tr { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease, opacity .18s ease; }
+.tr { transition: background-color var(--sb-duree) var(--sb-courbe), border-color var(--sb-duree) var(--sb-courbe), color var(--sb-duree) var(--sb-courbe), transform var(--sb-duree) var(--sb-courbe), opacity var(--sb-duree) var(--sb-courbe); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .ell { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mono { font-variant-numeric: tabular-nums; font-weight: 500; }
@@ -155,7 +156,7 @@ svg { flex: none; }
 .sb-groupe-titre { height: 42px; padding: 0 10px; border-radius: var(--sb-r); display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-size: var(--sb-t2); font-weight: 600; color: var(--sb-ink-2); }
 .sb-groupe-titre::-webkit-details-marker { display: none; }
 .sb-groupe-titre:hover { color: var(--sb-ink); }
-.sb-groupe-titre > svg { margin-left: auto; transition: transform .18s ease; }
+.sb-groupe-titre > svg { margin-left: auto; transition: transform var(--sb-duree) var(--sb-courbe); }
 .sb-groupe-titre .sb-badge + svg { margin-left: 0; }
 .sb-groupe:not([open]) .sb-groupe-titre > svg { transform: rotate(-90deg); }
 .sb-groupe[open] .sb-groupe-titre .sb-badge { display: none; }
@@ -189,7 +190,7 @@ svg { flex: none; }
 .sb-recherche { flex: 1 1 150px; min-width: 0; max-width: 360px; margin: 0; }
 /* Barre de recherche unique (sb-recherche) : un champ et son bouton au bout, séparés par un filet.
    Elle est toujours un cran plus claire que le niveau où elle est posée : page, puis carte. */
-.rech { --rech-fond: #303030; position: relative; width: 340px; max-width: 100%; height: 46px; border-radius: var(--sb-r); background: var(--rech-fond); display: flex; overflow: hidden; transition: background-color .18s ease; }
+.rech { --rech-fond: #303030; position: relative; width: 340px; max-width: 100%; height: 46px; border-radius: var(--sb-r); background: var(--rech-fond); display: flex; overflow: hidden; transition: background-color var(--sb-duree) var(--sb-courbe); }
 .sb-carte .rech { --rech-fond: #393939; width: 300px; }
 .rech:hover { --rech-fond: #3C3C3C; } .sb-carte .rech:hover { --rech-fond: #444444; }
 .rech input { flex: 1 1 auto; min-width: 0; padding: 0 14px 0 20px; border: 0; outline: none; background: transparent; color: var(--sb-ink); font-size: var(--sb-t3); font-weight: 500; text-overflow: ellipsis; }
@@ -220,7 +221,7 @@ svg { flex: none; }
 .sb-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .sb-carte { background: var(--sb-surface); border: 1px solid var(--sb-line); border-radius: var(--sb-r); padding: 24px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 /* Survol : la carte s'éclaircit d'un cran, sauf si elle porte un tableau ou un formulaire : là, c'est la ligne ou le champ qui répond. */
-.sb-carte { transition: background-color .2s ease; }
+.sb-carte { transition: background-color var(--sb-duree) var(--sb-courbe); }
 @media (hover: hover) { .sb-carte:not(:has(.t, form, .champ)):hover { --sb-surface: var(--sb-survol); } }
 .sb-carte--g24 { gap: 20px; }
 .sb-carte--g0 { gap: 0; }
@@ -286,7 +287,7 @@ form.sb-col > .sb-carte, .fenetre { position: relative; }
 
 /* L'arête du haut prend la lumière : une bordure, donc nette, et non une ombre. */
 :is(.bo, .ib, .ra, .qc, .fp):not(:where(.ib--nu)):is(:hover, :focus-visible), .tk:hover .ra { border-color: var(--sb-bouton-arete) var(--sb-bouton-bord) var(--sb-bouton-bord); box-shadow: var(--sb-relief); }
-:is(.bo, .bdo, .ib, .ra, .qc, .fp, .pagination a) { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease; }
+:is(.bo, .bdo, .ib, .ra, .qc, .fp, .pagination a) { transition: background-color var(--sb-duree) var(--sb-courbe), border-color var(--sb-duree) var(--sb-courbe), box-shadow var(--sb-duree) var(--sb-courbe), color var(--sb-duree) var(--sb-courbe); }
 /* Sur une carte, le support est plus clair : le bouton aussi. */
 .sb-carte, .fenetre { --sb-bouton: #383838; --sb-bouton-hover: #404040; --sb-bouton-bord: #5A5A5A; --sb-bouton-arete: #787878; }
 
@@ -301,7 +302,7 @@ form.sb-col > .sb-carte, .fenetre { position: relative; }
 .champ-groupe { border: 0; margin: 0; padding: 0; min-width: 0; }
 .champ-groupe legend { padding: 0; margin-bottom: 8px; }
 
-.fld { width: 100%; height: 54px; background: var(--sb-champ); color: var(--sb-ink); border: var(--sb-trait) solid var(--sb-champ-bord); border-radius: var(--sb-r); padding: 0 16px; font-size: var(--sb-t3); transition: border-color .15s ease; }
+.fld { width: 100%; height: 54px; background: var(--sb-champ); color: var(--sb-ink); border: var(--sb-trait) solid var(--sb-champ-bord); border-radius: var(--sb-r); padding: 0 16px; font-size: var(--sb-t3); transition: border-color var(--sb-duree) var(--sb-courbe); }
 .fld:hover { border-color: var(--sb-border-hover); }
 .fld:focus { outline: none; border-color: var(--sb-accent); background: var(--sb-creux); }
 .fld option { background: var(--sb-surface); color: var(--sb-ink); }
@@ -310,7 +311,7 @@ textarea.fld { height: auto; min-height: 132px; padding: 14px 16px; line-height:
 .fld[aria-invalid="true"], .fld.input-validation-error { border-color: var(--sb-err); }
 .fld--lecture { display: flex; align-items: center; color: var(--sb-ink-2); }
 
-.fw { height: 54px; background: var(--sb-champ); border: var(--sb-trait) solid var(--sb-champ-bord); border-radius: var(--sb-r); padding: 0 16px; transition: border-color .15s ease; display: flex; align-items: center; gap: 8px; color: var(--sb-ink-2); }
+.fw { height: 54px; background: var(--sb-champ); border: var(--sb-trait) solid var(--sb-champ-bord); border-radius: var(--sb-r); padding: 0 16px; transition: border-color var(--sb-duree) var(--sb-courbe); display: flex; align-items: center; gap: 8px; color: var(--sb-ink-2); }
 .fw:hover { border-color: var(--sb-border-hover); }
 .fw:focus-within { border-color: var(--sb-accent); background: var(--sb-creux); }
 .fw:has([aria-invalid="true"]), .fw:has(.input-validation-error) { border-color: var(--sb-err); }
@@ -340,7 +341,7 @@ input[type="file"]::file-selector-button { height: 36px; margin-right: 14px; pad
 .fp:is([aria-pressed="true"], [aria-current="true"], :has(:checked)) { background: var(--sb-plein); border-color: var(--sb-plein); box-shadow: none; color: var(--sb-sur-plein); font-weight: 600; }
 .fp:has(:focus-visible) { outline: 2px solid var(--sb-accent-texte); outline-offset: 3px; }
 /* Résultats estompés pendant une requête htmx */
-.resultats { display: flex; flex-direction: column; gap: 20px; transition: opacity .15s ease; }
+.resultats { display: flex; flex-direction: column; gap: 20px; transition: opacity var(--sb-duree) var(--sb-courbe); }
 .resultats.htmx-request { opacity: .55; }
 
 .seg { display: flex; gap: 2px; background: var(--sb-creux); border: 1px solid var(--sb-line); border-radius: var(--sb-r); padding: 3px; flex-wrap: wrap; }
@@ -371,7 +372,7 @@ fieldset.seg { margin: 0; min-width: 0; }
 .sb-kpi { flex: 1 1 200px; min-width: 0; min-height: 156px; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px; box-shadow: -1px 0 0 var(--sb-line), 0 -1px 0 var(--sb-line); }
 .sb-kpi:first-child { padding-left: 0; }
 .sb-kpi { position: relative; isolation: isolate; }
-.sb-kpi::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sb-surface); opacity: 0; transition: opacity .2s ease; }
+.sb-kpi::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sb-surface); opacity: 0; transition: opacity var(--sb-duree) var(--sb-courbe); }
 .sb-kpi:first-child::before { background: linear-gradient(90deg, transparent, var(--sb-surface) 40px); }   /* le texte y touche le bord : le gris arrive en fondu */
 @media (hover: hover) { .sb-kpi:hover::before { opacity: 1; } }
 .sb-kpi-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
@@ -401,7 +402,7 @@ fieldset.seg { margin: 0; min-width: 0; }
 /* En-tête : une bande à peine plus claire, arrondie aux deux bouts */
 .t thead th { background: var(--sb-surface-2); }
 .t thead th:first-child { border-radius: var(--sb-r) 0 0 var(--sb-r); } .t thead th:last-child { border-radius: 0 var(--sb-r) var(--sb-r) 0; }
-.t td { height: 62px; padding: 8px 16px; font-size: var(--sb-t3); border-bottom: 1px solid var(--sb-line-soft); transition: background-color .15s ease; }
+.t td { height: 62px; padding: 8px 16px; font-size: var(--sb-t3); border-bottom: 1px solid var(--sb-line-soft); transition: background-color var(--sb-duree) var(--sb-courbe); }
 .t tbody tr:last-child td { border-bottom: 0; }
 .t tbody tr:hover td { background: #2E2E2E; }
 /* La flèche d'une ligne n'a son fond qu'au survol de la ligne */
@@ -499,9 +500,9 @@ fieldset.seg { margin: 0; min-width: 0; }
 .photo-corps { gap: 16px; min-width: 0; }
 .photo-choix { cursor: pointer; position: relative; }
 .photo-choix:focus-within { outline: 2px solid var(--sb-accent); outline-offset: 2px; }
-.dessins { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
-.dessin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 6px 12px; border: 1px solid transparent; border-radius: var(--sb-r); background: none; color: var(--sb-ink-2); font: 500 var(--sb-t2) var(--sb-titre); cursor: pointer; }
-.dessin:hover { background: var(--sb-bo-hover); color: var(--sb-ink); }
+.dessins { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; }
+.dessin { width: 100%; max-width: 176px; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 10px; border: 1px solid var(--sb-champ-bord); border-radius: var(--sb-r); background: var(--sb-champ); color: var(--sb-ink-2); font: 500 var(--sb-t2) var(--sb-titre); cursor: pointer; }
+.dessin:hover { border-color: var(--sb-border-hover); background: var(--sb-surface-2); color: var(--sb-ink); }
 .dessin[aria-pressed="true"] { color: var(--sb-ink); }
 .dessin[aria-pressed="true"] .avatar { outline: 3px solid var(--sb-accent); outline-offset: 3px; }
 
@@ -559,14 +560,10 @@ fieldset.seg { margin: 0; min-width: 0; }
 .etape[aria-current="step"] { background: var(--sb-plein); color: var(--sb-sur-plein); }
 .etape[aria-current="step"] .etape-n { background: var(--sb-orange); color: var(--sb-on-accent); }
 
-/* Cartes de choix (radio natif) : des tuiles côte à côte ; la tuile choisie est pleine */
-.choix-groupe { display: grid; grid-template-columns: repeat(auto-fit, minmax(146px, 1fr)); gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
-.tc { position: relative; min-height: 168px; padding: 16px; border-radius: var(--sb-r); background: var(--sb-champ); border: 1px solid var(--sb-champ-bord); cursor: pointer; display: flex; flex-direction: column; gap: 14px; }
-/* Cartes carrées : largeur et hauteur identiques, quel que soit le texte. */
-.choix-groupe--carres { grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); }
-.choix-groupe--carres .tc { width: 100%; max-width: 240px; min-height: 0; aspect-ratio: 1; }
-.choix-groupe--lignes { grid-template-columns: minmax(0, 1fr); gap: 8px; } /* dans une fenêtre : une ligne par choix */
-.choix-groupe--lignes .tc { min-height: 0; padding: 12px 16px; flex-direction: row; align-items: center; }
+/* Cartes de choix (radio natif) : la carte choisie est pleine */
+.choix-groupe { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(184px, 100%), 1fr)); gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
+/* Toujours carrées, sur toutes les pages et dans les fenêtres : largeur et hauteur identiques, quel que soit le texte. */
+.tc { position: relative; width: 100%; max-width: 240px; aspect-ratio: 1; padding: 16px; border-radius: var(--sb-r); background: var(--sb-champ); border: 1px solid var(--sb-champ-bord); cursor: pointer; display: flex; flex-direction: column; gap: 14px; }
 .tc:hover { border-color: var(--sb-border-hover); background: var(--sb-surface-2); }
 .tc input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .tc:has(:focus-visible) { outline: 2px solid var(--sb-accent-texte); outline-offset: 3px; }
@@ -587,8 +584,8 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * { 
 form.sb-col > .sb-carte > :is(.sb-titre-carte, .sb-pile):first-child { grid-column: 1; grid-row: 1 / span 12; align-self: start; }
 form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child) > * + * + * { margin-top: 20px; }
 /* Cartes carrées : le titre passe au-dessus, pour en mettre trois ou quatre par ligne. */
-form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--carres) { display: flex; flex-direction: column; gap: 18px; }
-form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--carres) > * + * { margin-top: 0; }
+form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> .choix-groupe) { display: flex; flex-direction: column; gap: 18px; }
+form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> .choix-groupe) > * + * { margin-top: 0; }
 .sb-carte > form .champ, .sb-carte > form.champ { max-width: 560px; }
 .champ-aide { line-height: 1.4; }
 /* Deux champs côte à côte : libellés, champs et aides alignés ligne à ligne, même si un libellé passe sur deux lignes */
@@ -636,7 +633,7 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 .hg-col:is(:hover, :focus) { z-index: 2; } .hg-col:is(:hover, :focus) .hg-fosse { background: rgba(255,255,255,.035); }
 .hg-col:is(:hover, :focus) :is(.hg-libelle, .hg-valeur), .hg-cols:not(:hover, :focus-within) .hg-col--active :is(.hg-libelle, .hg-valeur) { color: var(--sb-ink); }
 .hg--courbe .hg-col:is(:hover, :focus) .hg-barre::before, .hg--courbe .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre::before { left: -7px; top: -7px; width: 14px; height: 14px; border: 3px solid var(--sb-surface); background: var(--sb-orange); box-shadow: 0 0 0 2px var(--sb-orange); }
-.hg-col:is(:hover, :focus) .hg-bulle { visibility: visible; }
+.hg-col:is(:hover, :focus) .hg-bulle { visibility: visible; opacity: 1; }
 .hg-col:focus-visible { outline: 2px solid var(--sb-accent-texte); outline-offset: -2px; border-radius: var(--sb-r); }
 
 /* Barres : hachurées, reliées par une pente, un repère au-dessus ; libellé et valeur en tête de colonne, un filet entre les colonnes.
@@ -729,8 +726,37 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 /* ---------- 14. Squelette de chargement (§7) ---------- */
 .sk { background: linear-gradient(90deg, var(--sb-surface-2) 0%, var(--sb-sk-hi) 50%, var(--sb-surface-2) 100%); background-size: 200% 100%; animation: skp 1.4s ease-in-out infinite; border-radius: var(--sb-r); }
 @keyframes skp { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .sb-carte, .sb-kpi::before, .t td, .tr { transition: none; } }
-@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+/* ---------- Mouvements ---------- */
+/* Seulement les éléments dont la couleur change elle-même : posée aussi sur leurs enfants, la transition se ferait en deux temps. */
+:where(a, .np, .sb-groupe-titre, .rech-bouton, .cb, .cb-case, .seg-btn, .dessin, .op, .op-icone, .tk-suite, .sb-role, .faq-question, .tc-rond, .tc-desc, .tc-tag, .hg-libelle, .hg-valeur, .hg-fosse), .tc-rond::after {
+  transition: color var(--sb-duree) var(--sb-courbe), background-color var(--sb-duree) var(--sb-courbe), border-color var(--sb-duree) var(--sb-courbe); }
+.hg-bulle { opacity: 0; transition: opacity var(--sb-duree) var(--sb-courbe), visibility var(--sb-duree); }
+.hg--courbe .hg-barre::before { transition: background-color var(--sb-duree) var(--sb-courbe), border-color var(--sb-duree) var(--sb-courbe); }
+/* Résultats remplacés par htmx : ils arrivent en fondu. */
+:is(.resultats, .tdb-contenu) > .htmx-added { opacity: 0; }
+:is(.resultats, .tdb-contenu) > * { transition: opacity var(--sb-duree) var(--sb-courbe), background-color var(--sb-duree) var(--sb-courbe); }
+/* D'une page à l'autre : fondu, l'entrée active du menu glisse, la fenêtre se pose. Sans effet sur un navigateur qui ne connaît pas. */
+@view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }   /* un clic pendant le fondu n'est pas perdu */
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--sb-duree); animation-timing-function: var(--sb-courbe); }
+.sb-app:not(:has(.voile)) .sb-nav-lien[aria-current="page"] { view-transition-name: menu-actif; }
+.fenetre { view-transition-name: fenetre; }
+::view-transition-new(fenetre):only-child { animation-name: fenetre-pose; }
+@keyframes fenetre-pose { from { opacity: 0; transform: translateY(12px); } }
+/* Graphiques et jauges : ils se dessinent une fois, à l'arrivée. */
+@keyframes sb-pousse-x { from { transform: scaleX(0); } }
+@keyframes sb-pousse-y { from { transform: scaleY(0); } }
+@keyframes sb-apparait { from { opacity: 0; } }
+@keyframes sb-deroule { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px); } }
+.jauge > span { transform-origin: left; animation: sb-pousse-x .8s var(--sb-courbe); }
+.hg--barres .hg-barre { transform-origin: bottom; animation: sb-pousse-y .7s var(--sb-courbe); }
+.hg--barres .hg-trace, .hg--courbe .hg-barre { animation: sb-apparait .9s var(--sb-courbe); }
+.hg--courbe .hg-trace { animation: sb-deroule .9s var(--sb-courbe); }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 .sk-kpi-val { height: 32px; width: 75%; }
 .sk-kpi-sous { height: 16px; width: 45%; }
 .sk-rond { width: 36px; height: 36px; border-radius: var(--sb-r); flex: none; }
@@ -761,7 +787,7 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 .faq-question { min-height: 52px; padding: 14px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; list-style: none; cursor: pointer; font-size: var(--sb-t3); font-weight: 500; color: var(--sb-ink); }
 .faq-question::-webkit-details-marker { display: none; }
 .faq-question:hover { color: var(--sb-accent-texte); }
-.faq-question > svg { flex: none; color: var(--sb-ink-3); transition: transform .18s ease; }
+.faq-question > svg { flex: none; color: var(--sb-ink-3); transition: transform var(--sb-duree) var(--sb-courbe); }
 .faq-rubrique[open] > .faq-question > svg { transform: rotate(180deg); }
 .faq-reponse { max-width: 68ch; padding: 0 0 18px; font-size: var(--sb-t3); line-height: 1.6; color: var(--sb-ink-2); text-wrap: pretty; }
 
@@ -833,7 +859,6 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 .cx-atouts { list-style: none; margin: 12px 0 0; padding: 0; display: flex; }
 .cx-atouts li { width: 172px; padding: 4px 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; text-wrap: balance; font-family: var(--sb-titre); font-size: var(--sb-t3); font-weight: 600; line-height: 1.3; }
 .cx-atouts li:first-child { padding-left: 0; width: 152px; }
-.cx-atouts li + li { border-left: 1px solid #5A5A5A; }
 .cx-orange { fill: var(--sb-orange); }
 /* Cadre du formulaire : une plaque pleine, un ton au-dessus du fond, dont la découpe fait le contour ; pas de bordure. Les coins sont
    des dessins de taille fixe, le trait du bas (2 px) s'allonge entre eux. */
@@ -860,12 +885,12 @@ form.sb-col > .sb-carte:has(> .sb-titre-carte:first-child):has(> .choix-groupe--
 
 /* Champ à libellé flottant : le libellé est dans le champ, puis monte sur la bordure supérieure au focus ou une fois rempli. */
 .cx-flottant { --cx-contour: var(--sb-border); position: relative; height: 66px; padding: 0 12px 0 20px; display: flex; align-items: center; gap: 8px;
-  background: transparent; border: 2px solid var(--cx-contour); border-radius: 12px; transition: border-color .15s ease; }
+  background: transparent; border: 2px solid var(--cx-contour); border-radius: 12px; transition: border-color var(--sb-duree) var(--sb-courbe); }
 .cx-flottant:hover { --cx-contour: var(--sb-border-hover); }
 .cx-flottant:focus-within { --cx-contour: var(--sb-accent-texte); }
 .cx-flottant:has([aria-invalid="true"]), .cx-flottant:has(.input-validation-error) { --cx-contour: var(--sb-err); }
 .cx-flottant label, .cx-libelle { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); padding: 0 6px; background: var(--sb-surface);
-  color: var(--sb-ink-3); font-size: var(--sb-t3); line-height: 1; pointer-events: none; transition: top .15s ease, font-size .15s ease, color .15s ease; }
+  color: var(--sb-ink-3); font-size: var(--sb-t3); line-height: 1; pointer-events: none; transition: top var(--sb-duree) var(--sb-courbe), font-size var(--sb-duree) var(--sb-courbe), color var(--sb-duree) var(--sb-courbe); }
 .cx-flottant:focus-within label, .cx-saisie:not(:placeholder-shown) + label, .cx-flottant--lecture .cx-libelle { top: -1px; font-size: var(--sb-t1); color: var(--sb-ink-2); }
 .cx-flottant:focus-within label { color: var(--sb-accent-texte); }
 .cx-flottant--lecture:hover { --cx-contour: var(--sb-border); }

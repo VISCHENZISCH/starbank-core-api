@@ -50,7 +50,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 
 Étoile régulière à cinq pointes vives, orbite fermée qui passe derrière puis devant elle, texte en Oxanium ExtraBold (OFL) vectorisé. Aplats, aucun effet 3D. Version pour fond clair : `docs/images/logo-starbank-fond-clair.svg`.
 
-`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts séparés par des filets de 1 px. Une lame orange en biais la sépare du formulaire : 12 px en haut, 3 px en bas, sans filet ni bordure. Le bas de la photo se fond dans le voile sombre, sans décor. Le formulaire est posé sur une plaque pleine `#262626` aux angles coupés, sans bordure, avec quatre coins dessinés (`_CadreConnexion.cshtml`) : traits de 2 px `#8C8C8C`, sur des pixels entiers, et quelques touches orange. Le formulaire ne touche jamais le cadre. Partie commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Masquée sur mobile.
+`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts, sans filet entre eux. Une lame orange en biais la sépare du formulaire : 12 px en haut, 3 px en bas, sans filet ni bordure. Le bas de la photo se fond dans le voile sombre, sans décor. Le formulaire est posé sur une plaque pleine `#262626` aux angles coupés, sans bordure, avec quatre coins dessinés (`_CadreConnexion.cshtml`) : traits de 2 px `#8C8C8C`, sur des pixels entiers, et quelques touches orange. Le formulaire ne touche jamais le cadre. Partie commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Masquée sur mobile.
 
 ## 3. Espacement : un rythme de 8 px
 
@@ -89,6 +89,7 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 - **Notifications :** la cloche au trait, 28 px, sans plaque (`.ib--nu`) ; un point rouge (`#F5203A`), détaché en haut à droite, quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
+- **Mouvements :** une seule durée, `--sb-duree` (0,3 s), pour les survols, les changements d'état et le fondu d'une page à l'autre ; l'entrée active du menu glisse. Les graphiques et les jauges se dessinent une fois, à l'arrivée (moins d'une seconde). Au survol, seules les couleurs changent, jamais d'ombre portée. Rien ne bouge si le poste demande de réduire les animations.
 - Aucune ombre portée dans la page. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).
 
 ## 6. Inventaire des composants existants
@@ -113,7 +114,7 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · sans carte, filets de 1 px en haut, en bas et entre les chiffres |
 | Tableau de données | `project/Liste-clients.dc.html` | `.t` · en-tête en bande grise · séparateurs 1 px |
 | Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
-| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · tuiles côte à côte, la choisie pleine. Rôles d'un employé : carrés, trois ou quatre par ligne sur ordinateur, 188 px de côté au moins et 240 au plus (`.choix-groupe--carres`) |
+| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · **toujours carrées**, sur toutes les pages et dans les fenêtres : 184 px de côté au moins, 240 au plus ; la choisie est pleine. Les dessins de « Mes paramètres » (`.dessin`) sont carrés aussi |
 | Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>`, étape courante pleine, numéro orange |
 | Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` · curseur sur le champ en erreur, sinon le premier champ, sinon les boutons, jamais sur la croix · boutons à droite · succès : coche et croix sur la même ligne, titre dessous |
 | Barre latérale + barre supérieure | `project/Tableau-de-bord.dc.html` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |

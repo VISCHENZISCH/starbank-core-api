@@ -217,9 +217,16 @@ sudo docker logs --tail 30 api-bancaire        # doit finir par « Now listening
 # Depuis le back-office, par le flux 3, en vérifiant le certificat avec l'autorité interne
 sudo docker cp /opt/starlab/db/starbank/ca/ca.crt intranet-rh:/tmp/starlab-ca.crt
 sudo docker exec intranet-rh curl -sS --cacert /tmp/starlab-ca.crt https://10.10.20.20/health
+
+# Horloge du VPS : les conteneurs utilisent la sienne
+timedatectl    # attendu : « System clock synchronized: yes » et « NTP service: active »
 ```
 
-La dernière commande doit répondre `Healthy`. Attention : `/health` ne teste pas la base. Si `intranet-rh` n'a pas `curl`, la variante
+L'horloge compte : un code à 6 chiffres change toutes les 30 secondes, et le journal d'audit est daté par l'API. Si elle
+n'est pas synchronisée, Jules l'active avec `sudo timedatectl set-ntp true`, puis on relance `timedatectl`. Le fuseau du
+VPS n'a pas d'importance : l'API enregistre en UTC et les écrans affichent l'heure du Bénin (UTC+1).
+
+La commande `curl` doit répondre `Healthy`. Attention : `/health` ne teste pas la base. Si `intranet-rh` n'a pas `curl`, la variante
 `sudo docker exec intranet-rh wget -qO- --no-check-certificate https://10.10.20.20/health` prouve le chemin
 réseau, mais pas le certificat.
 

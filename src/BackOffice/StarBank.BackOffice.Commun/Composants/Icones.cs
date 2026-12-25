@@ -85,6 +85,11 @@ public static class Icones
         ["coche"] = Trace("M4.75 12.75 9.5 17.5 19.5 7"),
         ["fermer"] = Trace("M6 6l12 12M18 6 6 18"),
         // Objets de la banque
+        // Compte coupé : une personne et un sens interdit. Mot de passe provisoire : un champ masqué et une horloge.
+        ["compte-coupe"] = Rond(9.75, 7.25, 4) + Trace("M11.6 13.9a11 11 0 0 0-1.85-.15c-4 0-7.25 1.9-7.25 4.65 0 1.1.9 2 2 2h6.6") + Rond(17.5, 16.75, 4.5) + Trace("m14.4 13.65 6.2 6.2"),
+        ["mdp-provisoire"] = Fond("M5.25 4.5h13.5a2.75 2.75 0 0 1 2.75 2.75v3.4a6 6 0 0 0-9.9 5.35H5.25a2.75 2.75 0 0 1-2.75-2.75v-6A2.75 2.75 0 0 1 5.25 4.5Z")
+            + Trace("M10 16H5.25a2.75 2.75 0 0 1-2.75-2.75v-6A2.75 2.75 0 0 1 5.25 4.5h13.5a2.75 2.75 0 0 1 2.75 2.75v1.9") + Point(6.75, 10.25, 1.25) + Point(11, 10.25, 1.25)
+            + Rond(17.5, 16.75, 4.5, false) + Trace("M17.5 14.4v2.5l1.6 1"),
         ["cle"] = Rond(8, 16, 4.75) + Trace("M11.4 12.6 20.5 3.5M16 8l3.25 3.25"),
         ["especes"] = Cadre(2.5, 5.5, 19, 13, teinte: false) + Rond(12, 12, 3) + Point(6.5, 12, 1) + Point(17.5, 12, 1),
         ["document"] = Forme("M13.5 3H7.75A2.75 2.75 0 0 0 5 5.75v12.5A2.75 2.75 0 0 0 7.75 21h8.5A2.75 2.75 0 0 0 19 18.25V8.5L13.5 3Z") + Trace("M13.5 3v3.5a2 2 0 0 0 2 2H19M9 13h6M9 16.75h4"),

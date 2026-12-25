@@ -47,7 +47,7 @@ public sealed class KpiTagHelper : TagHelper
         ["DÉCISIONS"] = "balance", ["VALIDÉES"] = "coche", ["REJETÉES"] = "fermer", ["MONTANT VALIDÉ"] = "coche", ["MONTANT REJETÉ"] = "fermer",
         ["LIGNES DU RELEVÉ"] = "liste", ["RAPPROCHÉES"] = "balance", ["À EXPLIQUER"] = "alerte", ["JUSTIFIÉES"] = "document",
         ["ÉVÉNEMENTS"] = "liste", ["ACTIONS SENSIBLES"] = "bouclier", ["REFUS ET ERREURS"] = "alerte",
-        ["EMPLOYÉS"] = "employe", ["EMPLOYÉS ACTIFS"] = "employe", ["DÉSACTIVÉS"] = "cadenas", ["MOTS DE PASSE PROVISOIRES"] = "cle",
+        ["EMPLOYÉS"] = "employe", ["EMPLOYÉS ACTIFS"] = "employe", ["DÉSACTIVÉS"] = "compte-coupe", ["MOTS DE PASSE PROVISOIRES"] = "mdp-provisoire",
         ["CONNECTÉS AUJOURD'HUI"] = "employe", ["SESSIONS OUVERTES"] = "ecran", ["CONNEXIONS 24 H"] = "cle", ["INCIDENTS 24 H"] = "alerte",
     };
 

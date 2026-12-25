@@ -419,3 +419,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Tests sur un vrai PostgreSQL ajoutés à GitHub : demandes simultanées, annulation d'une action sans trace, double envoi. Nouveau test : un modèle modifié sans migration est signalé |
 | 25/12/2026 | Page de connexion : retour de la lame orange en biais ; le cadre du formulaire est gardé |
 | 25/12/2026 | Fiche employé : bouton « Changer le rôle », avec motif obligatoire ; le rôle demandé est noté dans l'audit. Tâche C10 ajoutée (lien à usage unique) |
+| 25/12/2026 | Back-office : cartes de choix toutes carrées, icônes « Désactivés » et « Mots de passe provisoires », transitions fluides, connexion sans filet entre les atouts ; contrôle de l'horloge du VPS ajouté au guide de déploiement |
