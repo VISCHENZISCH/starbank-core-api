@@ -17,6 +17,9 @@ public class EmployeDto
     public bool Actif { get; set; }
     public bool DoitChangerMotDePasse { get; set; }
 
+    /// <summary>Adresse professionnelle ; présente seulement dans les réponses de gestion des employés.</summary>
+    public string? Email { get; set; }
+
     /// <summary>Date de création du compte (UTC).</summary>
     public DateTime CreeLe { get; set; }
 
@@ -31,6 +34,14 @@ public class EmployeDto
 
     /// <summary>Vrai après trop d'échecs de code : seule une réinitialisation par un administrateur débloque.</summary>
     public bool SecondFacteurBloque { get; set; }
+
+    /// <summary>Pour la gestion des employés : avec l'adresse e-mail, absente des réponses de connexion.</summary>
+    internal static EmployeDto PourGestion(Employe e)
+    {
+        var dto = From(e);
+        dto.Email = e.Email;
+        return dto;
+    }
 
     internal static EmployeDto From(Employe e) => new()
     {
@@ -76,14 +87,29 @@ public class EmployeListeDto
 }
 
 [XmlRoot("NouvelEmploye")]
-public class NouvelEmployeRequest
+public class NouvelEmployeRequest : IValidatableObject
 {
     [Required, StringLength(20)] public string Matricule { get; set; } = string.Empty;
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
     /// <summary>Lettres sans accent, chiffres, point, tiret et soulignement : lisible sans ambiguïté dans le journal d'audit.</summary>
     [Required, StringLength(50), RegularExpression("^[A-Za-z0-9._-]+$", ErrorMessage = "L'identifiant n'accepte que des lettres sans accent, des chiffres, le point, le tiret et le soulignement.")]
     public string Login { get; set; } = string.Empty;
-    [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)] public string MotDePasse { get; set; } = string.Empty;
+
+    /// <summary>Adresse professionnelle. Sans mot de passe provisoire, l'employé y reçoit un lien pour choisir le sien.</summary>
+    [StringLength(255)] public string? Email { get; set; }
+
+    /// <summary>Mot de passe provisoire ; vide : un lien est envoyé à <see cref="Email"/>.</summary>
+    [StringLength(PolitiqueMotDePasse.LongueurMax)] public string? MotDePasse { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
+    {
+        var email = !string.IsNullOrWhiteSpace(Email);
+        if (email && !ModifierCourrielRequest.AdresseValide(Email))
+            yield return new ValidationResult(ModifierCourrielRequest.MessageAdresse, [nameof(Email)]);
+        if (string.IsNullOrEmpty(MotDePasse) ? !email : MotDePasse.Length < PolitiqueMotDePasse.LongueurMin)
+            yield return new ValidationResult(
+                $"Indiquez une adresse e-mail, ou un mot de passe provisoire d'au moins {PolitiqueMotDePasse.LongueurMin} caractères.", [nameof(MotDePasse)]);
+    }
 
     /// <summary>Nullable : un rôle absent est refusé (400) au lieu de valoir Guichetier par défaut.</summary>
     [Required] public Role? Role { get; set; }
@@ -107,6 +133,26 @@ public class ChangementEtatRequest : IValidatableObject
     public string Motif { get; set; } = string.Empty;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext contexte) => Common.Motif.Verifier(Motif);
+}
+
+/// <summary>Nouvelle adresse e-mail d'un employé ; vide pour la retirer.</summary>
+[XmlRoot("ModificationCourriel")]
+public class ModifierCourrielRequest : IValidatableObject
+{
+    public const string MessageAdresse = "Adresse e-mail invalide.";
+
+    [StringLength(255)] public string? Email { get; set; }
+    public string Motif { get; set; } = string.Empty;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
+    {
+        foreach (var erreur in Common.Motif.Verifier(Motif)) yield return erreur;
+        if (!string.IsNullOrWhiteSpace(Email) && !AdresseValide(Email)) yield return new ValidationResult(MessageAdresse, [nameof(Email)]);
+    }
+
+    /// <summary>Une adresse seule : ni nom affiché, ni espace.</summary>
+    internal static bool AdresseValide(string? email) =>
+        email?.Trim() is { } a && System.Net.Mail.MailAddress.TryCreate(a, out var lue) && lue.Address == a && !a.Any(char.IsWhiteSpace);
 }
 
 [XmlRoot("Reinitialisation")]

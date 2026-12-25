@@ -28,7 +28,7 @@
             <sb-pastille statut="@vue.Statut.Statut">@vue.Statut.Libelle</sb-pastille>
             @if (vue.Provisoire)
             {
-                <sb-pastille statut="Attente">Mot de passe provisoire</sb-pastille>
+                <sb-pastille statut="Attente">Mot de passe à choisir</sb-pastille>
             }
         </div>
     </div>
@@ -44,6 +44,10 @@
                     <div><dt>@i.Terme</dt><dd class="@(i.Mono ? "mono" : null)">@i.Valeur</dd></div>
                 }
             </dl>
+            @if (vue.PeutModifierCourriel)
+            {
+                <sb-bouton variante="Secondaire" href="@vue.Adresse(ActionCompte.ModifierCourriel)" compact class="self-start">@(vue.Email is null ? "Ajouter l'e-mail" : "Modifier l'e-mail")</sb-bouton>
+            }
         </section>
 
         <section aria-labelledby="t-journal" class="sb-carte">
@@ -136,7 +140,7 @@
         {
             <section aria-labelledby="t-mdp" class="sb-carte">
                 <h2 id="t-mdp" class="sb-titre-carte">Première connexion</h2>
-                <p class="sb-aide">L'employé n'a pas encore choisi son mot de passe. À sa première connexion, le back-office lui demandera d'en choisir un.</p>
+                <p class="sb-aide">L'employé n'a pas encore choisi son mot de passe. Il le fait avec le lien reçu par e-mail ou, avec un mot de passe provisoire, à sa première connexion.</p>
             </section>
         }
     </div>
@@ -178,6 +182,15 @@
                 {
                     <p id="role-err" class="champ-erreur" role="alert">@erreurRole</p>
                 }
+            }
+            @if (action == ActionCompte.ModifierCourriel)
+            {
+                <sb-champ for="Email" libelle="Nouvelle adresse e-mail" type="email" maxlength="@AdresseCourriel.Max" autocomplete="off" placeholder="ex. prenom.nom@mail.bj"
+                          aide="Laissez vide pour retirer l'adresse." />
+            }
+            @if (action == ActionCompte.ReinitialiserMotDePasse)
+            {
+                <partial name="_ModesMotDePasse" model="vue.Modes(Model.Mode)" />
             }
             <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueFicheEmploye.MotifMax"
                       aide="Entre 20 et 500 caractères : le motif est lu par l'audit."

@@ -121,6 +121,34 @@ Content-Type: application/xml
   <Role>Guichetier</Role>
 </ChangementRole>
 
+### Changer l'adresse e-mail d'un employé (l'ancienne est prévenue)
+PUT {{host}}/api/employes/{{employeId}}/courriel
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ModificationCourriel>
+  <Email>prenom.nom@mail.bj</Email>
+  <Motif>Adresse communiquée par l'employé au service RH</Motif>
+</ModificationCourriel>
+
+### Envoyer un lien pour choisir son mot de passe (15 minutes, une seule fois)
+POST {{host}}/api/employes/{{employeId}}/lien-mot-de-passe
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ChangementEtat>
+  <Motif>Mot de passe oublié, identité vérifiée au guichet RH</Motif>
+</ChangementEtat>
+
+### Choisir son mot de passe avec le lien reçu (sans jeton d'accès)
+POST {{host}}/api/auth/choix-mot-de-passe
+Content-Type: application/xml
+
+<ChoixMotDePasse>
+  <Jeton>les 43 caractères après le # du lien</Jeton>
+  <NouveauMotDePasse>Nouveau-Mot-De-Passe-2026</NouveauMotDePasse>
+</ChoixMotDePasse>
+
 ### Donner un mot de passe provisoire
 POST {{host}}/api/employes/{{employeId}}/reinitialiser-mot-de-passe
 Authorization: Bearer {{jeton}}

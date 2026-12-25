@@ -70,6 +70,24 @@ public class Employe
     /// <summary>Fin du verrouillage après trop de mots de passe erronés ; null si le compte n'est pas verrouillé.</summary>
     public DateTime? VerrouilleJusqua { get; set; }
 
+    /// <summary>Adresse professionnelle, pour recevoir un lien de mot de passe ; nulle si elle n'est pas connue.</summary>
+    public string? Email { get; set; }
+
+    // ---------- Lien à usage unique pour choisir son mot de passe ----------
+
+    public static readonly TimeSpan DureeLien = TimeSpan.FromMinutes(15);
+
+    /// <summary>Empreinte (SHA-256) du seul lien valable ; jamais le lien. Un nouveau lien remplace l'ancien, l'usage l'efface.</summary>
+    public string? LienEmpreinte { get; private set; }
+
+    public DateTime? LienExpireLe { get; private set; }
+
+    public void PoserLien(string empreinte, DateTime maintenant) => (LienEmpreinte, LienExpireLe) = (empreinte, maintenant + DureeLien);
+
+    public void AnnulerLien() => (LienEmpreinte, LienExpireLe) = (null, null);
+
+    public bool LienUtilisable(DateTime maintenant) => Actif && LienEmpreinte is not null && LienExpireLe > maintenant;
+
     // Employe 0..1 -- conseiller de --> 0..* Client
     public ICollection<Client> ClientsConseilles { get; set; } = new List<Client>();
 

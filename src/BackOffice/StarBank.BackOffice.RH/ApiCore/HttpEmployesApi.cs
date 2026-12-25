@@ -38,7 +38,7 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
         var corps = new NouvelEmployeRequete
         {
             Matricule = demande.Matricule, Nom = demande.Nom, Login = demande.Login,
-            MotDePasse = demande.MotDePasseProvisoire, Role = demande.Role
+            Email = demande.Email, MotDePasse = demande.MotDePasseProvisoire, Role = demande.Role
         };
         try
         {
@@ -73,6 +73,13 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
     public Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
         ActionAsync($"api/employes/{id}/reinitialiser-second-facteur", new ChangementEtatRequete { Motif = motif }, ct);
 
+    public Task<ResultatChangementEmploye> EnvoyerLienAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
+        ActionAsync($"api/employes/{id}/lien-mot-de-passe", new ChangementEtatRequete { Motif = motif }, ct);
+
+    public Task<ResultatChangementEmploye> ModifierCourrielAsync(AuteurRH auteur, Guid id, string? email, string motif, CancellationToken ct) =>
+        ActionAsync(() => PutAsync<ModificationCourrielRequete, EmployeXml>($"api/employes/{id}/courriel",
+            new ModificationCourrielRequete { Email = email, Motif = motif }, ct));
+
     private Task<ResultatChangementEmploye> ActionAsync<TCorps>(string chemin, TCorps corps, CancellationToken ct) =>
         ActionAsync(() => PostAsync<TCorps, EmployeXml>(chemin, corps, ct));
 
@@ -104,7 +111,8 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
         e.Id, e.Matricule, e.Nom, e.Login, e.Role, e.Actif, e.DoitChangerMotDePasse,
         e.DerniereConnexion is { } c ? Instant(c) : null,
         e.SecondFacteurBloque ? EtatSecondFacteur.Bloque : e.SecondFacteurActif ? EtatSecondFacteur.Actif : EtatSecondFacteur.AEnroler,
-        string.IsNullOrWhiteSpace(e.DerniereAdresseIp) ? null : e.DerniereAdresseIp.Trim());
+        string.IsNullOrWhiteSpace(e.DerniereAdresseIp) ? null : e.DerniereAdresseIp.Trim(),
+        string.IsNullOrWhiteSpace(e.Email) ? null : e.Email);
 
     /// <summary>Libellé lisible d'une entrée du journal d'audit.</summary>
     private static EvenementEmploye Evenement(EntreeJournalXml e)
@@ -112,13 +120,16 @@ public sealed class HttpEmployesApi(HttpClient http) : XmlApiClient(http), IEmpl
         var refuse = !e.Resultat.StartsWith('2');
         var (libelle, sensible) = e.Action switch
         {
-            "POST api/employes" => (e.Resultat == "200" ? "Création du compte (envoi répété)" : "Création du compte · mot de passe provisoire", false),
+            "POST api/employes" => (e.Resultat == "200" ? "Création du compte (envoi répété)" : "Création du compte", false),
             var a when a.Contains("/desactiver") => ("Désactivation du compte", true),
             var a when a.Contains("/reactiver") => ("Réactivation du compte", false),
             var a when a.Contains("/reinitialiser-mot-de-passe") => ("Réinitialisation du mot de passe", true),
+            var a when a.Contains("/lien-mot-de-passe") => ("Envoi d'un lien de mot de passe", true),
+            var a when a.Contains("/courriel") => ("Modification de l'adresse e-mail", true),
             var a when a.Contains("/reinitialiser-second-facteur") => ("Réinitialisation du second facteur", true),
             var a when a.Contains("/role") => ("Changement de rôle", true),
             var a when a.Contains("api/auth/second-facteur") => ("Code du second facteur", false),
+            var a when a.Contains("api/auth/choix-mot-de-passe") => ("Mot de passe choisi avec un lien", false),
             var a when a.Contains("api/auth/connexion") => ("Connexion", false),
             _ => (e.Action, false)
         };

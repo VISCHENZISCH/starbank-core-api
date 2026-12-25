@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
 using StarBank.BackOffice.Avatars;
+using StarBank.BackOffice.Cache;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.ApiCore.Avatars;
@@ -41,7 +42,7 @@ builder.Services.AjouterClientApi<ITableauDeBordApi, HttpTableauDeBordApi, FakeT
 builder.Services.AjouterClientApi<IAvatarsApi, HttpAvatarsApi, FakeAvatarsApi>(builder.Configuration, "Avatars");
 builder.Services.AddScoped<ServiceAvatars>();
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddMemoryCache();
+builder.AjouterCache();
 builder.Services.AddSingleton<ConnexionsEnAttente>();
 builder.Services.AddSingleton<ChangementsMotDePasseEnAttente>();
 builder.Services.AddSingleton<StarBank.BackOffice.Commun.Securite.EssaisMotDePasse>();
@@ -86,6 +87,7 @@ builder.Services.AddRazorPages(o =>
         o.Conventions.AuthorizeAreaFolder(module.Nom, "/", module.PolicyRequise);
     o.Conventions.AllowAnonymousToPage("/Connexion");
     o.Conventions.AllowAnonymousToPage("/ChangerMotDePasse"); // sans session : jeton provisoire côté serveur seulement
+    o.Conventions.AllowAnonymousToPage("/ChoisirMotDePasse"); // sans session : le lien reçu par e-mail tient lieu de preuve
     o.Conventions.AllowAnonymousToPage("/Error");
 });
 

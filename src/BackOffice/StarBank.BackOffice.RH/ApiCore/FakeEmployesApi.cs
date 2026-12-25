@@ -65,7 +65,7 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
             Employe = new Employe(e.Id, e.Matricule, e.Nom, e.Login, e.Role, e.Actif, e.DoitChangerMotDePasse,
                 e.DoitChangerMotDePasse ? null : Il_y_a(i % 2, i),
                 e.DoitChangerMotDePasse ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif,
-                e.DoitChangerMotDePasse ? null : AdresseDe(i)),
+                e.DoitChangerMotDePasse ? null : AdresseDe(i), $"{e.Login}@starbank.example"),
             EntreLe = aujourdhui.AddDays(-(400 + i * 170)),
         }).ToList();
         liste.AddRange(Agence.Select(a => new Etat
@@ -73,13 +73,14 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
             Employe = new Employe(IdDe(a.N), a.Matricule, a.Nom, a.Login, a.Role, a.Actif, a.Provisoire,
                 a.Jours is { } j ? Il_y_a(j, a.N) : null,
                 a.N == 1011 ? EtatSecondFacteur.Bloque : a.Jours is null ? EtatSecondFacteur.AEnroler : EtatSecondFacteur.Actif,
-                a.Jours is null ? null : a.N == 1011 ? "192.168.1.77" : AdresseDe(a.N)),
+                a.Jours is null ? null : a.N == 1011 ? "192.168.1.77" : AdresseDe(a.N),
+                a.N == 1006 ? null : $"{a.Login}@starbank.example"),
             EntreLe = aujourdhui.AddDays(-(a.Provisoire ? 2 : 200 + a.N % 37 * 31)),
         }));
         foreach (var e in liste)
         {
             var creation = new DateTimeOffset(e.EntreLe!.Value.ToDateTime(new TimeOnly(9, 0)), Format.HeureAgence);
-            e.Journal.Add(new(creation, "rh.01", "Création du compte · mot de passe provisoire", false));
+            e.Journal.Add(new(creation, "rh.01", "Création du compte", false));
             if (!e.Employe.Actif)
                 e.Journal.Add(new(creation.AddDays(150), "rh.01", "Désactivation du compte", true));
         }
@@ -120,8 +121,8 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
                 return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Seul un administrateur peut attribuer le rôle Administrateur."));
             if (d.Role == RolesApi.Comptable && !auteur.Administrateur)
                 return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Seul un administrateur peut attribuer le rôle Comptable."));
-            if (d.MotDePasseProvisoire.Length < 12)
-                return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Le mot de passe provisoire doit faire au moins 12 caractères."));
+            if (d.MotDePasseProvisoire is null ? d.Email is null : d.MotDePasseProvisoire.Length < 12)
+                return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Refuse, Refus: "Indiquez une adresse e-mail, ou un mot de passe provisoire d'au moins 12 caractères."));
 
             var liste = _employes.Value;
             if (liste.Any(e => string.Equals(e.Employe.Matricule, d.Matricule, StringComparison.OrdinalIgnoreCase)))
@@ -133,10 +134,10 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
             var id = Guid.NewGuid();
             var etat = new Etat
             {
-                Employe = new Employe(id, d.Matricule, d.Nom, d.Login, d.Role, true, true, null, EtatSecondFacteur.AEnroler),
+                Employe = new Employe(id, d.Matricule, d.Nom, d.Login, d.Role, true, true, null, EtatSecondFacteur.AEnroler, Email: d.Email),
                 EntreLe = DateOnly.FromDateTime(Format.EnAgence(maintenant).DateTime),
             };
-            etat.Journal.Add(new(maintenant, auteur.Login, "Création du compte · mot de passe provisoire", false));
+            etat.Journal.Add(new(maintenant, auteur.Login, "Création du compte", false));
             liste.Add(etat);
             _creations[d.Cle] = id;
             return Task.FromResult(new ResultatCreationEmploye(IssueCreationEmploye.Cree, id));
@@ -185,6 +186,29 @@ public sealed class FakeEmployesApi(IOptions<DemoOptions> demo, TimeProvider hor
             Tracer(cible, auteur, "Réinitialisation du mot de passe · mot de passe provisoire", true, motif);
             return Fait;
         });
+
+    public Task<ResultatChangementEmploye> EnvoyerLienAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
+        Agir(auteur, id, motif, "envoyer un lien de mot de passe à", (_, cible) =>
+        {
+            if (!PeutEcrire(auteur, cible)) return Refus("Second facteur non enrôlé : seul un administrateur peut envoyer un lien de mot de passe à ce compte.");
+            if (!cible.Employe.Actif) return Refus("Ce compte est désactivé : réactivez-le avant d'envoyer un lien.");
+            if (cible.Employe.Email is null) return Refus("Cet employé n'a pas d'adresse e-mail.");
+            Tracer(cible, auteur, "Envoi d'un lien de mot de passe", true, motif);
+            return Fait;
+        });
+
+    public Task<ResultatChangementEmploye> ModifierCourrielAsync(AuteurRH auteur, Guid id, string? email, string motif, CancellationToken ct) =>
+        Agir(auteur, id, motif, "modifier l'adresse e-mail de", (_, cible) =>
+        {
+            if (!PeutEcrire(auteur, cible)) return Refus("Second facteur non enrôlé : seul un administrateur peut modifier l'adresse e-mail de ce compte.");
+            if (string.Equals(cible.Employe.Email, email, StringComparison.OrdinalIgnoreCase)) return Refus("L'adresse e-mail est identique : rien à modifier.");
+            cible.Employe = cible.Employe with { Email = email };
+            Tracer(cible, auteur, "Modification de l'adresse e-mail", true, motif);
+            return Fait;
+        });
+
+    private static bool PeutEcrire(AuteurRH auteur, Etat cible) =>
+        auteur.Administrateur || cible.Employe.DerniereConnexion is null || cible.Employe.SecondFacteur == EtatSecondFacteur.Actif;
 
     public Task<ResultatChangementEmploye> ReinitialiserSecondFacteurAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct) =>
         Agir(auteur, id, motif, "réinitialiser le second facteur de", (_, cible) =>

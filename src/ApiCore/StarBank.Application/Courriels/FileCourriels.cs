@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
+using StarBank.Application.Employes;
+using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 
@@ -12,24 +15,30 @@ namespace StarBank.Application.Courriels;
 /// enregistrés ensemble, ou pas du tout. L'envoi vient après ; un échec est réessayé et ne touche jamais l'opération.
 /// </summary>
 public partial class FileCourriels(
-    IStarBankDbContext db, IEnvoiCourriel envoi, IEmpreintePiece empreintes, ILogger<FileCourriels> journal, TimeProvider horloge)
+    IStarBankDbContext db, IEnvoiCourriel envoi, IEmpreintePiece empreintes, IOptions<BackOfficeOptions> backOffice,
+    ILogger<FileCourriels> journal, TimeProvider horloge)
 {
-    public const string CauseRemplace = "Remplacé par un code plus récent";
-    public const string CauseSansObjet = "Accès, client ou adresse modifié depuis la demande";
+    public const string CauseRemplace = "Remplacé par une demande plus récente";
+    public const string CauseSansObjet = "Compte, accès ou adresse modifié depuis la demande";
     public const string CauseInterrompu = "Dernier essai interrompu";
 
     private const int ParPassage = 20;
 
     private DateTime Maintenant() => horloge.GetUtcNow().UtcDateTime;
 
-    /// <summary>Ajoute l'e-mail au contexte ; l'appelant enregistre.</summary>
-    public void Ajouter(TypeCourriel type, Guid clientId, string adresse)
+    /// <summary>Ajoute un e-mail pour un client au contexte ; l'appelant enregistre.</summary>
+    public void Ajouter(TypeCourriel type, Guid clientId, string adresse) =>
+        Ajouter(new CourrielAEnvoyer { Type = type, ClientId = clientId, Adresse = adresse.Trim() });
+
+    /// <summary>Ajoute un e-mail pour un employé au contexte ; l'appelant enregistre.</summary>
+    public CourrielAEnvoyer AjouterPourEmploye(TypeCourriel type, Guid employeId, string adresse) =>
+        Ajouter(new CourrielAEnvoyer { Type = type, EmployeId = employeId, Adresse = adresse.Trim() });
+
+    private CourrielAEnvoyer Ajouter(CourrielAEnvoyer courriel)
     {
-        var maintenant = Maintenant();
-        db.Courriels.Add(new CourrielAEnvoyer
-        {
-            Type = type, ClientId = clientId, Adresse = adresse.Trim(), CreeLe = maintenant, ProchainEssaiLe = maintenant
-        });
+        courriel.CreeLe = courriel.ProchainEssaiLe = Maintenant();
+        db.Courriels.Add(courriel);
+        return courriel;
     }
 
     /// <summary>Envoie les e-mails dont l'heure est venue, du plus ancien au plus récent.</summary>
@@ -66,24 +75,15 @@ public partial class FileCourriels(
         }
 
         var adresse = courriel.Adresse!;
-        string sujet, message;
-        if (courriel.Type == TypeCourriel.CodeActivation)
+        var (contenu, obstacle) = await ComposerAsync(courriel, ct);
+        if (contenu is not var (sujet, message))
         {
-            var (code, obstacle) = await TirerCodeAsync(courriel, ct);
-            if (code is null)
-            {
-                await AbandonnerAsync(courriel, obstacle!, ct);
-                Inutile(id, courriel.Type, obstacle!);
-                return;
-            }
-            (sujet, message) = (ModelesCourriel.SujetCode, ModelesCourriel.MessageCode(code));
-        }
-        else
-        {
-            (sujet, message) = (ModelesCourriel.SujetAlerteAdresse, ModelesCourriel.MessageAlerteAdresse);
+            await AbandonnerAsync(courriel, obstacle!, ct);
+            Inutile(id, courriel.Type, obstacle!);
+            return;
         }
 
-        // Essai et empreinte du code enregistrés avant l'envoi : un code reçu par le client est toujours connu de l'API.
+        // Essai et empreinte enregistrés avant l'envoi : un code ou un lien reçu est toujours connu de l'API.
         courriel.CommencerEssai(Maintenant());
         await db.SaveChangesAsync(ct);
         try
@@ -93,7 +93,7 @@ public partial class FileCourriels(
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
-            // Jamais e.Message : la réponse d'un serveur d'e-mails peut contenir l'adresse du client.
+            // Jamais e.Message : la réponse d'un serveur d'e-mails peut contenir l'adresse du destinataire.
             var cause = e is EnvoiCourrielException connue ? connue.Cause : e.GetType().Name;
             courriel.NoterEchec(cause, Maintenant());
             if (courriel.Statut == StatutCourriel.Abandonne) Abandon(courriel.Id, courriel.Type, courriel.Essais, cause);
@@ -104,24 +104,46 @@ public partial class FileCourriels(
     }
 
     /// <summary>
-    /// Tire un code à 6 chiffres et n'en garde que l'empreinte ; chaque essai tire un nouveau code. Sans code, l'obstacle dit
-    /// pourquoi : l'accès a pu être gelé, ou l'adresse changée, entre la demande et l'envoi.
+    /// Compose l'e-mail. Un code ou un lien est tiré ici, à chaque essai ; seule son empreinte est gardée. Sans contenu,
+    /// l'obstacle dit pourquoi : la situation a pu changer entre la demande et l'envoi.
     /// </summary>
-    private async Task<(string? Code, string? Obstacle)> TirerCodeAsync(CourrielAEnvoyer courriel, CancellationToken ct)
+    private async Task<((string Sujet, string Message)? Contenu, string? Obstacle)> ComposerAsync(CourrielAEnvoyer courriel, CancellationToken ct)
     {
+        if (courriel.Type == TypeCourriel.AlerteChangementAdresse)
+            return ((ModelesCourriel.SujetAlerteAdresse,
+                courriel.EmployeId is null ? ModelesCourriel.MessageAlerteAdresse : ModelesCourriel.MessageAlerteAdresseEmploye), null);
+
         var plusRecent = await db.Courriels.AnyAsync(
-            c => c.ClientId == courriel.ClientId && c.Type == courriel.Type && c.Id != courriel.Id && c.CreeLe > courriel.CreeLe, ct);
+            c => c.Type == courriel.Type && c.ClientId == courriel.ClientId && c.EmployeId == courriel.EmployeId
+                 && c.Id != courriel.Id && c.CreeLe > courriel.CreeLe, ct);
         if (plusRecent) return (null, CauseRemplace);
 
+        var contenu = courriel.Type == TypeCourriel.CodeActivation
+            ? await ComposerCodeAsync(courriel, ct)
+            : await ComposerLienAsync(courriel, ct);
+        return (contenu, contenu is null ? CauseSansObjet : null);
+    }
+
+    private async Task<(string, string)?> ComposerCodeAsync(CourrielAEnvoyer courriel, CancellationToken ct)
+    {
         var acces = await db.AccesEnLigne.Include(a => a.Client).FirstOrDefaultAsync(a => a.ClientId == courriel.ClientId, ct);
-        if (acces is not { Etat: EtatAcces.Actif, Client.Actif: true }
-            || !string.Equals(acces.Client.Email.Trim(), courriel.Adresse, StringComparison.OrdinalIgnoreCase))
-            return (null, CauseSansObjet);
+        if (acces is not { Etat: EtatAcces.Actif, Client.Actif: true } || !Texte.MemeCourriel(acces.Client.Email, courriel.Adresse)) return null;
 
         var code = Generateur.Chiffres(6);
         acces.CodeEmpreinte = empreintes.Calculer($"ACCES:{courriel.ClientId:N}:{code}");
         acces.CodeEnvoyeLe = Maintenant();
-        return (code, null);
+        return (ModelesCourriel.SujetCode, ModelesCourriel.MessageCode(code));
+    }
+
+    private async Task<(string, string)?> ComposerLienAsync(CourrielAEnvoyer courriel, CancellationToken ct)
+    {
+        var employe = await db.Employes.FirstOrDefaultAsync(e => e.Id == courriel.EmployeId, ct);
+        if (employe is not { Actif: true } || !Texte.MemeCourriel(employe.Email, courriel.Adresse)) return null;
+
+        var jeton = LienMotDePasse.Tirer();
+        employe.PoserLien(LienMotDePasse.Empreinte(jeton), Maintenant());
+        return (ModelesCourriel.SujetLien,
+            ModelesCourriel.MessageLien(backOffice.Value.LienMotDePasse(jeton), (int)Employe.DureeLien.TotalMinutes));
     }
 
     private async Task AbandonnerAsync(CourrielAEnvoyer courriel, string cause, CancellationToken ct)

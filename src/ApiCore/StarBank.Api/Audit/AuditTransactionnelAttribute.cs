@@ -9,9 +9,9 @@ namespace StarBank.Api.Audit;
 /// À poser sur chaque action qui modifie des données : l'action et sa ligne d'audit sont enregistrées dans la même
 /// transaction. Si l'une échoue, l'autre est annulée. Un refus annule la transaction et reste noté par
 /// <see cref="AuditMiddleware"/>, comme les lectures.
-/// À ne pas poser sur l'authentification : un mot de passe faux enregistre le compteur d'échecs puis refuse,
+/// À ne pas poser sur la connexion : un mot de passe faux enregistre le compteur d'échecs puis refuse,
 /// et l'annulation effacerait ce compteur.
-/// Un e-mail envoyé par l'action part avant la validation : un échec d'envoi non rattrapé annule donc aussi l'action.
+/// Un e-mail demandé par l'action est enregistré avec elle et part ensuite (FileCourriels).
 /// </summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class AuditTransactionnelAttribute(IsolationLevel isolation = IsolationLevel.ReadCommitted) : Attribute, IAsyncActionFilter

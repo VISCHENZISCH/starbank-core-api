@@ -11,7 +11,8 @@ namespace StarBank.BackOffice.RH.Areas.RH.Pages.Employes;
 
 /// <summary>
 /// Nouvel employé en trois étapes rendues par le serveur : identité et rôle, vérification (fenêtre),
-/// création idempotente (clé) puis fenêtre « Compte créé » qui montre le mot de passe provisoire une seule fois.
+/// création idempotente (clé) puis fenêtre « Compte créé ». L'employé reçoit un lien par e-mail, ou un mot de passe
+/// provisoire montré une seule fois.
 /// Le mot de passe est tiré à la confirmation, transmis par TempData chiffré, jamais journalisé.
 /// </summary>
 public class NouveauModel(IEmployesApi api, ILogger<NouveauModel> journal) : PageModel
@@ -22,23 +23,27 @@ public class NouveauModel(IEmployesApi api, ILogger<NouveauModel> journal) : Pag
     [BindProperty] public string? Matricule { get; set; }
     [BindProperty] public string? Login { get; set; }
     [BindProperty] public string? Role { get; set; }
+    [BindProperty] public string? Email { get; set; }
+
+    /// <summary>Lien par e-mail ou mot de passe provisoire (<see cref="ModesMotDePasse"/>).</summary>
+    [BindProperty] public string? Mode { get; set; }
     [BindProperty] public Guid? Cle { get; set; }
 
     public EtapeNouvelEmploye Etape { get; private set; } = EtapeNouvelEmploye.Saisie;
     public VueNouvelEmploye Vue { get; private set; } = null!;
     public DemandeEmploye? Demande { get; private set; }
-    public (Guid Id, string Nom, string Login, string MotDePasse)? Succes { get; private set; }
+    public (Guid Id, string Nom, string Login, string MotDePasse, string Email)? Succes { get; private set; }
     public string? ErreurAction { get; private set; }
 
     private bool Admin => User.IsInRole(RolesApi.Administrateur);
-    private SaisieEmploye Saisie => new(Nom, Matricule, Login, Role);
+    private SaisieEmploye Saisie => new(Nom, Matricule, Login, Role, Email, Mode);
     private AuteurRH Auteur => new(User.EmployeId(), User.Login(), Admin);
 
     public IActionResult OnGet()
     {
-        if (TempData[CleSucces] is string s && s.Split('|') is [var id, var nom, var login, var mdp] && Guid.TryParse(id, out var employeId))
+        if (TempData[CleSucces] is string s && s.Split('|', 5) is [var id, var nom, var login, var mdp, var email] && Guid.TryParse(id, out var employeId))
         {
-            Succes = (employeId, nom, login, mdp);
+            Succes = (employeId, nom, login, mdp, email);
             Etape = EtapeNouvelEmploye.Confirmation;
             // La page qui montre le mot de passe provisoire ne doit être gardée par aucun cache (ni retour arrière).
             Response.Headers.CacheControl = "no-store";
@@ -67,8 +72,7 @@ public class NouveauModel(IEmployesApi api, ILogger<NouveauModel> journal) : Pag
     {
         if (Cle is not { } cle || cle == Guid.Empty) return BadRequest();
         Vue = VueNouvelEmploye.Depuis(Saisie, Admin);
-        var motDePasse = VueNouvelEmploye.MotDePasseProvisoire();
-        var v = VueNouvelEmploye.Valider(Saisie, Admin, cle, motDePasse);
+        var v = VueNouvelEmploye.Valider(Saisie, Admin, cle, VueNouvelEmploye.MotDePasseProvisoire());
         if (Rapporter(v)) return Page();
         var demande = v.Demande!;
         try
@@ -78,7 +82,7 @@ public class NouveauModel(IEmployesApi api, ILogger<NouveauModel> journal) : Pag
             {
                 case IssueCreationEmploye.Cree when r.Id is { } id:
                     journal.LogInformation("Compte employé {EmployeId} ({Role}) créé par {Login}, clé {Cle}", id, demande.Role, User.Login(), cle);
-                    TempData[CleSucces] = string.Join('|', id, demande.Nom.Replace('|', ' '), demande.Login, motDePasse);
+                    TempData[CleSucces] = string.Join('|', id, demande.Nom.Replace('|', ' '), demande.Login, demande.MotDePasseProvisoire, demande.Email);
                     return Redirect(LiensRH.NouvelEmploye);
                 case IssueCreationEmploye.DejaCree when r.Id is { } deja:
                     // Double envoi : le compte existe déjà, le mot de passe n'est plus affichable.

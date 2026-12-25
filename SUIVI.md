@@ -1,9 +1,9 @@
 # Suivi du projet StarBank
 
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
-Dernière mise à jour : 25 décembre 2026.
+Dernière mise à jour : 26 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. Suite prévue : C10.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C10 et C11 sont écrits et attendent la mise en ligne. Suite prévue : C8 ou C9.
 
 ## Comment s'en servir
 
@@ -26,7 +26,8 @@ Dernière mise à jour : 25 décembre 2026.
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Rapprochements comptables | 3 | À faire | Développement |
 | C9 | Graphique des connexions des employés | 3 | À faire | Développement |
-| C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | À faire | Développement |
+| C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | En cours (code écrit, à mettre en ligne) | Développement |
+| C11 | Cache du back-office dans Redis | 2 | En cours (code écrit, conteneur à installer) | Développement, Jules |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
 | E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
 | E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
@@ -215,7 +216,7 @@ Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 
 ### C10. Lien à usage unique pour le mot de passe d'un employé
 
-**Constat.** Le mot de passe provisoire s'affiche à l'écran et se transmet de vive voix. L'adresse e-mail des employés n'existe pas dans la base.
+**Constat de départ.** Le mot de passe provisoire s'affichait à l'écran et se transmettait de vive voix. L'adresse e-mail des employés n'existait pas dans la base.
 
 **Décision du 25/12/2026 :** envoyer par e-mail un lien à usage unique qui expire vite, jamais le mot de passe lui-même. Un e-mail peut être lu par d'autres.
 
@@ -223,10 +224,28 @@ Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 
 **Terminé quand :**
 
-- [ ] le lien ne marche qu'une fois et expire vite ;
-- [ ] seule l'empreinte du lien est gardée en base, et il n'apparaît dans aucun journal ;
-- [ ] le second facteur reste demandé à la connexion ;
-- [ ] un nouveau lien annule le précédent.
+- [x] le lien ne marche qu'une fois et expire vite ;
+- [x] seule l'empreinte du lien est gardée en base, et il n'apparaît dans aucun journal ;
+- [x] le second facteur reste demandé à la connexion ;
+- [x] un nouveau lien annule le précédent ;
+- [ ] un lien reçu dans Mailpit ouvre la bonne page sur le serveur.
+
+**Écrit :** la RH saisit l'adresse e-mail à la création ou sur la fiche, puis envoie le lien. L'employé ouvre la page « Choisir votre mot de passe » sur un poste de l'agence. L'ancien mot de passe marche jusque-là. Un changement d'adresse prévient l'ancienne et annule le lien en cours. Le mot de passe provisoire reste possible, pour une panne d'e-mail.
+
+**À régler sur le serveur :** `BackOffice__Adresse` dans `api-bancaire.env`, avec l'adresse que les employés ouvrent vraiment (Teleport compris).
+
+### C11. Cache du back-office dans Redis
+
+**Décision du 25/12/2026 :** le cache du back-office passe de la mémoire du programme à Redis.
+
+**Écrit :** connexions en cours, essais de mot de passe, images des employés et date du tableau de bord sont dans Redis, chiffrés (sauf les compteurs d'essais). Si Redis s'arrête, la mémoire du back-office prend le relais. L'API n'a pas de cache : un solde se lit toujours dans la base. La limite de 10 connexions par minute reste dans la mémoire du back-office.
+
+**Terminé quand :**
+
+- [x] une panne de Redis ne bloque pas la connexion ;
+- [x] aucun jeton ni identifiant de cookie n'est lisible dans Redis ;
+- [ ] les tests sur un vrai Redis passent sur GitHub ;
+- [ ] `/health/redis` répond `Healthy` sur le serveur (guide : `deploy/starlab/REDIS.md`).
 
 ## Serveur et exploitation
 
@@ -434,3 +453,5 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Page de connexion : icônes des trois atouts agrandies (64 px), en blanc et orange ; puce avec cadenas pour la sécurité |
 | 25/12/2026 | Page de connexion : slogan en Michroma. Nettoyage du code : pagination et étapes partagées, code inutile retiré |
 | 25/12/2026 | C4 : file d'attente des e-mails en base (nouvelle table `Courriels`), envoi SMTP avec essais répétés, Mailpit proposé pour le lab. Migration et réglages à passer avant la mise en ligne |
+| 25/12/2026 | C11 : cache du back-office dans Redis, avec secours en mémoire ; guide d'installation pour Jules (`deploy/starlab/REDIS.md`) |
+| 26/12/2026 | C10 : lien à usage unique (15 minutes) pour choisir son mot de passe, adresse e-mail des employés, page « Choisir votre mot de passe ». Migration `LienMotDePasse` et réglage `BackOffice__Adresse` à passer avant la mise en ligne |

@@ -4,7 +4,7 @@ namespace StarBank.Domain.Entities;
 
 /// <summary>
 /// E-mail en file d'attente, enregistré avec l'opération qui le demande et envoyé ensuite. La ligne ne contient aucun
-/// secret : un code d'activation est tiré au moment de l'envoi. L'adresse est effacée dès que l'e-mail est terminé.
+/// secret : un code ou un lien est tiré au moment de l'envoi. L'adresse est effacée dès que l'e-mail est terminé.
 /// </summary>
 public class CourrielAEnvoyer
 {
@@ -22,8 +22,12 @@ public class CourrielAEnvoyer
 
     public Guid Id { get; set; } = Guid.NewGuid();
     public TypeCourriel Type { get; set; }
-    public Guid ClientId { get; set; }
+
+    /// <summary>Destinataire : un client ou un employé, jamais les deux.</summary>
+    public Guid? ClientId { get; set; }
     public Client? Client { get; set; }
+    public Guid? EmployeId { get; set; }
+    public Employe? Employe { get; set; }
 
     /// <summary>Adresse au moment de la demande ; nulle une fois l'e-mail envoyé ou abandonné.</summary>
     public string? Adresse { get; set; }

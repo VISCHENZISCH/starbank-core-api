@@ -12,9 +12,9 @@ public class EmployesVueTests
     [Fact]
     public void Matricule_doit_correspondre_au_role()
     {
-        var v = VueNouvelEmploye.Valider(new SaisieEmploye("Aïcha Dossou", "GCH-010", "aicha.dossou", "conseil"), false, Guid.NewGuid(), "x");
+        var v = VueNouvelEmploye.Valider(new SaisieEmploye("Aïcha Dossou", "GCH-010", "aicha.dossou", "conseil", Mode: "provisoire"), false, Guid.NewGuid(), "x");
         Assert.True(v.Erreurs.ContainsKey("Matricule"));
-        var ok = VueNouvelEmploye.Valider(new SaisieEmploye("Aïcha Dossou", "cns-010", "aicha.dossou", "conseil"), false, Guid.NewGuid(), "x");
+        var ok = VueNouvelEmploye.Valider(new SaisieEmploye("Aïcha Dossou", "cns-010", "aicha.dossou", "conseil", Mode: "provisoire"), false, Guid.NewGuid(), "x");
         Assert.NotNull(ok.Demande);
         Assert.Equal("CNS-010", ok.Demande!.Matricule);
     }
@@ -128,7 +128,7 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
         var c = u.Client(RolesApi.RH);
         const string url = "/RH/Employes/Nouveau";
         var jeton = await Formulaires.JetonAsync(c, url);
-        var champs = new[] { ("Nom", "Aïcha Dossou"), ("Matricule", "CNS-010"), ("Login", "conseiller.10"), ("Role", "conseil"), ("Cle", Guid.NewGuid().ToString()) };
+        var champs = new[] { ("Nom", "Aïcha Dossou"), ("Matricule", "CNS-010"), ("Login", "conseiller.10"), ("Role", "conseil"), ("Mode", "provisoire"), ("Cle", Guid.NewGuid().ToString()) };
         var v = await c.PostAsync(url + "?handler=Verifier", Formulaires.Champs(jeton, champs));
         Assert.Contains("fenetre-verification", await v.Content.ReadAsStringAsync());
         var r = await c.PostAsync(url + "?handler=Confirmer", Formulaires.Champs(jeton, champs));
@@ -140,7 +140,7 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
         Assert.Contains("no-store", page.Headers.CacheControl!.ToString());
         Assert.DoesNotContain("mot-de-passe-provisoire", await (await c.GetAsync(url)).Content.ReadAsStringAsync());
         // Même matricule : doublon signalé.
-        var d = await c.PostAsync(url + "?handler=Confirmer", Formulaires.Champs(jeton, champs.Take(4).Append(("Cle", Guid.NewGuid().ToString())).ToArray()));
+        var d = await c.PostAsync(url + "?handler=Confirmer", Formulaires.Champs(jeton, champs.SkipLast(1).Append(("Cle", Guid.NewGuid().ToString())).ToArray()));
         Assert.Contains("déjà utilisé", await d.Content.ReadAsStringAsync());
     }
 
@@ -286,18 +286,18 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
         var c = u.Client(RolesApi.RH);
         var jeton = await Formulaires.JetonAsync(c, Fiche(1001));
 
-        var r = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Motif", Motif), ("Confirme", "true")));
+        var r = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Mode", "provisoire"), ("Motif", Motif), ("Confirme", "true")));
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
 
         var page = await c.GetAsync(Fiche(1001));
         var html = await page.Content.ReadAsStringAsync();
         Assert.Contains("mot-de-passe-provisoire", html);
         Assert.Contains("no-store", page.Headers.CacheControl!.ToString());
-        Assert.Contains("provisoire, à changer", System.Net.WebUtility.HtmlDecode(html));
+        Assert.Contains("pas encore choisi par l'employé", System.Net.WebUtility.HtmlDecode(html));
         Assert.DoesNotContain("mot-de-passe-provisoire", await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
 
         // Mot de passe perdu : on en tire un autre.
-        var encore = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Motif", Motif), ("Confirme", "true")));
+        var encore = await c.PostAsync(Fiche(1001), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Mode", "provisoire"), ("Motif", Motif), ("Confirme", "true")));
         Assert.Equal(HttpStatusCode.Redirect, encore.StatusCode);
         Assert.Contains("mot-de-passe-provisoire", await (await c.GetAsync(Fiche(1001))).Content.ReadAsStringAsync());
     }
@@ -344,11 +344,14 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
         await using var u = new UsineBackOffice();
         var rh = u.Client(RolesApi.RH);
         var fiche = System.Net.WebUtility.HtmlDecode(await (await rh.GetAsync(Fiche(1007))).Content.ReadAsStringAsync()); // guichet.04, à enrôler
-        Assert.DoesNotContain("decision=mot-de-passe", fiche);
-        Assert.Contains("Second facteur non enrôlé : la réinitialisation du mot de passe et du second facteur est réservée à un administrateur.", fiche);
+        Assert.Contains("Compte jamais utilisé : envoyez un nouveau lien si le premier a expiré.", fiche);
+        // Seul le lien est proposé : la RH ne doit pas connaître le mot de passe d'un compte à enrôler.
+        var fenetre = await (await rh.GetAsync(Fiche(1007) + "?decision=mot-de-passe")).Content.ReadAsStringAsync();
+        Assert.Contains("value=\"lien\"", fenetre);
+        Assert.DoesNotContain("value=\"provisoire\"", fenetre);
 
         var jeton = await Formulaires.JetonAsync(rh, Fiche(1007));
-        var r = await rh.PostAsync(Fiche(1007), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Motif", Motif), ("Confirme", "true")));
+        var r = await rh.PostAsync(Fiche(1007), Formulaires.Champs(jeton, ("decision", "mot-de-passe"), ("Mode", "provisoire"), ("Motif", Motif), ("Confirme", "true")));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var html = await r.Content.ReadAsStringAsync();
         Assert.DoesNotContain("mot-de-passe-provisoire", html);
@@ -356,6 +359,55 @@ public class EmployesIntegrationTests(UsineBackOffice usine) : IClassFixture<Usi
 
         Assert.Contains("decision=mot-de-passe",
             System.Net.WebUtility.HtmlDecode(await (await u.Client(RolesApi.Administrateur).GetAsync(Fiche(1007))).Content.ReadAsStringAsync()));
+    }
+
+    [Fact]
+    public async Task Creation_par_lien_ne_montre_aucun_mot_de_passe()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        const string url = "/RH/Employes/Nouveau";
+        var jeton = await Formulaires.JetonAsync(c, url);
+        (string, string)[] Champs(string email) =>
+            [("Nom", "Aïcha Dossou"), ("Matricule", "CNS-011"), ("Login", "conseiller.11"), ("Role", "conseil"), ("Mode", "lien"), ("Email", email), ("Cle", Guid.NewGuid().ToString())];
+
+        foreach (var faux in new[] { "", "pas-une-adresse" })
+        {
+            var refus = await (await c.PostAsync(url + "?handler=Verifier", Formulaires.Champs(jeton, Champs(faux)))).Content.ReadAsStringAsync();
+            Assert.DoesNotContain("fenetre-verification", refus);
+            Assert.Contains("Email-err", refus, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Equal(HttpStatusCode.Redirect, (await c.PostAsync(url + "?handler=Confirmer", Formulaires.Champs(jeton, Champs("Aicha@mail.bj")))).StatusCode);
+        var html = await (await c.GetAsync(url)).Content.ReadAsStringAsync();
+        Assert.Contains("aicha@mail.bj", html);
+        Assert.Contains("lien-envoye", html);
+        Assert.DoesNotContain("mot-de-passe-provisoire", html);
+    }
+
+    [Fact]
+    public async Task Lien_envoye_depuis_la_fiche_et_adresse_modifiee()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.RH);
+        var jeton = await Formulaires.JetonAsync(c, Fiche(1001));
+        async Task<HttpResponseMessage> Envoyer(string fiche, params (string, string)[] champs) =>
+            await c.PostAsync(fiche, Formulaires.Champs(jeton, [.. champs, ("Motif", Motif), ("Confirme", "true")]));
+        async Task<string> Lire(string fiche) => WebUtility.HtmlDecode(await (await c.GetAsync(fiche)).Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, (await Envoyer(Fiche(1001), ("decision", "mot-de-passe"))).StatusCode); // aucun mode choisi
+        Assert.Equal(HttpStatusCode.Redirect, (await Envoyer(Fiche(1001), ("decision", "mot-de-passe"), ("Mode", "lien"))).StatusCode);
+        var html = await Lire(Fiche(1001));
+        Assert.Contains(VueFicheEmploye.ToastLien, html);
+        Assert.Contains("Envoi d'un lien de mot de passe", html);
+        Assert.DoesNotContain("mot-de-passe-provisoire", html);
+
+        // 1006 n'a pas d'adresse : le lien n'est proposé qu'une fois l'adresse ajoutée.
+        Assert.DoesNotContain("value=\"lien\"", await Lire(Fiche(1006) + "?decision=mot-de-passe"));
+        Assert.Equal(HttpStatusCode.OK, (await Envoyer(Fiche(1006), ("decision", "courriel"), ("Email", "faux"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Envoyer(Fiche(1006), ("decision", "courriel"), ("Email", "n.assogba@mail.bj"))).StatusCode);
+        Assert.Contains("n.assogba@mail.bj", await Lire(Fiche(1006)));
+        Assert.Contains("value=\"lien\"", await Lire(Fiche(1006) + "?decision=mot-de-passe"));
     }
 
     [Fact]

@@ -1,0 +1,22 @@
+@model IReadOnlyList<ModeVue>
+@{
+    var erreur = ViewData.ModelState.TryGetValue("Mode", out var e) && e.Errors.Count > 0 ? e.Errors[0].ErrorMessage : null;
+}
+<fieldset class="choix-groupe" aria-describedby="@(erreur is null ? null : "mode-err")">
+    <legend class="sr-only">Mot de passe</legend>
+    @foreach (var m in Model)
+    {
+        <label class="tc tr">
+            <input type="radio" name="Mode" value="@m.Code" checked="@m.Choisi">
+            <span class="tc-rond"></span>
+            <span class="tc-corps">
+                <span class="tc-titre">@m.Libelle</span>
+                <span class="tc-desc">@m.Description</span>
+            </span>
+        </label>
+    }
+</fieldset>
+@if (erreur is not null)
+{
+    <p id="mode-err" class="champ-erreur" role="alert">@erreur</p>
+}

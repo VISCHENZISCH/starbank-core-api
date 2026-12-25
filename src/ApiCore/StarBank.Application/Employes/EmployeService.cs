@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
+using StarBank.Application.Courriels;
 using StarBank.Application.Sessions;
+using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
@@ -18,9 +20,11 @@ namespace StarBank.Application.Employes;
 /// personne n'agit sur son propre compte (rôle, désactivation, réinitialisation) ;
 /// le dernier administrateur actif ne peut être ni désactivé ni rétrogradé.
 /// </summary>
-public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, TimeProvider horloge)
+public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, FileCourriels courriels, TimeProvider horloge)
 {
     public const string CodeCleUtilisee = "CleUtilisee";
+    public const string CodeCourrielManquant = "CourrielManquant";
+    public const string CodeCourrielInchange = "CourrielInchange";
 
     /// <summary>Rôles que seul un administrateur crée ou attribue.</summary>
     public static readonly IReadOnlySet<Role> RolesReservesAdministrateur = new HashSet<Role> { Role.Administrateur, Role.Comptable };
@@ -36,11 +40,11 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
     public async Task<EmployeListeDto> ListerAsync(CancellationToken ct) => new()
     {
         Elements = (await db.Employes.AsNoTracking().OrderBy(e => e.Matricule).ToListAsync(ct))
-            .Select(EmployeDto.From).ToList()
+            .Select(EmployeDto.PourGestion).ToList()
     };
 
     public async Task<EmployeDto> ObtenirAsync(Guid id, CancellationToken ct) =>
-        EmployeDto.From(await db.Employes.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct)
+        EmployeDto.PourGestion(await db.Employes.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id, ct)
             ?? throw new NotFoundException("Employé", id));
 
     /// <summary>
@@ -66,18 +70,22 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         if (await db.Employes.AnyAsync(e => e.Login.ToLower() == loginMin, ct))
             throw new DoublonException("Login", "Un employé avec ce login existe déjà.");
 
+        var parLien = string.IsNullOrEmpty(req.MotDePasse); // l'adresse est alors validée (400 si absente) avant l'appel
         var employe = new Employe
         {
             Matricule = matricule,
             Nom = req.Nom.Trim(),
             Login = req.Login,
-            MotDePasseHash = hasher.Hasher(req.MotDePasse),
+            Email = Adresse(req.Email),
+            // Sans mot de passe provisoire : une valeur que personne ne connaît, jusqu'à ce que l'employé suive son lien.
+            MotDePasseHash = hasher.Hasher(parLien ? LienMotDePasse.Tirer() : req.MotDePasse!),
             Role = role,
-            DoitChangerMotDePasse = true, // mot de passe choisi par la RH/l'admin : provisoire
+            DoitChangerMotDePasse = true, // mot de passe choisi par la RH/l'admin, ou pas encore choisi
             CleCreation = cle
         };
         employe.OuvrirEnrolement(Maintenant());
         db.Employes.Add(employe);
+        var courriel = parLien ? courriels.AjouterPourEmploye(TypeCourriel.LienMotDePasse, employe.Id, employe.Email!) : null;
         try
         {
             await db.SaveChangesAsync(ct);
@@ -85,19 +93,20 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         catch (DbUpdateException) when (cle is { } cleDejaVue)
         {
             // Deux envois simultanés avec la même clé : l'index unique a refusé le second, qui reçoit le compte du premier.
+            if (courriel is not null) db.Courriels.Entry(courriel).State = EntityState.Detached;
             db.Employes.Entry(employe).State = EntityState.Detached;
             if (await TrouverParCleAsync(cleDejaVue, ct) is { } premier)
                 return (Rejouer(premier, matricule, req.Login, role), false);
             throw;
         }
-        return (EmployeDto.From(employe), true);
+        return (EmployeDto.PourGestion(employe), true);
     }
 
     private static EmployeDto Rejouer(Employe existant, string matricule, string login, Role role)
     {
         if (existant.Matricule != matricule || existant.Login != login || existant.Role != role)
             throw new DomainException("Cette clé a déjà servi pour la création d'un autre employé.", CodeCleUtilisee);
-        return EmployeDto.From(existant);
+        return EmployeDto.PourGestion(existant);
     }
 
     /// <summary>Complément d'audit d'une création (« id=… ») : relie l'entrée POST api/employes au compte créé.</summary>
@@ -121,7 +130,8 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         var entrees = await db.JournauxAudit.AsNoTracking()
             .Where(j => (j.Ressource.Contains(ressource) && !j.Action.StartsWith("GET"))
                         || (j.Action == "POST api/employes" && j.Ressource.Contains(marqueCreation))
-                        || ((j.Action.StartsWith("POST api/auth/connexion") || j.Action.StartsWith("POST api/auth/second-facteur"))
+                        || ((j.Action.StartsWith("POST api/auth/connexion") || j.Action.StartsWith("POST api/auth/second-facteur")
+                             || j.Action.StartsWith("POST api/auth/choix-mot-de-passe"))
                             && (j.EmployeId == id || j.Ressource.Contains(marqueLogin))))
             .OrderByDescending(j => j.Horodatage)
             .Take(50)
@@ -149,10 +159,11 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         var cible = await ChargerCibleAsync(id, acteurId, "désactiver", ct);
         await VerifierPasDernierAdministrateurAsync(cible, ct);
         cible.Actif = false;
+        cible.AnnulerLien();
         cible.VersionJeton++; // un défi de connexion en cours ne survit pas à une désactivation suivie d'une réactivation
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.Desactivation, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
-        return EmployeDto.From(cible);
+        return EmployeDto.PourGestion(cible);
     }
 
     public async Task<EmployeDto> ReactiverAsync(Guid id, Guid acteurId, CancellationToken ct)
@@ -160,7 +171,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         var cible = await ChargerCibleAsync(id, acteurId, "réactiver", ct);
         cible.Actif = true;
         await db.SaveChangesAsync(ct);
-        return EmployeDto.From(cible);
+        return EmployeDto.PourGestion(cible);
     }
 
     /// <summary>
@@ -177,10 +188,11 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         cible.EchecsSecondFacteur = 0;
         cible.SecondFacteurDernierPas = null;
         cible.OuvrirEnrolement(Maintenant());
+        cible.AnnulerLien(); // un lien en circulation permettrait d'enrôler une autre application
         cible.VersionJeton++;
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationSecondFacteur, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
-        return EmployeDto.From(cible);
+        return EmployeDto.PourGestion(cible);
     }
 
     public async Task<EmployeDto> ChangerRoleAsync(Guid id, ChangerRoleRequest req, Guid acteurId, CancellationToken ct)
@@ -198,17 +210,16 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
             await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ChangementRole, Maintenant(), ct);
         cible.Role = role;
         await db.SaveChangesAsync(ct);
-        return EmployeDto.From(cible);
+        return EmployeDto.PourGestion(cible);
     }
 
     public async Task<EmployeDto> ReinitialiserMotDePasseAsync(
         Guid id, ReinitialiserMotDePasseRequest req, Guid acteurId, CancellationToken ct)
     {
         var cible = await ChargerCibleAsync(id, acteurId, "réinitialiser le mot de passe de", ct);
-        if (!cible.SecondFacteurActif && (await ChargerAsync(acteurId, ct)).Role != Role.Administrateur)
-            throw new AccesRefuseException(
-                "Second facteur non enrôlé : seul un administrateur peut réinitialiser le mot de passe de ce compte.");
+        await VerifierPeutReinitialiserAsync(cible, acteurId, "réinitialiser le mot de passe de ce compte", ct);
         cible.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
+        cible.AnnulerLien();
         cible.DoitChangerMotDePasse = true; // mot de passe connu de la RH/l'admin : provisoire
         cible.EchecsMotDePasse = 0;
         cible.VerrouilleJusqua = null;
@@ -216,8 +227,61 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Tim
         if (!cible.SecondFacteurActif) cible.OuvrirEnrolement(Maintenant()); // seul un administrateur arrive ici : nouveau délai
         await SessionService.FermerDeEmployeAsync(db, cible.Id, FermetureSession.ReinitialisationMotDePasse, Maintenant(), ct);
         await db.SaveChangesAsync(ct);
-        return EmployeDto.From(cible);
+        return EmployeDto.PourGestion(cible);
     }
+
+    /// <summary>
+    /// Envoie à l'employé un lien pour choisir lui-même son mot de passe. L'actuel reste valable jusque-là : une panne
+    /// d'e-mail ne bloque personne. Un lien déjà envoyé cesse de fonctionner tout de suite.
+    /// </summary>
+    public async Task<EmployeDto> EnvoyerLienAsync(Guid id, Guid acteurId, CancellationToken ct)
+    {
+        var cible = await ChargerCibleAsync(id, acteurId, "envoyer un lien de mot de passe à", ct);
+        await VerifierPeutEcrireAsync(cible, acteurId, "envoyer un lien de mot de passe à ce compte", ct);
+        if (!cible.Actif) throw new DomainException("Ce compte est désactivé : réactivez-le avant d'envoyer un lien.");
+        if (cible.Email is null) throw new DomainException("Cet employé n'a pas d'adresse e-mail.", CodeCourrielManquant);
+
+        cible.AnnulerLien();
+        if (!cible.SecondFacteurActif) cible.OuvrirEnrolement(Maintenant()); // nouveau délai pour se connecter
+        courriels.AjouterPourEmploye(TypeCourriel.LienMotDePasse, cible.Id, cible.Email);
+        await db.SaveChangesAsync(ct);
+        return EmployeDto.PourGestion(cible);
+    }
+
+    /// <summary>
+    /// Change l'adresse e-mail et prévient l'ancienne. Mêmes droits que l'envoi d'un lien : l'adresse décide de qui le reçoit.
+    /// Le lien envoyé à l'ancienne adresse est annulé.
+    /// </summary>
+    public async Task<EmployeDto> ModifierCourrielAsync(Guid id, ModifierCourrielRequest req, Guid acteurId, CancellationToken ct)
+    {
+        var cible = await ChargerCibleAsync(id, acteurId, "modifier l'adresse e-mail de", ct);
+        await VerifierPeutEcrireAsync(cible, acteurId, "modifier l'adresse e-mail de ce compte", ct);
+        var nouvelle = Adresse(req.Email);
+        if (Texte.MemeCourriel(cible.Email, nouvelle))
+            throw new ConflitMetierException(CodeCourrielInchange, "L'adresse e-mail est identique : rien à modifier.");
+
+        if (cible.Email is { } ancienne) courriels.AjouterPourEmploye(TypeCourriel.AlerteChangementAdresse, cible.Id, ancienne);
+        cible.Email = nouvelle;
+        cible.AnnulerLien();
+        await db.SaveChangesAsync(ct);
+        return EmployeDto.PourGestion(cible);
+    }
+
+    private static string? Adresse(string? email) => string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+
+    /// <summary>Sans second facteur actif, qui choisit le mot de passe peut enrôler sa propre application : réservé à l'administrateur.</summary>
+    private async Task VerifierPeutReinitialiserAsync(Employe cible, Guid acteurId, string action, CancellationToken ct)
+    {
+        if (!cible.SecondFacteurActif && (await ChargerAsync(acteurId, ct)).Role != Role.Administrateur)
+            throw new AccesRefuseException($"Second facteur non enrôlé : seul un administrateur peut {action}.");
+    }
+
+    /// <summary>
+    /// Un compte qui n'a jamais servi reste ouvert à la RH, qui vient de le créer : un lien expiré ou une faute de frappe dans
+    /// l'adresse ne demandent pas d'administrateur. Ensuite, mêmes droits que la réinitialisation du mot de passe.
+    /// </summary>
+    private Task VerifierPeutEcrireAsync(Employe cible, Guid acteurId, string action, CancellationToken ct) =>
+        cible.DerniereConnexion is null ? Task.CompletedTask : VerifierPeutReinitialiserAsync(cible, acteurId, action, ct);
 
     private DateTime Maintenant() => horloge.GetUtcNow().UtcDateTime;
 

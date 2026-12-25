@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Caching.Memory;
+using StarBank.BackOffice.Commun.Cache;
 
 namespace StarBank.BackOffice.Commun.Securite;
 
@@ -7,23 +7,15 @@ namespace StarBank.BackOffice.Commun.Securite;
 /// Au <see cref="Maximum"/>-ième échec, la page appelante ferme la session (verrouillage du poste).
 /// Le compteur s'efface après une saisie juste, ou au bout de <see cref="Duree"/> sans nouvel échec.
 /// </summary>
-public sealed class EssaisMotDePasse(IMemoryCache cache)
+public sealed class EssaisMotDePasse(CachePartage cache)
 {
     public const int Maximum = 3;
     public static readonly TimeSpan Duree = TimeSpan.FromMinutes(15);
-
-    private static string Cle(Guid employeId) => "sb:essais-mdp:" + employeId;
+    private const string Famille = "essais-mdp";
 
     /// <summary>Enregistre un échec ; renvoie le nombre d'essais restants (0 : verrouiller le poste).</summary>
-    public int Echec(Guid employeId)
-    {
-        lock (cache)
-        {
-            var n = (cache.TryGetValue(Cle(employeId), out int deja) ? deja : 0) + 1;
-            cache.Set(Cle(employeId), n, new MemoryCacheEntryOptions { SlidingExpiration = Duree });
-            return Math.Max(0, Maximum - n);
-        }
-    }
+    public async Task<int> EchecAsync(Guid employeId) =>
+        (int)Math.Max(0, Maximum - await cache.CompterAsync(Famille, employeId.ToString(), Duree));
 
-    public void Reussite(Guid employeId) => cache.Remove(Cle(employeId));
+    public Task ReussiteAsync(Guid employeId) => cache.RetirerAsync(Famille, employeId.ToString());
 }

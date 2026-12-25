@@ -24,6 +24,8 @@
                 <sb-champ for="Matricule" libelle="Matricule" mono maxlength="@VueNouvelEmploye.MatriculeMax" autocomplete="off" placeholder="ex. CNS-010" />
                 <sb-champ for="Login" libelle="Identifiant de connexion" mono maxlength="@VueNouvelEmploye.LoginMax" autocomplete="off" placeholder="ex. conseiller.10" />
             </div>
+            <sb-champ for="Email" libelle="E-mail professionnel" type="email" maxlength="@AdresseCourriel.Max" autocomplete="off" placeholder="ex. prenom.nom@mail.bj"
+                      aide="Facultatif avec un mot de passe provisoire." />
         </section>
 
         <section aria-labelledby="t-role" class="sb-carte">
@@ -49,6 +51,11 @@
             }
         </section>
 
+        <section aria-labelledby="t-mode" class="sb-carte">
+            <h2 id="t-mode" class="sb-titre-carte">Mot de passe</h2>
+            <partial name="_ModesMotDePasse" model="vue.Modes" />
+        </section>
+
         @if (Model.ErreurAction is not null)
         {
             <p class="alerte-err" role="alert">@Model.ErreurAction</p>
@@ -64,9 +71,9 @@
         <section aria-labelledby="t-apres" class="sb-carte">
             <h2 id="t-apres" class="sb-caption">Après la création</h2>
             <ol class="numerotee">
-                <li><span class="numerotee-n">1</span><span class="numerotee-t">Un mot de passe provisoire est généré et affiché une seule fois.</span></li>
-                <li><span class="numerotee-n">2</span><span class="numerotee-t">Transmettez-le à l'employé de vive voix, jamais par e-mail.</span></li>
-                <li><span class="numerotee-n">3</span><span class="numerotee-t">À sa première connexion, l'employé doit en choisir un nouveau.</span></li>
+                <li><span class="numerotee-n">1</span><span class="numerotee-t">L'employé reçoit un lien par e-mail et choisit son mot de passe.</span></li>
+                <li><span class="numerotee-n">2</span><span class="numerotee-t">Un mot de passe provisoire, lui, se dit de vive voix, jamais par e-mail.</span></li>
+                <li><span class="numerotee-n">3</span><span class="numerotee-t">À sa première connexion, l'employé lie son application d'authentification.</span></li>
             </ol>
         </section>
     </aside>
@@ -79,13 +86,21 @@
             <p class="compte-nom">@d.Nom</p>
             <p class="sb-meta"><span class="mono">@d.Matricule</span> · <span class="mono">@d.Login</span></p>
             <p class="sb-meta">@VueNouvelEmploye.LibelleRole(d.Role)</p>
+            @if (d.Email is not null)
+            {
+                <p class="sb-meta">@d.Email</p>
+            }
         </div>
-        <p class="sb-aide">Le compte est actif tout de suite, avec un mot de passe provisoire à changer à la première connexion.</p>
+        <p class="sb-aide">@(d.MotDePasseProvisoire is null
+            ? "Le compte est actif tout de suite. Un lien part à cette adresse pour que l'employé choisisse son mot de passe."
+            : "Le compte est actif tout de suite, avec un mot de passe provisoire à changer à la première connexion.")</p>
         <form method="post" asp-page-handler="Confirmer" class="fenetre-pied">
             <input type="hidden" name="Nom" value="@d.Nom">
             <input type="hidden" name="Matricule" value="@d.Matricule">
             <input type="hidden" name="Login" value="@d.Login">
             <input type="hidden" name="Role" value="@VueNouvelEmploye.CodeRole(d.Role)">
+            <input type="hidden" name="Email" value="@d.Email">
+            <input type="hidden" name="Mode" value="@Model.Mode">
             <input type="hidden" name="Cle" value="@d.Cle">
             <p class="fenetre-pied-note">Enregistré avec <span class="mono">@User.Login()</span> et l'heure.</p>
             <div class="sb-rangee">
@@ -99,9 +114,18 @@
 @if (Model.Succes is { } s)
 {
     <sb-fenetre id="fenetre-succes" titre="Compte créé" succes serree fermer-href="@LiensRH.Employes">
-        <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Login</span>. Mot de passe provisoire, affiché une seule fois :</p>
-        <p class="compte-nom mono" id="mot-de-passe-provisoire">@s.MotDePasse</p>
-        <p class="sb-aide">L'employé devra le changer à sa première connexion.</p>
+        @if (s.MotDePasse.Length > 0)
+        {
+            <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Login</span>. Mot de passe provisoire, affiché une seule fois :</p>
+            <p class="compte-nom mono" id="mot-de-passe-provisoire">@s.MotDePasse</p>
+            <p class="sb-aide">L'employé devra le changer à sa première connexion.</p>
+        }
+        else
+        {
+            <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Login</span>. Un lien part dans quelques secondes à :</p>
+            <p class="compte-nom" id="lien-envoye">@s.Email</p>
+            <p class="sb-aide">Il expire 15 minutes après l'envoi. S'il est trop tard, envoyez-en un autre depuis la fiche. Donnez à l'employé son identifiant : l'e-mail ne le contient pas.</p>
+        }
         <div class="sb-rangee">
             <sb-bouton variante="Principal" href="@LiensRH.FicheEmploye(s.Id)">Ouvrir la fiche</sb-bouton>
             <sb-bouton variante="Secondaire" href="@LiensRH.NouvelEmploye">Créer un autre compte</sb-bouton>

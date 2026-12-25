@@ -1,3 +1,4 @@
+using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Journal;
 using StarBank.BackOffice.Conseil.ApiCore;
 
@@ -57,8 +58,8 @@ public sealed class VueModificationClient
         if (!string.IsNullOrWhiteSpace(s.Email))
         {
             var saisi = s.Email.Trim().ToLowerInvariant();
-            if (VueNouveauClient.EmailValide(saisi)) email = saisi;
-            else e[nameof(SaisieCoordonnees.Email)] = "Vérifiez l'adresse e-mail, ex. prenom.nom@mail.bj.";
+            if (AdresseCourriel.Valide(saisi)) email = saisi;
+            else e[nameof(SaisieCoordonnees.Email)] = AdresseCourriel.Erreur;
         }
 
         var adresse = string.IsNullOrWhiteSpace(s.Adresse) ? null : string.Join(' ', s.Adresse.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

@@ -12,8 +12,8 @@ using StarBank.BackOffice.RH.Employes;
 namespace StarBank.BackOffice.RH.Areas.RH.Pages.Employes;
 
 /// <summary>
-/// Fiche employé : informations du compte, journal, désactivation, réactivation, changement de rôle et réinitialisations (mot de passe,
-/// second facteur). L'action passe par une fenêtre rendue par le serveur (?decision=desactiver), avec motif obligatoire
+/// Fiche employé : informations du compte, journal, désactivation, réactivation, changement de rôle ou d'e-mail
+/// et réinitialisations (mot de passe, second facteur). L'action passe par une fenêtre rendue par le serveur (?decision=desactiver), avec motif obligatoire
 /// et case de confirmation, puis POST protégé et redirection (PRG). Le motif n'est jamais écrit dans le journal applicatif.
 /// Le mot de passe provisoire d'une réinitialisation est tiré ici, montré une seule fois (TempData, page no-store) :
 /// s'il est perdu, on en tire un nouveau.
@@ -26,6 +26,12 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
 
     /// <summary>Code du rôle choisi (changement de rôle seulement).</summary>
     [BindProperty] public string? Role { get; set; }
+
+    /// <summary>Nouvelle adresse (modification de l'e-mail seulement) ; vide pour la retirer.</summary>
+    [BindProperty] public string? Email { get; set; }
+
+    /// <summary>Lien ou mot de passe provisoire (réinitialisation du mot de passe seulement).</summary>
+    [BindProperty] public string? Mode { get; set; }
 
     public const string CleMotDePasse = "sb:mot-de-passe-reinitialise";
 
@@ -61,14 +67,20 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
         var role = action == ActionCompte.ChangerRole ? VueNouvelEmploye.LireRole(Role, Auteur.Administrateur) : null;
         if (action == ActionCompte.ChangerRole && role is null)
             ModelState.AddModelError(nameof(Role), "Choisissez le nouveau rôle.");
+        var mode = action == ActionCompte.ReinitialiserMotDePasse ? ModesMotDePasse.Lire(Mode) : null;
+        if (action == ActionCompte.ReinitialiserMotDePasse && mode is null)
+            ModelState.AddModelError(nameof(Mode), "Choisissez comment l'employé reçoit son mot de passe.");
+        var email = string.IsNullOrWhiteSpace(Email) ? null : Email.Trim().ToLowerInvariant();
+        if (action == ActionCompte.ModifierCourriel && email is not null && !AdresseCourriel.Valide(email))
+            ModelState.AddModelError(nameof(Email), AdresseCourriel.Erreur);
         ConfirmationManquante = !Confirme;
 
         if (ModelState.IsValid && !ConfirmationManquante)
         {
             try
             {
-                var motDePasse = action == ActionCompte.ReinitialiserMotDePasse ? VueNouvelEmploye.MotDePasseProvisoire() : null;
-                var r = await Executer(action, id, motif!, motDePasse, role);
+                var motDePasse = mode == ModeMotDePasse.Provisoire ? VueNouvelEmploye.MotDePasseProvisoire() : null;
+                var r = await Executer(action, id, motif!, motDePasse, role, email);
                 switch (r.Issue)
                 {
                     case IssueChangementEmploye.Introuvable:
@@ -79,7 +91,7 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
                     default:
                         journal.LogInformation("Compte employé {EmployeId} : {Action} par {Login} ({Issue})", id, action, User.Login(), r.Issue);
                         if (motDePasse is not null && r.Issue == IssueChangementEmploye.Fait) TempData[CleMotDePasse] = motDePasse;
-                        TempData[Toast.Cle] = VueFicheEmploye.Toast(action, r.Issue);
+                        TempData[Toast.Cle] = mode == ModeMotDePasse.Lien ? VueFicheEmploye.ToastLien : VueFicheEmploye.Toast(action, r.Issue);
                         return Redirect(LiensRH.FicheEmploye(id));
                 }
             }
@@ -97,7 +109,7 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
         return Page();
     }
 
-    private Task<ResultatChangementEmploye> Executer(ActionCompte action, Guid id, string motif, string? motDePasse, string? role)
+    private Task<ResultatChangementEmploye> Executer(ActionCompte action, Guid id, string motif, string? motDePasse, string? role, string? email)
     {
         var ct = HttpContext.RequestAborted;
         return action switch
@@ -105,7 +117,9 @@ public class FicheModel(IEmployesApi api, IOptions<ConfigurationPostes> postes, 
             ActionCompte.Desactiver => api.ChangerEtatAsync(Auteur, id, DecisionEmploye.Desactiver, motif, ct),
             ActionCompte.Reactiver => api.ChangerEtatAsync(Auteur, id, DecisionEmploye.Reactiver, motif, ct),
             ActionCompte.ChangerRole => api.ChangerRoleAsync(Auteur, id, role!, motif, ct),
-            ActionCompte.ReinitialiserMotDePasse => api.ReinitialiserMotDePasseAsync(Auteur, id, motDePasse!, motif, ct),
+            ActionCompte.ModifierCourriel => api.ModifierCourrielAsync(Auteur, id, email, motif, ct),
+            ActionCompte.ReinitialiserMotDePasse when motDePasse is null => api.EnvoyerLienAsync(Auteur, id, motif, ct),
+            ActionCompte.ReinitialiserMotDePasse => api.ReinitialiserMotDePasseAsync(Auteur, id, motDePasse, motif, ct),
             _ => api.ReinitialiserSecondFacteurAsync(Auteur, id, motif, ct)
         };
     }

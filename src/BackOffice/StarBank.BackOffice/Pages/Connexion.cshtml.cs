@@ -93,11 +93,11 @@ public class ConnexionModel(
         return code.Length == 6 && code.All(char.IsAsciiDigit) ? code : null;
     }
 
-    public IActionResult OnGet()
+    public async Task<IActionResult> OnGetAsync()
     {
         if (User.Identity?.IsAuthenticated == true) return LocalRedirect(RetourSur());
         Poste = reseau.Identifier(HttpContext.Connection.RemoteIpAddress);
-        var attente = AttenteCourante();
+        var attente = await AttenteCouranteAsync();
         if (attente is not null) PasserAuCode(attente);
         else if (Request.Cookies.TryGetValue(CookieIdentifiant, out var memorise)) Identifiant = memorise;
         if (attente is null && Motif == JetonRefuseMiddleware.Motif) Erreur = MessageSessionFermee;
@@ -110,7 +110,7 @@ public class ConnexionModel(
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
         Poste = reseau.Identifier(HttpContext.Connection.RemoteIpAddress);
-        AbandonnerAttente();
+        await AbandonnerAttenteAsync();
         if (HorsReseau()) return Refuser(MessageHorsReseau);
 
         if (!ModelState.IsValid)
@@ -142,7 +142,7 @@ public class ConnexionModel(
             return Refuser(MessageRefus);
         }
 
-        var id = enAttente.Ouvrir(reponse, Poste.Adresse);
+        var id = await enAttente.OuvrirAsync(reponse, Poste.Adresse);
         Response.Cookies.Append(ConnexionsEnAttente.Cookie, id, new CookieOptions
         {
             HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true,
@@ -157,10 +157,10 @@ public class ConnexionModel(
     public async Task<IActionResult> OnPostCodeAsync(CancellationToken ct)
     {
         Poste = reseau.Identifier(HttpContext.Connection.RemoteIpAddress);
-        if (HorsReseau()) { AbandonnerAttente(); return Refuser(MessageHorsReseau); }
+        if (HorsReseau()) { await AbandonnerAttenteAsync(); return Refuser(MessageHorsReseau); }
 
-        var attente = AttenteCourante();
-        if (attente is null) { AbandonnerAttente(); return Refuser(MessageExpire); }
+        var attente = await AttenteCouranteAsync();
+        if (attente is null) { await AbandonnerAttenteAsync(); return Refuser(MessageExpire); }
 
         var defi = attente.Defi;
         var code = CodeSaisi(Code);
@@ -173,7 +173,7 @@ public class ConnexionModel(
         {
             // Second facteur bloqué après trop d'erreurs : seul un administrateur peut le réinitialiser.
             journal.LogWarning("Connexion de {Login} refusée par l'API Core : second facteur bloqué", defi.Employe.Login);
-            AbandonnerAttente();
+            await AbandonnerAttenteAsync();
             return Refuser(e.Probleme!.Detail!);
         }
         catch (ApiCoreException e)
@@ -185,20 +185,20 @@ public class ConnexionModel(
         if (reponse is null)
         {
             journal.LogWarning("Code refusé pour {Login} depuis {AdresseIp}", defi.Employe.Login, Poste.Adresse);
-            if (attente.CompterEchec()) return RefuserCode(attente, MessageCodeRefuse);
+            if (await enAttente.CompterEchecAsync(Request.Cookies[ConnexionsEnAttente.Cookie])) return RefuserCode(attente, MessageCodeRefuse);
             journal.LogWarning("Connexion de {Login} annulée : trop de codes incorrects", defi.Employe.Login);
-            AbandonnerAttente();
+            await AbandonnerAttenteAsync();
             return Refuser(MessageTropDEssais);
         }
 
-        AbandonnerAttente();
+        await AbandonnerAttenteAsync();
         if (reponse.Employe.DoitChangerMotDePasse)
         {
             // Pas de session de back-office : le jeton provisoire reste côté serveur et ne sert qu'à changer le mot de passe.
             journal.LogInformation("Connexion de {Login} : mot de passe provisoire, changement demandé", reponse.Employe.Login);
             // Un changement précédent resté en attente sur ce navigateur est oublié : un seul jeton provisoire à la fois.
-            if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var precedent)) changements.Fermer(precedent);
-            var idChangement = changements.Ouvrir(reponse, Poste.Adresse);
+            if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var precedent)) await changements.FermerAsync(precedent);
+            var idChangement = await changements.OuvrirAsync(reponse, Poste.Adresse);
             Response.Cookies.Append(ChangementsMotDePasseEnAttente.Cookie, idChangement, new CookieOptions
             {
                 HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict, Path = "/", IsEssential = true,
@@ -215,14 +215,14 @@ public class ConnexionModel(
     }
 
     /// <summary>« Changer » : retour à l'étape 1.</summary>
-    public IActionResult OnPostAnnuler()
+    public async Task<IActionResult> OnPostAnnulerAsync()
     {
-        AbandonnerAttente();
+        await AbandonnerAttenteAsync();
         return RedirectToPage(new { retour = Retour });
     }
 
     /// <summary>Le quota de l'API (429) se compte par poste et ne dit rien du compte : l'annoncer évite de croire à un mot de passe faux.</summary>
-    private static string MessagePanne(ApiCoreException e) =>
+    internal static string MessagePanne(ApiCoreException e) =>
         e.Statut == System.Net.HttpStatusCode.TooManyRequests ? MessageTropDeTentatives : MessageIndisponible;
 
     private bool HorsReseau()
@@ -232,13 +232,13 @@ public class ConnexionModel(
         return true;
     }
 
-    private ConnexionsEnAttente.Attente? AttenteCourante() =>
-        enAttente.Lire(Request.Cookies[ConnexionsEnAttente.Cookie], Poste.Adresse);
+    private Task<ConnexionsEnAttente.Attente?> AttenteCouranteAsync() =>
+        enAttente.LireAsync(Request.Cookies[ConnexionsEnAttente.Cookie], Poste.Adresse);
 
-    private void AbandonnerAttente()
+    private async Task AbandonnerAttenteAsync()
     {
         if (!Request.Cookies.TryGetValue(ConnexionsEnAttente.Cookie, out var id)) return;
-        enAttente.Fermer(id);
+        await enAttente.FermerAsync(id);
         Response.Cookies.Delete(ConnexionsEnAttente.Cookie, new CookieOptions { Secure = true, Path = "/" });
     }
 

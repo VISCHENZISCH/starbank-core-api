@@ -75,3 +75,13 @@ public class ResultatVerificationDto
 {
     public bool Valide { get; set; }
 }
+
+/// <summary>Mot de passe choisi avec le lien à usage unique.</summary>
+[XmlRoot("ChoixMotDePasse")]
+public class ChoisirMotDePasseRequest
+{
+    [Required, StringLength(LienMotDePasse.Longueur, MinimumLength = LienMotDePasse.Longueur)] public string Jeton { get; set; } = string.Empty;
+
+    [Required, StringLength(PolitiqueMotDePasse.LongueurMax, MinimumLength = PolitiqueMotDePasse.LongueurMin)]
+    public string NouveauMotDePasse { get; set; } = string.Empty;
+}

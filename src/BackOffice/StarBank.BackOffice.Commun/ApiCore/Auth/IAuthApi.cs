@@ -55,6 +55,14 @@ public interface IChangementMotDePasseApi
     Task FermerSessionAsync(string jeton, CancellationToken ct);
 }
 
+/// <summary>Mot de passe choisi avec le lien à usage unique reçu par e-mail : POST /api/auth/choix-mot-de-passe, sans session.</summary>
+public interface IChoixMotDePasseApi
+{
+    /// <returns>Faux si le lien est inconnu, expiré, déjà utilisé ou remplacé : l'API ne dit pas lequel.</returns>
+    /// <exception cref="ApiCoreException">Mot de passe refusé, ou API indisponible.</exception>
+    Task<bool> ChoisirAsync(string jeton, string nouveauMotDePasse, CancellationToken ct);
+}
+
 /// <summary>Déconnexion : POST /api/auth/deconnexion ferme la session du jeton présenté (204), qui ne sert plus à rien.</summary>
 public interface IDeconnexionApi
 {
@@ -64,7 +72,7 @@ public interface IDeconnexionApi
 }
 
 /// <summary>Les routes d'authentification de l'API Core (le jeton de l'employé est ajouté par JetonApiHandler quand il existe).</summary>
-public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi
+public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi, IChoixMotDePasseApi
 {
     public Task<Defi?> ConnexionAsync(string login, string motDePasse, CancellationToken ct) =>
         PostOuNullSi401Async<ConnexionRequete, Defi>(
@@ -96,6 +104,20 @@ public sealed class HttpAuthApi(HttpClient http) : XmlApiClient(http), IAuthApi,
         {
             // Ancien mot de passe faux : problème détaillé de l'API. Jeton refusé : 401 nu avec défi Bearer.
             return e.Probleme is null ? ResultatChangementMotDePasse.SessionExpiree : ResultatChangementMotDePasse.AncienIncorrect;
+        }
+    }
+
+    public async Task<bool> ChoisirAsync(string jeton, string nouveauMotDePasse, CancellationToken ct)
+    {
+        try
+        {
+            await PostSansReponseAsync("api/auth/choix-mot-de-passe",
+                new ChoixMotDePasseRequete { Jeton = jeton, NouveauMotDePasse = nouveauMotDePasse }, ct);
+            return true;
+        }
+        catch (ApiCoreException e) when (e.Probleme?.Extensions.GetValueOrDefault("code") == "LienInvalide")
+        {
+            return false;
         }
     }
 

@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Extensions.Caching.Memory;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
+using StarBank.BackOffice.Commun.Cache;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;
@@ -22,10 +22,15 @@ public class IndexModel(
     ConstructeurMenu menu,
     IAuthorizationService autorisation,
     ITableauDeBordApi api,
-    IMemoryCache cache,
+    CachePartage cache,
     TimeProvider horloge,
     ILogger<IndexModel> journal) : PageModel
 {
+    private const string FamilleCache = "tableau-de-bord";
+
+    /// <summary>Date des derniers chiffres reçus, rappelée quand l'API ne répond plus.</summary>
+    private sealed record DerniereReussite(DateTimeOffset AuDate);
+
     public const string VuePartielle = "_TableauDeBord";
 
     [BindProperty(SupportsGet = true, Name = "periode")]
@@ -50,19 +55,19 @@ public class IndexModel(
         var periode = FormatTableau.LirePeriode(Periode);
         var echelle = FormatTableau.LireEchelle(Echelle);
         var proprietaire = "Portefeuille · " + Revendications.NomCourt(User.NomAffiche());
-        var cle = $"tdb:derniere-reussite:{User.EmployeId()}";
+        var cle = User.EmployeId().ToString();
 
         try
         {
             var donnees = await api.LireAsync(IdPortefeuille(), periode, echelle, HttpContext.RequestAborted);
-            cache.Set(cle, donnees.AuDate, TimeSpan.FromHours(8));
+            await cache.EcrireAsync(FamilleCache, cle, new DerniereReussite(donnees.AuDate), TimeSpan.FromHours(8));
             Vue = VueTableauDeBord.Donnees(donnees, periode, echelle, proprietaire);
         }
         catch (ApiCoreException e)
         {
             var reference = Format.ReferenceIncident();
             journal.LogError(e, "Tableau de bord indisponible (statut {Statut}), incident {Reference}", e.CodeAffiche, reference);
-            Vue = VueTableauDeBord.Erreur(e, reference, cache.TryGetValue(cle, out DateTimeOffset r) ? r : null,
+            Vue = VueTableauDeBord.Erreur(e, reference, (await cache.LireAsync<DerniereReussite>(FamilleCache, cle))?.AuDate,
                 horloge.GetUtcNow(), periode, echelle, proprietaire);
         }
 

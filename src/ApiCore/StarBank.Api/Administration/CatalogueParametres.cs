@@ -6,6 +6,7 @@ using StarBank.Application.Audit;
 using StarBank.Application.Auth;
 using StarBank.Application.Comptes;
 using StarBank.Application.Conseil;
+using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
 using StarBank.Domain.Entities;
@@ -24,7 +25,8 @@ public class CatalogueParametres(
     IOptions<JwtOptions> jwt,
     IOptions<SecondFacteurOptions> secondFacteur,
     IOptions<ForwardedHeadersOptions> reseau,
-    IOptions<CourrielOptions> courriel)
+    IOptions<CourrielOptions> courriel,
+    IOptions<BackOfficeOptions> backOffice)
 {
     /// <summary>Préfixe des clés de constantes du code : elles ne ressemblent ainsi pas à une clé de configuration.</summary>
     public const string PrefixeCode = "Code:";
@@ -97,6 +99,11 @@ public class CatalogueParametres(
                 "Caractères acceptés au plus."),
             P(CatMotDePasse, "Code:MotDePasse:ChangementObligatoire", "Changement à la première connexion", Booleen(true),
                 "Un mot de passe choisi ou réinitialisé par la RH est provisoire."),
+
+            P(CatMotDePasse, "Code:MotDePasse:DureeLienMinutes", "Durée d'un lien de mot de passe", Entier((int)Employe.DureeLien.TotalMinutes),
+                "Minutes pour utiliser le lien reçu par e-mail ; il ne sert qu'une fois."),
+            P(CatMotDePasse, "BackOffice:Adresse", "Adresse du back-office dans les e-mails", backOffice.Value.Adresse,
+                "Début des liens de mot de passe envoyés aux employés."),
 
             P(CatReseau, "Reseau:ProxysDeConfiance", "Proxys de confiance", Liste(r.KnownProxies.Select(a => a.ToString())),
                 "Adresses dont l'en-tête X-Forwarded-For est cru (le loopback en fait partie)."),

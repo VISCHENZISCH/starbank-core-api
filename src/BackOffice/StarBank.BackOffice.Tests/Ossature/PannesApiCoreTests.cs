@@ -194,6 +194,8 @@ public class PannesApiCoreTests
     [InlineData("ApiCore:Factices:Rapprochements", "true", "Factices")]
     [InlineData("ApiCore:BaseUrl", "http://10.10.20.20/", "https")]
     [InlineData("ApiCore:BaseUrl", "https://10.10.20.20/api", "terminée")]
+    [InlineData("Redis:Adresse", "127.0.0.1:6379", "Redis:MotDePasse")]
+    [InlineData("Redis:Adresse", "10.10.30.40:6379", "locale")]
     public async Task La_production_refuse_une_configuration_dangereuse(string cle, string valeur, string raison)
     {
         await using var usine = Production((cle, valeur));

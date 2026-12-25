@@ -57,6 +57,17 @@ public class ClientsContreApiTests
         // Le changement a fermé la session : le même jeton est maintenant refusé, sans erreur affichée.
         Assert.Equal(ResultatChangementMotDePasse.SessionExpiree, await http.ChangerAsync(session.Jeton, UsineApi.MotDePasse, "Encore-un-autre-2027-!", Ct));
         await http.FermerSessionAsync(session.Jeton, Ct);
+
+        // Lien reçu par e-mail : il sert une fois, puis l'API le refuse avec un code que le back-office reconnaît.
+        var jeton = StarBank.Application.Employes.LienMotDePasse.Tirer();
+        await api.BaseAsync(async db =>
+        {
+            db.Employes.Single(e => e.Login == "guichet.01")
+                .PoserLien(StarBank.Application.Employes.LienMotDePasse.Empreinte(jeton), api.Horloge.GetUtcNow().UtcDateTime);
+            return await db.SaveChangesAsync();
+        });
+        Assert.True(await http.ChoisirAsync(jeton, "Choisi-avec-le-lien-2027", Ct));
+        Assert.False(await http.ChoisirAsync(jeton, "Choisi-avec-le-lien-2028", Ct));
     }
 
     [Fact]
@@ -283,8 +294,18 @@ public class ClientsContreApiTests
         Assert.Equal(IssueChangementEmploye.Introuvable, (await rh.ChangerEtatAsync(moi, Guid.NewGuid(), DecisionEmploye.Desactiver, Motif, Ct)).Issue);
         Assert.Null(await rh.LireAsync(Guid.NewGuid(), Ct));
 
+        // Compte jamais utilisé : la RH enregistre l'adresse et envoie un lien sans administrateur.
+        Assert.Contains("e-mail", (await rh.EnvoyerLienAsync(moi, id, Motif, Ct)).Refus);
+        Assert.Equal(IssueChangementEmploye.Fait, (await rh.ModifierCourrielAsync(moi, id, "sena@test.bj", Motif, Ct)).Issue);
+        Assert.Equal(IssueChangementEmploye.Refuse, (await rh.ModifierCourrielAsync(moi, id, "sena@test.bj", Motif, Ct)).Issue);
+        Assert.Equal(IssueChangementEmploye.Fait, (await rh.EnvoyerLienAsync(moi, id, Motif, Ct)).Issue);
+        Assert.Equal("sena@test.bj", (await rh.LireAsync(id, Ct))!.Employe.Email);
+        var parLien = new DemandeEmploye(Guid.NewGuid(), "EMP-902", "Aïcha Dossou", "aicha.dossou", "Guichetier", null, "aicha@test.bj");
+        Assert.Equal(IssueCreationEmploye.Cree, (await rh.CreerAsync(moi, parLien, Ct)).Issue);
+
         var fiche = await rh.LireAsync(id, Ct);
-        Assert.Contains(fiche!.Journal, j => j.Action.StartsWith("Désactivation du compte") && j.Motif == Motif);
+        Assert.Contains(fiche!.Journal, j => j.Action == "Envoi d'un lien de mot de passe" && j.Motif == Motif);
+        Assert.Contains(fiche.Journal, j => j.Action.StartsWith("Désactivation du compte") && j.Motif == Motif);
         espion.ToutAEteAppele();
     }
 

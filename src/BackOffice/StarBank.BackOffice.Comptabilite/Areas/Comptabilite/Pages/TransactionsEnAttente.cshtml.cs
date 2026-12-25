@@ -83,12 +83,12 @@ public class TransactionsEnAttenteModel(
             {
                 if (!await motsDePasse.VerifierAsync(Comptable.Id, MotDePasse!, HttpContext.RequestAborted))
                 {
-                    var restants = essais.Echec(Comptable.Id);
+                    var restants = await essais.EchecAsync(Comptable.Id);
                     journal.LogWarning("Mot de passe incorrect avant une décision sur {TransactionId} par {Login} ({Restants} essais restants)",
                         id, Comptable.Login, restants);
                     if (restants == 0)
                     {
-                        essais.Reussite(Comptable.Id);
+                        await essais.ReussiteAsync(Comptable.Id);
                         await DeconnexionEmploye.DeconnecterAsync(HttpContext, deconnexion, journal);
                         return LocalRedirect("/Connexion");
                     }
@@ -96,7 +96,7 @@ public class TransactionsEnAttenteModel(
                 }
                 else
                 {
-                    essais.Reussite(Comptable.Id);
+                    await essais.ReussiteAsync(Comptable.Id);
                     var issue = await api.DeciderAsync(Comptable, id, decision, motif!, HttpContext.RequestAborted);
                     journal.LogInformation("Transaction {TransactionId} : {Decision} par {Login} ({Issue})", id, decision, Comptable.Login, issue);
                     switch (issue)

@@ -20,6 +20,7 @@ public static class ClassementAudit
         ["POST api/auth/verification"] = ("Vérification du mot de passe", false),
         ["GET api/auth/moi"] = ("Consultation de son profil", false),
         ["POST api/auth/mot-de-passe"] = ("Changement de mot de passe", true),
+        ["POST api/auth/choix-mot-de-passe"] = ("Mot de passe choisi avec un lien", true),
 
         // Employés et RH
         ["GET api/employes"] = ("Liste des employés", false),
@@ -30,6 +31,8 @@ public static class ClassementAudit
         ["POST api/employes/{id:guid}/reactiver"] = ("Réactivation d'un employé", true),
         ["PUT api/employes/{id:guid}/role"] = ("Changement de rôle d'un employé", true),
         ["POST api/employes/{id:guid}/reinitialiser-mot-de-passe"] = ("Réinitialisation du mot de passe d'un employé", true),
+        ["POST api/employes/{id:guid}/lien-mot-de-passe"] = ("Envoi d'un lien de mot de passe à un employé", true),
+        ["PUT api/employes/{id:guid}/courriel"] = ("Modification de l'e-mail d'un employé", true),
         ["POST api/employes/{id:guid}/reinitialiser-second-facteur"] = ("Réinitialisation du second facteur d'un employé", true),
 
         // Images des employés

@@ -65,6 +65,8 @@ public class FormatXmlTests
     [InlineData(typeof(Auth.SecondFacteurRequete), typeof(SecondFacteurRequest))]
     [InlineData(typeof(Auth.VerificationRequete), typeof(VerificationRequest))]
     [InlineData(typeof(Auth.ChangementMotDePasseRequete), typeof(ChangerMotDePasseRequest))]
+    [InlineData(typeof(Auth.ChoixMotDePasseRequete), typeof(ChoisirMotDePasseRequest))]
+    [InlineData(typeof(RH.ModificationCourrielRequete), typeof(ModifierCourrielRequest))]
     [InlineData(typeof(Conseil.DecisionAccesRequete), typeof(DecisionAccesRequest))]
     [InlineData(typeof(Conseil.NouveauClientRequete), typeof(NouveauClientRequest))]
     [InlineData(typeof(Conseil.OuvertureCompteRequete), typeof(OuvrirCompteRequest))]

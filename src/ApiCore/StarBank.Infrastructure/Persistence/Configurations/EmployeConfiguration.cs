@@ -21,6 +21,12 @@ public class EmployeConfiguration : IEntityTypeConfiguration<Employe>
         builder.HasIndex(e => e.Login).IsUnique();
         builder.HasIndex(e => e.CleCreation).IsUnique();
 
+        builder.Property(e => e.Email).HasMaxLength(255);
+
+        // Jeton de concurrence : le même lien envoyé deux fois au même instant ne sert qu'une fois.
+        builder.Property(e => e.LienEmpreinte).HasMaxLength(64).IsConcurrencyToken();
+        builder.HasIndex(e => e.LienEmpreinte).IsUnique();
+
         builder.Property(e => e.DerniereAdresseIp).HasMaxLength(45);
         builder.Property(e => e.CreeLe).HasDefaultValueSql("now()");
         builder.Property(e => e.SecondFacteurSecret).HasMaxLength(128);

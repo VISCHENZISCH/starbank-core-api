@@ -52,6 +52,7 @@ public class UsineApi : WebApplicationFactory<Program>
             ["SecondFacteur:Cle"] = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray()),
             ["Pieces:Cle"] = Convert.ToBase64String(Enumerable.Range(101, 32).Select(i => (byte)i).ToArray()),
             ["Audit:CleEmpreinte"] = Convert.ToBase64String(CleEmpreinteAudit),
+            ["BackOffice:Adresse"] = "https://back-office.test/",
             ["Courriel:Simulation"] = "true",
             ["Logging:LogLevel:Default"] = "Warning",
         };

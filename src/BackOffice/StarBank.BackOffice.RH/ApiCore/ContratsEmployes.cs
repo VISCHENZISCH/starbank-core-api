@@ -22,6 +22,9 @@ public sealed class EmployeXml
 
     /// <summary>Adresse de la dernière connexion ; l'élément est omis quand elle est nulle.</summary>
     public string? DerniereAdresseIp { get; set; }
+
+    /// <summary>Adresse professionnelle ; l'élément est omis quand elle est nulle.</summary>
+    public string? Email { get; set; }
     public bool SecondFacteurActif { get; set; }
     public bool SecondFacteurBloque { get; set; }
 }
@@ -59,7 +62,10 @@ public sealed class NouvelEmployeRequete
     public string Matricule { get; set; } = string.Empty;
     public string Nom { get; set; } = string.Empty;
     public string Login { get; set; } = string.Empty;
-    public string MotDePasse { get; set; } = string.Empty;
+    public string? Email { get; set; }
+
+    /// <summary>Absent : l'API envoie un lien à l'adresse e-mail.</summary>
+    public string? MotDePasse { get; set; }
     public string Role { get; set; } = string.Empty;
 }
 
@@ -73,6 +79,14 @@ public sealed class ChangementEtatRequete
 public sealed class ChangementRoleRequete
 {
     public string Role { get; set; } = string.Empty;
+    public string Motif { get; set; } = string.Empty;
+}
+
+[XmlRoot("ModificationCourriel")]
+public sealed class ModificationCourrielRequete
+{
+    /// <summary>Absent : l'adresse est retirée.</summary>
+    public string? Email { get; set; }
     public string Motif { get; set; } = string.Empty;
 }
 

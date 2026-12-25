@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Commun.ApiCore;
@@ -7,6 +6,7 @@ using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Comptabilite.ApiCore;
 using StarBank.BackOffice.Comptabilite.Transactions;
+using StarBank.BackOffice.Tests.Cache;
 using StarBank.BackOffice.Tests.Infrastructure;
 
 namespace StarBank.BackOffice.Tests.Comptabilite;
@@ -97,17 +97,17 @@ public class TransactionsEnAttenteVueTests
     }
 
     [Fact]
-    public void Essais_comptes_par_employe_et_effaces_apres_une_reussite()
+    public async Task Essais_comptes_par_employe_et_effaces_apres_une_reussite()
     {
-        var essais = new EssaisMotDePasse(new MemoryCache(new MemoryCacheOptions()));
+        var essais = new EssaisMotDePasse(OutilsCache.EnMemoire());
         var a = Guid.NewGuid();
-        Assert.Equal(2, essais.Echec(a));
-        Assert.Equal(2, essais.Echec(Guid.NewGuid()));
-        Assert.Equal(1, essais.Echec(a));
-        essais.Reussite(a);
-        Assert.Equal(2, essais.Echec(a));
-        Assert.Equal(1, essais.Echec(a));
-        Assert.Equal(0, essais.Echec(a));
+        Assert.Equal(2, await essais.EchecAsync(a));
+        Assert.Equal(2, await essais.EchecAsync(Guid.NewGuid()));
+        Assert.Equal(1, await essais.EchecAsync(a));
+        await essais.ReussiteAsync(a);
+        Assert.Equal(2, await essais.EchecAsync(a));
+        Assert.Equal(1, await essais.EchecAsync(a));
+        Assert.Equal(0, await essais.EchecAsync(a));
     }
 }
 

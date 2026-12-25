@@ -103,7 +103,7 @@ public class HttpEmployesApiTests
         Assert.Equal([$"/api/employes/{Id}", $"/api/employes/{Id}/journal"], serveur.Appels.Select(a => a.Chemin));
         Assert.Equal(new DateOnly(2026, 3, 2), fiche!.EntreLe);
         // La création vient du journal de l'API, avec son auteur : plus de ligne ajoutée par le back-office.
-        Assert.Equal(["Connexion · refusée (401)", "Désactivation du compte", "Création du compte · mot de passe provisoire"], fiche.Journal.Select(j => j.Action));
+        Assert.Equal(["Connexion · refusée (401)", "Désactivation du compte", "Création du compte"], fiche.Journal.Select(j => j.Action));
         Assert.Equal("rh.02", fiche.Journal[2].Auteur);
         var desactivation = fiche.Journal[1];
         Assert.True(desactivation.Sensible);

@@ -34,6 +34,12 @@ public class AuthService(
     private const string MessageEnrolementExpire =
         "Délai d'enrôlement du second facteur dépassé (72 h) : demandez à un administrateur de le réinitialiser.";
 
+    /// <summary>Même réponse pour un lien inconnu, expiré, déjà utilisé ou annulé.</summary>
+    public const string CodeLienInvalide = "LienInvalide";
+
+    private const string MessageLienInvalide =
+        "Ce lien ne fonctionne plus : il a expiré, il a déjà servi ou un autre l'a remplacé. Demandez-en un nouveau aux ressources humaines.";
+
     private const string MessageCodeRefuse = "Code incorrect ou déjà utilisé.";
 
     /// <summary>Une écriture concurrente sur le second facteur (même code, autre essai, réenrôlement) : cette requête-ci est refusée.</summary>
@@ -211,6 +217,29 @@ public class AuthService(
         return new ResultatVerificationDto { Valide = valide };
     }
 
+    /// <summary>
+    /// Mot de passe choisi avec le lien reçu par e-mail. Le lien ne s'use qu'ici, une fois le nouveau mot de passe accepté :
+    /// l'ouvrir ne le consomme pas. Aucune session n'est ouverte, la connexion demande toujours le second facteur.
+    /// </summary>
+    public async Task ChoisirMotDePasseAsync(ChoisirMotDePasseRequest req, Action<string, Guid>? identifie, CancellationToken ct)
+    {
+        var empreinte = LienMotDePasse.Empreinte(req.Jeton);
+        var maintenant = horloge.GetUtcNow().UtcDateTime;
+        var employe = await db.Employes.FirstOrDefaultAsync(e => e.LienEmpreinte == empreinte, ct);
+        if (employe is null || !employe.LienUtilisable(maintenant)) throw new DomainException(MessageLienInvalide, CodeLienInvalide);
+        identifie?.Invoke(employe.Login, employe.Id);
+
+        employe.AnnulerLien();
+        employe.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
+        employe.DoitChangerMotDePasse = false;
+        employe.EchecsMotDePasse = 0;
+        employe.VerrouilleJusqua = null;
+        employe.VersionJeton++;
+        await SessionService.FermerDeEmployeAsync(db, employe.Id, FermetureSession.ChangementMotDePasse, maintenant, ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { throw new DomainException(MessageLienInvalide, CodeLienInvalide); }
+    }
+
     public async Task ChangerMotDePasseAsync(Guid employeId, ChangerMotDePasseRequest req, CancellationToken ct)
     {
         var employe = await db.Employes.FirstOrDefaultAsync(e => e.Id == employeId, ct)
@@ -225,6 +254,7 @@ public class AuthService(
 
         employe.MotDePasseHash = hasher.Hasher(req.NouveauMotDePasse);
         employe.DoitChangerMotDePasse = false;
+        employe.AnnulerLien();
         // Toutes ses sessions sont fermées, y compris celle du jeton qui a servi au changement : il se reconnecte.
         employe.VersionJeton++;
         await SessionService.FermerDeEmployeAsync(db, employe.Id, FermetureSession.ChangementMotDePasse, maintenant, ct);

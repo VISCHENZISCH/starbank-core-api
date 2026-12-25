@@ -331,11 +331,14 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<Guid>("ClientId")
+                    b.Property<Guid?>("ClientId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EmployeId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Essais")
                         .IsConcurrencyToken()
@@ -361,10 +364,15 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ClientId");
 
+                    b.HasIndex("EmployeId");
+
                     b.HasIndex("ProchainEssaiLe")
                         .HasFilter("\"Statut\" = 'EnAttente'");
 
-                    b.ToTable("Courriels", (string)null);
+                    b.ToTable("Courriels", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Courriels_UnDestinataire", "num_nonnulls(\"ClientId\", \"EmployeId\") = 1");
+                        });
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.DemandeAccesEnLigne", b =>
@@ -453,7 +461,19 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("integer");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<DateTime?>("EnrolementAvantLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LienEmpreinte")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("LienExpireLe")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Login")
@@ -503,6 +523,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CleCreation")
+                        .IsUnique();
+
+                    b.HasIndex("LienEmpreinte")
                         .IsUnique();
 
                     b.HasIndex("Login")
@@ -765,10 +788,16 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.HasOne("StarBank.Domain.Entities.Client", "Client")
                         .WithMany()
                         .HasForeignKey("ClientId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("StarBank.Domain.Entities.Employe", "Employe")
+                        .WithMany()
+                        .HasForeignKey("EmployeId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Client");
+
+                    b.Navigation("Employe");
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.DemandeAccesEnLigne", b =>

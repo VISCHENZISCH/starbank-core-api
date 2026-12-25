@@ -8,7 +8,7 @@ public class CourrielAEnvoyerConfiguration : IEntityTypeConfiguration<CourrielAE
 {
     public void Configure(EntityTypeBuilder<CourrielAEnvoyer> builder)
     {
-        builder.ToTable("Courriels");
+        builder.ToTable("Courriels", t => t.HasCheckConstraint("CK_Courriels_UnDestinataire", "num_nonnulls(\"ClientId\", \"EmployeId\") = 1"));
         builder.HasKey(c => c.Id);
 
         builder.Property(c => c.Type).HasConversion<string>().HasMaxLength(40);
@@ -23,6 +23,11 @@ public class CourrielAEnvoyerConfiguration : IEntityTypeConfiguration<CourrielAE
         builder.HasOne(c => c.Client)
             .WithMany()
             .HasForeignKey(c => c.ClientId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(c => c.Employe)
+            .WithMany()
+            .HasForeignKey(c => c.EmployeId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

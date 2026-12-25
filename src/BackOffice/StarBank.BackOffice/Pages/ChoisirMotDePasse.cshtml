@@ -1,0 +1,69 @@
+@page
+@model ChoisirMotDePasseModel
+@using StarBank.BackOffice.Commun.Securite
+@{
+    ViewData["Title"] = "Choisir votre mot de passe";
+    Layout = "_Base";
+}
+@section Scripts {
+    <script src="~/js/lien.js" asp-append-version="true" defer></script>
+    <script src="~/js/saisie.js" asp-append-version="true" defer></script>
+}
+<div class="sb-app">
+    <main class="cx-page">
+        <div class="cx-carte">
+            <partial name="_AccueilConnexion" model='@("Choisissez un mot de passe qui n'est connu que de vous.")' />
+
+            <div class="cx-panneau">
+                <partial name="_CadreConnexion" />
+                <div class="cx-cote">
+                    <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo--panneau" width="310" height="54">
+
+                    <form method="post" class="cx-form" novalidate>
+                        <input type="hidden" id="Jeton" name="Jeton" value="@Model.Jeton" autocomplete="off">
+                        <div class="cx-entete">
+                            <h1 class="cx-titre">Choisir votre mot de passe</h1>
+                            <p class="cx-sous-titre">Votre lien ne sert qu'une fois. Vous vous connecterez ensuite avec ce mot de passe.</p>
+                        </div>
+
+                        <p class="alerte-err" role="alert" data-sb-lien-absent hidden>Le lien est incomplet. Ouvrez de nouveau celui de votre e-mail.</p>
+                        <noscript><p class="alerte-err">Activez JavaScript dans votre navigateur pour utiliser ce lien.</p></noscript>
+
+                        <div class="cx-flottant">
+                            <input id="NouveauMotDePasse" name="NouveauMotDePasse" type="password" class="cx-saisie" autocomplete="new-password" placeholder="••••••••••••" minlength="@PolitiqueMotDePasse.LongueurMin" maxlength="@PolitiqueMotDePasse.LongueurMax" aria-describedby="regles-mdp" required autofocus>
+                            <label for="NouveauMotDePasse">Nouveau mot de passe</label>
+                            <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="NouveauMotDePasse" aria-pressed="false" data-sb-oeil>
+                                <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="20" /></span>
+                                <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="20" /></span>
+                            </button>
+                        </div>
+
+                        <div class="cx-flottant">
+                            <input id="Confirmation" name="Confirmation" type="password" class="cx-saisie" autocomplete="new-password" placeholder="••••••••••••" maxlength="@PolitiqueMotDePasse.LongueurMax" required>
+                            <label for="Confirmation">Confirmer le nouveau mot de passe</label>
+                            <button type="button" class="cx-oeil tr" aria-label="Afficher le mot de passe" aria-controls="Confirmation" aria-pressed="false" data-sb-oeil>
+                                <span class="cx-oeil-barre"><sb-icone nom="oeil-barre" taille="20" /></span>
+                                <span class="cx-oeil-ouvert"><sb-icone nom="oeil" taille="20" /></span>
+                            </button>
+                        </div>
+
+                        <ul id="regles-mdp" class="cx-aide sb-aide">
+                            @foreach (var regle in Model.Regles)
+                            {
+                                <li>@regle</li>
+                            }
+                        </ul>
+
+                        @foreach (var erreur in Model.Erreurs)
+                        {
+                            <p role="alert" class="alerte-err">@erreur</p>
+                        }
+
+                        <button type="submit" class="bp cx-continuer tr">Enregistrer le mot de passe</button>
+                        <a class="cx-modifier" asp-page="/Connexion">Aller à la connexion</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>

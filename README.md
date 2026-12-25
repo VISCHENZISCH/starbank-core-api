@@ -46,7 +46,7 @@ Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de
 |---|---|
 |  **Banque** | Clients, comptes courant/épargne, dépôts, retraits, virements |
 |  **Validation** | Les transactions sont saisies puis validées : le saisisseur ne peut pas valider sa propre opération (principe des quatre yeux) |
-|  **Sécurité** | Mot de passe puis code d'une application d'authentification, jeton JWT, droits par rôle, révocation immédiate, limite de tentatives de connexion, mot de passe provisoire à changer |
+|  **Sécurité** | Mot de passe puis code d'une application d'authentification, jeton JWT, droits par rôle, révocation immédiate, limite de tentatives de connexion, mot de passe choisi par un lien à usage unique (15 minutes) ou provisoire à changer |
 |  **Audit** | Chaque appel est journalisé, et une action qui modifie des données est enregistrée dans la même transaction que sa trace ; export XML signé (HMAC-SHA256) et vérifiable |
 |  **Admin** | Tableau de bord, recherche globale, détection de force brute, déconnexion forcée |
 
@@ -119,6 +119,7 @@ Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) con
   REVOKE UPDATE, DELETE, TRUNCATE ON "JournauxAudit" FROM starbank_api;
   ```
 - **E-mails (`Courriel__Serveur`, `Courriel__Port`, `Courriel__Chiffrement`, `Courriel__Expediteur`) :** obligatoires, sinon l'API refuse de démarrer. `Courriel__Utilisateur` et `Courriel__MotDePasse` demandent le chiffrement. Chaque e-mail est noté en base avec l'opération (table `Courriels`, sans aucun code), puis envoyé et réessayé en cas de panne. En développement, `Courriel:Simulation` vaut `true` : rien ne part.
+- **Adresse du back-office (`BackOffice__Adresse`) :** obligatoire, en https, sinon l'API refuse de démarrer. C'est le début des liens envoyés aux employés pour choisir leur mot de passe : mettez l'adresse qu'ils ouvrent vraiment. Un lien sert une fois et expire 15 minutes après l'envoi ; la base n'en garde que l'empreinte.
 - **Administrateur initial :** son mot de passe, lu dans la configuration, est provisoire : il doit le changer à sa première connexion. Une fois le compte créé, retirez la section `Amorcage`.
 - **nginx :** placé sur le même hôte que l'API, pour qu'elle connaisse l'adresse IP réelle des clients.
 - **Adresse du poste :** le back-office transmet l'adresse du poste dans `X-Forwarded-For`. Chaîne attendue : poste (10.10.30.x), back-office, nginx (qui ajoute l'adresse du back-office, `$proxy_add_x_forwarded_for`), API ; l'API lit deux sauts. Elle ne fait confiance à cet en-tête que s'il vient du loopback ou d'une adresse de `Reseau:ProxysDeConfiance` (liste d'adresses IP, par exemple `Reseau__ProxysDeConfiance__0`) ; `Reseau:ReseauxDeConfiance` accepte des réseaux CIDR. **Mettez-y l'adresse du serveur du back-office.** Sans elle, l'en-tête est ignoré : toute l'agence partage alors les 10 essais par minute de la connexion et le journal d'audit enregistre l'adresse du serveur au lieu de celle du poste. Une adresse illisible empêche le démarrage.
@@ -155,8 +156,9 @@ Chaque module est une Razor Class Library qui implémente `IModuleBackOffice` : 
 
 - **Déploiement sur StarLab :** `src/BackOffice/Dockerfile` et [deploy/starlab/README.md](deploy/starlab/README.md), partie 6.
 - **`BackOffice__DossierCles` :** dossier conservé pour les clés des cookies ; sans lui, chaque redémarrage déconnecte tous les employés.
+- **`Redis__Adresse` et `Redis__MotDePasse` :** cache du back-office ([REDIS.md](deploy/starlab/REDIS.md)). Sans adresse, le cache reste en mémoire, comme en développement. Les valeurs sont chiffrées, et une panne de Redis ne bloque pas le back-office.
 - **`SSL_CERT_FILE` :** certificat de l'autorité interne qui a signé celui de l'API.
-- **Sondes :** `/health` (le back-office seul) et `/health/api` (sa liaison avec l'API). La cause d'une panne est dans le journal.
+- **Sondes :** `/health` (le back-office seul), `/health/api` (sa liaison avec l'API) et `/health/redis` (son cache). La cause d'une panne est dans le journal.
 
 ### Démarrage
 

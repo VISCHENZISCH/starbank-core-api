@@ -64,6 +64,25 @@ public class AuthController(AuthService auth, EmployeService employes, SessionSe
     [Authorize(Policy = Politiques.MotDePasseProvisoireAccepte)]
     public Task<EmployeDto> Moi(CancellationToken ct) => employes.ObtenirAsync(User.EmployeId(), ct);
 
+    /// <summary>
+    /// Mot de passe choisi avec le lien reçu par e-mail. Sans jeton d'accès : le lien, à usage unique, tient lieu de preuve.
+    /// N'ouvre pas de session. Lien expiré, déjà utilisé ou inconnu : 422 LienInvalide.
+    /// </summary>
+    [HttpPost("choix-mot-de-passe")]
+    [AllowAnonymous]
+    [AuditTransactionnel]
+    [EnableRateLimiting(AuthentificationExtensions.LimiteConnexion)]
+    [Consumes("application/xml")]
+    public async Task<IActionResult> ChoisirMotDePasse(ChoisirMotDePasseRequest req, CancellationToken ct)
+    {
+        await auth.ChoisirMotDePasseAsync(req, (login, id) =>
+        {
+            HttpContext.Items[AuditMiddleware.CleLogin] = login;
+            HttpContext.Items[AuditMiddleware.CleEmployeId] = id;
+        }, ct);
+        return NoContent();
+    }
+
     [HttpPost("mot-de-passe")]
     [Authorize(Policy = Politiques.MotDePasseProvisoireAccepte)]
     [EnableRateLimiting(AuthentificationExtensions.LimiteConnexion)]

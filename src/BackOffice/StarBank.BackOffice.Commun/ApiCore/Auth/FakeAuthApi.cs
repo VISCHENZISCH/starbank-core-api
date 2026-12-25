@@ -27,7 +27,7 @@ public sealed class DemoOptions
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(attendu), Encoding.UTF8.GetBytes(saisi));
 }
 
-public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi
+public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi, IChoixMotDePasseApi
 {
     /// <summary>Employés de démonstration.</summary>
     public static readonly IReadOnlyList<EmployeApi> Employes =
@@ -93,6 +93,12 @@ public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondF
                 probleme: new ProblemeApi("Règle métier non respectée", "Le nouveau mot de passe doit être différent de l'ancien.", new Dictionary<string, string>()));
         return Task.FromResult(ResultatChangementMotDePasse.Change);
     }
+
+    /// <summary>Le seul lien valable en démonstration : /ChoisirMotDePasse#(cette valeur).</summary>
+    public const string LienDemonstration = "lien-de-demonstration-starbank-2026-xxxxxxx";
+
+    public Task<bool> ChoisirAsync(string jeton, string nouveauMotDePasse, CancellationToken ct) =>
+        Task.FromResult(jeton == LienDemonstration);
 
     public Task FermerSessionAsync(string jeton, CancellationToken ct) => Task.CompletedTask;
 }

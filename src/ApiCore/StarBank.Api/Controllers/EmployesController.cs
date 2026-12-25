@@ -77,6 +77,26 @@ public class EmployesController(EmployeService service) : ControllerBase
         return service.ReinitialiserMotDePasseAsync(id, req, User.EmployeId(), ct);
     }
 
+    /// <summary>Envoie à l'employé un lien à usage unique pour choisir son mot de passe. Motif obligatoire.</summary>
+    [HttpPost("{id:guid}/lien-mot-de-passe")]
+    [AuditTransactionnel]
+    [Consumes("application/xml")]
+    public Task<EmployeDto> EnvoyerLien(Guid id, ChangementEtatRequest req, CancellationToken ct)
+    {
+        EnregistrerMotif(req.Motif);
+        return service.EnvoyerLienAsync(id, User.EmployeId(), ct);
+    }
+
+    /// <summary>Change ou retire l'adresse e-mail ; l'ancienne est prévenue. Motif obligatoire.</summary>
+    [HttpPut("{id:guid}/courriel")]
+    [AuditTransactionnel]
+    [Consumes("application/xml")]
+    public Task<EmployeDto> ModifierCourriel(Guid id, ModifierCourrielRequest req, CancellationToken ct)
+    {
+        EnregistrerMotif(req.Motif);
+        return service.ModifierCourrielAsync(id, req, User.EmployeId(), ct);
+    }
+
     /// <summary>Efface l'enrôlement du second facteur et coupe les sessions : l'employé se réenrôlera à sa prochaine connexion.</summary>
     [HttpPost("{id:guid}/reinitialiser-second-facteur")]
     [AuditTransactionnel]

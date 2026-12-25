@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Net.Mail;
+using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Conseil.ApiCore;
 
@@ -22,7 +22,7 @@ public sealed class VueNouveauClient
 {
     public const int NomMax = 100;
     public const int AdresseMax = 120;
-    public const int EmailMax = 255;
+    public const int EmailMax = AdresseCourriel.Max;
     public const int PieceMin = 5;
     public const int PieceMax = 30;
     public const int RccmMax = 40;
@@ -99,9 +99,6 @@ public sealed class VueNouveauClient
     public static bool NomValide(string nom) =>
         nom.Any(char.IsLetter) && nom.All(c => char.IsLetter(c) || c is ' ' or '-' or '\'' or '’' or '.');
 
-    public static bool EmailValide(string email) =>
-        email.Length <= EmailMax && MailAddress.TryCreate(email, out var a) && a.Address == email && email.Split('@')[1].Contains('.');
-
     private static string? Nettoyer(string? t) =>
         string.IsNullOrWhiteSpace(t) ? null : string.Join(' ', t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
@@ -158,7 +155,7 @@ public sealed class VueNouveauClient
         if (telephone is null) e[nameof(SaisieClient.Telephone)] = "Numéro béninois à 10 chiffres commençant par 01, ex. 01 97 45 45 12.";
 
         var email = Nettoyer(s.Email)?.ToLowerInvariant();
-        if (email is not null && !EmailValide(email)) e[nameof(SaisieClient.Email)] = "Vérifiez l'adresse e-mail, ex. prenom.nom@mail.bj.";
+        if (email is not null && !AdresseCourriel.Valide(email)) e[nameof(SaisieClient.Email)] = AdresseCourriel.Erreur;
 
         var adresse = Nettoyer(s.Adresse);
         if (adresse is null) e[nameof(SaisieClient.Adresse)] = "Saisissez l'adresse : ville et quartier.";

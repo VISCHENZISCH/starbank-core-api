@@ -17,7 +17,9 @@ elle est servie en **HTTPS sur 10.10.20.20:443 par nginx + ASP.NET Core**, et se
 | `api-bancaire.env.exemple` | Modèle des variables de l'API (clés, connexion, proxy de confiance, compte d'amorçage) |
 | `mailpit.env.exemple` | Modèle du compte qui lit les e-mails de test |
 | `migrations.env.exemple` | Modèle de la connexion des migrations (rôle propriétaire) |
-| `compose.intranet-rh.yml` | Back-office : deux services qui **remplacent** le bloc `intranet-rh` (partie 6) |
+| `REDIS.md` | Ajouter Redis, le cache du back-office, à une installation existante |
+| `redis.env.exemple` | Modèle du mot de passe de Redis |
+| `compose.intranet-rh.yml` | Back-office et son cache Redis : trois services qui **remplacent** le bloc `intranet-rh` (partie 6) |
 | `nginx-intranet-rh.conf` | Config du nginx TLS devant le back-office |
 | `creer-certificat-intranet-rh.sh` | Certificat de 10.10.30.10, signé par la même autorité interne |
 
@@ -236,8 +238,8 @@ réseau, mais pas le certificat.
 ## 6. Back-office (intranet-rh)
 
 `intranet-rh` (nginx) garde son nom et son adresse 10.10.30.10, pose la route vers l'API et termine le TLS.
-`intranet-rh-app` (ASP.NET Core) partage son réseau et n'écoute que sur `127.0.0.1:8080`. Il n'a ni base ni secret :
-il parle à l'API avec le jeton de l'employé connecté. Son volume garde les clés des cookies et les journaux.
+`intranet-rh-app` (ASP.NET Core) partage son réseau et n'écoute que sur `127.0.0.1:8080`. Il n'a pas de base :
+il parle à l'API avec le jeton de l'employé connecté. `redis` est son cache, sur le même réseau et en loopback lui aussi. Son volume garde les clés des cookies et les journaux.
 
 ### Fichiers (felix)
 
@@ -246,17 +248,18 @@ depot=https://raw.githubusercontent.com/VISCHENZISCH/starbank-core-api/main/depl
 curl -fsSL -o /tmp/certificat-bo.sh "$depot/creer-certificat-intranet-rh.sh"
 sh /tmp/certificat-bo.sh /opt/starlab/db/starbank && rm /tmp/certificat-bo.sh
 curl -fsSL -o /opt/starlab/db/starbank/back-office/nginx-intranet-rh.conf "$depot/nginx-intranet-rh.conf"
+(umask 077; echo "Redis__MotDePasse=$(openssl rand -hex 32)" > /opt/starlab/db/starbank/back-office/redis.env)
 ```
 
 ### Lancement (Jules)
 
-Remplacer le bloc `intranet-rh:` par les deux services de `compose.intranet-rh.yml`, ajouter le volume
+Remplacer le bloc `intranet-rh:` par les trois services de `compose.intranet-rh.yml`, ajouter le volume
 `intranet-rh-donnees` aux volumes du bas du fichier, et mettre le commit à déployer à la place de
 `COMMIT_A_DEPLOYER`. Puis :
 
 ```sh
 cd /opt/starlab
-sudo docker compose up -d --build intranet-rh intranet-rh-app
+sudo docker compose up -d --build intranet-rh redis intranet-rh-app
 ```
 
 ### Vérifier (felix)
@@ -264,9 +267,10 @@ sudo docker compose up -d --build intranet-rh intranet-rh-app
 ```sh
 sudo docker logs --tail 30 intranet-rh-app
 sudo docker exec intranet-rh wget -qO- http://127.0.0.1:8080/health/api
+sudo docker exec intranet-rh wget -qO- http://127.0.0.1:8080/health/redis
 ```
 
-La seconde commande doit répondre `Healthy` : route, pare-feu, certificat, nginx et API sont bons. Sinon, le journal
+La dernière commande vérifie Redis (voir `REDIS.md`). Celle de `/health/api` doit répondre `Healthy` : route, pare-feu, certificat, nginx et API sont bons. Sinon, le journal
 donne la cause :
 
 | Dans le journal | À vérifier |
@@ -317,6 +321,10 @@ sudo docker compose up -d api-bancaire
 **Première version avec les e-mails** : avant ces commandes, felix ajoute les lignes `Courriel__…` à `api-bancaire.env`
 et crée `mailpit.env` ; Jules ajoute le service `mailpit` au compose et lance `sudo docker compose up -d mailpit`. Sans
 les lignes `Courriel__…`, l'API refuse de démarrer.
+
+**Première version avec les liens de mot de passe** : felix ajoute aussi `BackOffice__Adresse` à `api-bancaire.env`
+(adresse du back-office telle que les employés l'ouvrent, en https). Sans elle, l'API refuse de démarrer. L'API et le
+back-office se mettent à jour ensemble.
 
 Revenir en arrière : remettre l'ancien commit et relancer les deux dernières commandes. Les migrations ne
 s'annulent pas toutes seules ; une version plus ancienne fonctionne tant qu'aucune migration n'a supprimé de

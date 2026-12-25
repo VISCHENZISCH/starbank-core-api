@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Audit;
 using StarBank.Application.Auth;
+using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
 using StarBank.Infrastructure.Courriels;
 using StarBank.Infrastructure.Persistence;
@@ -43,6 +44,10 @@ public static class DependencyInjection
         services.AddOptions<GuichetOptions>()
             .Bind(configuration.GetSection(GuichetOptions.Section))
             .Validate(o => o.Coherentes(), "Guichet : seuil et fonds positifs ou nuls, montant minimum positif et inférieur au maximum.")
+            .ValidateOnStart();
+        services.AddOptions<BackOfficeOptions>()
+            .Bind(configuration.GetSection(BackOfficeOptions.Section))
+            .Validate(o => o.Coherente(), "BackOffice:Adresse doit être l'adresse complète du back-office, en https.")
             .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ISecondFacteurService, SecondFacteurService>();

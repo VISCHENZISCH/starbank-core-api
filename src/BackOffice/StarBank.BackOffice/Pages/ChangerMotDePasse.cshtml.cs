@@ -34,9 +34,9 @@ public class ChangerMotDePasseModel(
     public IReadOnlyList<string> Erreurs { get; private set; } = [];
     public IReadOnlyList<string> Regles => PolitiqueMotDePasse.Regles;
 
-    public IActionResult OnGet()
+    public async Task<IActionResult> OnGetAsync()
     {
-        var attente = Courante();
+        var attente = await CouranteAsync();
         if (attente is null) return RedirectToPage("/Connexion", new { motif = ConnexionModel.MotifChangementExpire });
         LoginEnAttente = attente.Employe.Login;
         return Page();
@@ -44,8 +44,8 @@ public class ChangerMotDePasseModel(
 
     public async Task<IActionResult> OnPostAsync(CancellationToken ct)
     {
-        var attente = Courante();
-        if (attente is null) return Expire();
+        var attente = await CouranteAsync();
+        if (attente is null) return await ExpirerAsync();
         LoginEnAttente = attente.Employe.Login;
 
         var erreurs = PolitiqueMotDePasse.Verifier(AncienMotDePasse, NouveauMotDePasse, Confirmation);
@@ -80,10 +80,10 @@ public class ChangerMotDePasseModel(
                 return RedirectToPage("/Connexion", new { motif = ConnexionModel.MotifMotDePasseChange });
             case ResultatChangementMotDePasse.SessionExpiree:
                 journal.LogWarning("Changement du mot de passe de {Login} : jeton provisoire refusé par l'API Core", attente.Employe.Login);
-                return Expire();
+                return await ExpirerAsync();
             default:
                 journal.LogWarning("Ancien mot de passe refusé pour {Login} depuis {AdresseIp}", attente.Employe.Login, attente.AdresseIp);
-                if (attente.CompterEchec()) return Refuser([MessageAncienIncorrect]);
+                if (await enAttente.CompterEchecAsync(Request.Cookies[ChangementsMotDePasseEnAttente.Cookie])) return Refuser([MessageAncienIncorrect]);
                 journal.LogWarning("Changement du mot de passe de {Login} annulé : trop d'essais", attente.Employe.Login);
                 await QuitterAsync(attente, ct);
                 return RedirectToPage("/Connexion", new { motif = ConnexionModel.MotifChangementExpire });
@@ -93,18 +93,18 @@ public class ChangerMotDePasseModel(
     /// <summary>« Annuler » : la session provisoire est fermée dans l'API et l'employé revient à la connexion.</summary>
     public async Task<IActionResult> OnPostAnnulerAsync(CancellationToken ct)
     {
-        var attente = Courante();
+        var attente = await CouranteAsync();
         if (attente is not null) await QuitterAsync(attente, ct);
         else EffacerCookie();
         return RedirectToPage("/Connexion");
     }
 
-    private ChangementsMotDePasseEnAttente.Attente? Courante() =>
-        enAttente.Lire(Request.Cookies[ChangementsMotDePasseEnAttente.Cookie], reseau.Identifier(HttpContext.Connection.RemoteIpAddress).Adresse);
+    private Task<ChangementsMotDePasseEnAttente.Attente?> CouranteAsync() =>
+        enAttente.LireAsync(Request.Cookies[ChangementsMotDePasseEnAttente.Cookie], reseau.Identifier(HttpContext.Connection.RemoteIpAddress).Adresse);
 
-    private IActionResult Expire()
+    private async Task<IActionResult> ExpirerAsync()
     {
-        if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var id)) enAttente.Fermer(id);
+        if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var id)) await enAttente.FermerAsync(id);
         EffacerCookie();
         return RedirectToPage("/Connexion", new { motif = ConnexionModel.MotifChangementExpire });
     }
@@ -115,7 +115,7 @@ public class ChangerMotDePasseModel(
 
     private async Task QuitterAsync(ChangementsMotDePasseEnAttente.Attente attente, bool fermerSessionApi, CancellationToken ct)
     {
-        if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var id)) enAttente.Fermer(id);
+        if (Request.Cookies.TryGetValue(ChangementsMotDePasseEnAttente.Cookie, out var id)) await enAttente.FermerAsync(id);
         EffacerCookie();
         if (!fermerSessionApi) return;
         try

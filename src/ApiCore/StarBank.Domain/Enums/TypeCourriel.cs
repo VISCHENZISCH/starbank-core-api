@@ -6,6 +6,9 @@ public enum TypeCourriel
     /// <summary>Code d'activation de l'accès en ligne.</summary>
     CodeActivation,
 
-    /// <summary>Alerte envoyée à l'ancienne adresse quand l'e-mail d'un client change.</summary>
-    AlerteChangementAdresse
+    /// <summary>Alerte envoyée à l'ancienne adresse quand l'e-mail d'un client ou d'un employé change.</summary>
+    AlerteChangementAdresse,
+
+    /// <summary>Lien à usage unique : un employé choisit son mot de passe.</summary>
+    LienMotDePasse
 }

@@ -1,21 +1,26 @@
-using Microsoft.Extensions.Caching.Memory;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Avatars;
+using StarBank.BackOffice.Commun.Cache;
 using StarBank.BackOffice.Commun.Composants;
 
 namespace StarBank.BackOffice.Avatars;
 
 /// <summary>
-/// Image d'un employé. La liste des choix et les photos restent un moment en mémoire : une page de dix employés ne fait pas dix
+/// Image d'un employé. La liste des choix et les photos restent un moment en cache : une page de dix employés ne fait pas dix
 /// appels à l'API Core, ni dix lignes dans son journal d'audit. Une panne de l'API montre le dessin par défaut, jamais une image cassée.
 /// </summary>
-public sealed class ServiceAvatars(IAvatarsApi api, IMemoryCache memoire, ILogger<ServiceAvatars> journal)
+public sealed class ServiceAvatars(IAvatarsApi api, CachePartage cache, ILogger<ServiceAvatars> journal)
 {
-    private const string CleListe = "avatars";
+    private const string Famille = "avatars";
+    private const string FamillePhotos = "photos";
+    private const string CleListe = "liste";
     private static readonly SemaphoreSlim Verrou = new(1, 1);
 
     /// <summary>Ce qu'il faut montrer : la photo si elle existe, sinon le dessin.</summary>
     public sealed record Image(Dessin Dessin, PhotoEmploye? Photo, Guid Version);
+
+    /// <summary>« Contenu » nul : l'API a répondu qu'il n'y a pas de photo, inutile de le redemander.</summary>
+    private sealed record PhotoEnCache(PhotoEmploye? Contenu);
 
     public async Task<Image> LireAsync(Guid employeId, bool administrateur, CancellationToken ct)
     {
@@ -24,12 +29,14 @@ public sealed class ServiceAvatars(IAvatarsApi api, IMemoryCache memoire, ILogge
         if (choix.Dessin is not null) return parDefaut with { Dessin = Dessins.Trouver(choix.Dessin) ?? parDefaut.Dessin };
         try
         {
-            var photo = await memoire.GetOrCreateAsync(("photo", employeId, choix.Version), e =>
+            var cle = $"{employeId}:{choix.Version}";
+            var photo = await cache.LireAsync<PhotoEnCache>(FamillePhotos, cle);
+            if (photo is null)
             {
-                e.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
-                return api.LirePhotoAsync(employeId, ct);
-            });
-            return parDefaut with { Photo = photo, Version = choix.Version };
+                photo = new PhotoEnCache(await api.LirePhotoAsync(employeId, ct));
+                await cache.EcrireAsync(FamillePhotos, cle, photo, TimeSpan.FromHours(1));
+            }
+            return parDefaut with { Photo = photo.Contenu, Version = choix.Version };
         }
         catch (ApiCoreException e)
         {
@@ -41,22 +48,22 @@ public sealed class ServiceAvatars(IAvatarsApi api, IMemoryCache memoire, ILogge
     public async Task ChoisirDessinAsync(Guid moi, Dessin dessin, CancellationToken ct)
     {
         await api.ChoisirDessinAsync(moi, dessin.Nom, ct);
-        memoire.Remove(CleListe);
+        await cache.RetirerAsync(Famille, CleListe);
     }
 
     public async Task EnvoyerPhotoAsync(Guid moi, byte[] contenu, CancellationToken ct)
     {
         await api.EnvoyerPhotoAsync(moi, contenu, ct);
-        memoire.Remove(CleListe);
+        await cache.RetirerAsync(Famille, CleListe);
     }
 
     private async Task<IReadOnlyDictionary<Guid, ChoixAvatar>> ListerAsync(CancellationToken ct)
     {
-        if (memoire.TryGetValue(CleListe, out IReadOnlyDictionary<Guid, ChoixAvatar>? connue)) return connue!;
+        if (await cache.LireAsync<Dictionary<Guid, ChoixAvatar>>(Famille, CleListe) is { } connue) return connue;
         await Verrou.WaitAsync(ct); // les images d'une page arrivent ensemble : une seule lit la liste
         try
         {
-            if (memoire.TryGetValue(CleListe, out connue)) return connue!;
+            if (await cache.LireAsync<Dictionary<Guid, ChoixAvatar>>(Famille, CleListe) is { } entreTemps) return entreTemps;
             var duree = TimeSpan.FromMinutes(1);
             try
             {
@@ -65,10 +72,11 @@ public sealed class ServiceAvatars(IAvatarsApi api, IMemoryCache memoire, ILogge
             catch (ApiCoreException e)
             {
                 journal.LogWarning(e, "Images des employés illisibles : dessins par défaut");
-                connue = new Dictionary<Guid, ChoixAvatar>();
+                connue = [];
                 duree = TimeSpan.FromSeconds(30);
             }
-            return memoire.Set(CleListe, connue, duree);
+            await cache.EcrireAsync(Famille, CleListe, connue, duree);
+            return connue;
         }
         finally
         {

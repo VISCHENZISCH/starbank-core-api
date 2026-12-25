@@ -36,7 +36,7 @@ public sealed class ModuleRH : IModuleBackOffice
         new("Pourquoi ne puis-je pas créer un comptable ?",
             "Seul un administrateur crée un comptable ou un administrateur : la personne qui gère les comptes ne doit pas aussi pouvoir valider les opérations."),
         new("Un employé a oublié son mot de passe.",
-            "Donnez-lui un mot de passe provisoire depuis sa fiche ; il en choisira un autre à la connexion. Si son second facteur n'est pas encore enregistré, demandez à un administrateur."),
+            "Envoyez-lui un lien depuis sa fiche ; il choisira un nouveau mot de passe dans les 15 minutes, sur un poste de l'agence. Si son second facteur n'est pas encore enregistré, demandez à un administrateur."),
         new("Que se passe-t-il quand je désactive un employé ?",
             "Ses sessions sont fermées tout de suite. Son historique est conservé, et le compte peut être réactivé."),
     ];

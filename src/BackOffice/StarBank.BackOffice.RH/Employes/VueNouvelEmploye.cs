@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using StarBank.BackOffice.Commun.Composants;
+using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.RH.ApiCore;
 
@@ -11,7 +12,7 @@ public enum EtapeNouvelEmploye { Saisie = 1, Verification = 2, Confirmation = 3 
 public sealed record RoleVue(string Code, string Libelle, string Description, string Prefixe, bool Choisi);
 
 /// <summary>Valeurs du formulaire, telles que saisies.</summary>
-public sealed record SaisieEmploye(string? Nom, string? Matricule, string? Login, string? Role);
+public sealed record SaisieEmploye(string? Nom, string? Matricule, string? Login, string? Role, string? Email = null, string? Mode = null);
 
 public sealed record ValidationEmploye(DemandeEmploye? Demande, IReadOnlyDictionary<string, string> Erreurs);
 
@@ -25,9 +26,10 @@ public sealed partial class VueNouvelEmploye
     public const int LongueurMotDePasse = 14;
 
     public required IReadOnlyList<RoleVue> Roles { get; init; }
+    public required IReadOnlyList<ModeVue> Modes { get; init; }
 
     public static IReadOnlyList<EtapeVue> Etapes(EtapeNouvelEmploye courante) =>
-        EtapeVue.Lister((int)courante, "Identité et rôle", "Vérification", "Mot de passe provisoire");
+        EtapeVue.Lister((int)courante, "Identité et rôle", "Vérification", "Compte créé");
 
     private static readonly (string Role, string Code, string Libelle, string Description, string Prefixe)[] Definitions =
     [
@@ -56,6 +58,7 @@ public sealed partial class VueNouvelEmploye
         var choisi = LireRole(s.Role, administrateur) ?? RolesApi.Guichetier;
         return new VueNouvelEmploye
         {
+            Modes = ModesMotDePasse.Cartes(s.Mode),
             Roles = Definitions.Where(d => RolesPermis(administrateur).Contains(d.Role))
                 .Select(d => new RoleVue(d.Code, d.Libelle, d.Description, d.Prefixe, d.Role == choisi)).ToList(),
         };
@@ -94,8 +97,14 @@ public sealed partial class VueNouvelEmploye
         if (login.Length < LoginMin || login.Length > LoginMax || !LoginRegex().IsMatch(login))
             e[nameof(SaisieEmploye.Login)] = "Lettres minuscules, chiffres et points, ex. conseiller.10.";
 
+        var email = string.IsNullOrWhiteSpace(s.Email) ? null : s.Email.Trim().ToLowerInvariant();
+        var mode = ModesMotDePasse.Lire(s.Mode);
+        if (mode is null) e[nameof(SaisieEmploye.Mode)] = "Choisissez comment l'employé reçoit son mot de passe.";
+        if (email is not null && !AdresseCourriel.Valide(email)) e[nameof(SaisieEmploye.Email)] = AdresseCourriel.Erreur;
+        else if (email is null && mode == ModeMotDePasse.Lien) e[nameof(SaisieEmploye.Email)] = "Saisissez l'adresse e-mail où envoyer le lien.";
+
         if (e.Count > 0) return new ValidationEmploye(null, e);
-        return new ValidationEmploye(new DemandeEmploye(cle, matricule, nom, login, role!, motDePasse), e);
+        return new ValidationEmploye(new DemandeEmploye(cle, matricule, nom, login, role!, mode == ModeMotDePasse.Provisoire ? motDePasse : null, email), e);
     }
 
     /// <summary>Lettres et chiffres sans ambiguïté (ni 0/O ni 1/l/I), groupés par quatre : « kT7m-Qp4r-Zx9w ».</summary>

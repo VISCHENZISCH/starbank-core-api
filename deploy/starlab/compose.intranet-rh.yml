@@ -4,14 +4,14 @@
 #
 # Avant : l'API répond (partie 5), et felix a créé ./db/starbank/back-office/ (certificat, autorité, config nginx).
 #
-#   docker compose up -d --build intranet-rh intranet-rh-app
+#   docker compose up -d --build intranet-rh redis intranet-rh-app
 #
 # Mise à jour : changer le commit, puis
 #   docker compose up -d --build intranet-rh-app
 
 services:
   # ---------- nginx : TLS sur 443, adresse 10.10.30.10, route vers l'API par fw-banque ----------
-  # S'il est recréé ou redémarré, relancer ensuite intranet-rh-app (son réseau disparaît avec lui).
+  # S'il est recréé ou redémarré, relancer ensuite redis et intranet-rh-app (leur réseau disparaît avec lui).
   intranet-rh:
     image: nginx:1.28-alpine
     container_name: intranet-rh
@@ -47,6 +47,39 @@ services:
       lan-net:
         ipv4_address: 10.10.30.10
 
+  # ---------- Redis : cache du back-office ----------
+  # Même réseau que le back-office et loopback seulement : ni adresse, ni port ouvert, ni règle de fw-banque.
+  # Aucune donnée à sauvegarder : tout expire en 8 heures au plus et se reconstruit. Voir REDIS.md.
+  redis:
+    image: redis:8.2.13-alpine
+    container_name: redis
+    restart: unless-stopped
+    env_file: ./db/starbank/back-office/redis.env   # Redis__MotDePasse
+    # Le mot de passe passe par un fichier en mémoire : il n'apparaît pas dans la liste des processus.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        umask 077
+        printf 'requirepass %s\n' "$$Redis__MotDePasse" > /tmp/redis.conf
+        exec redis-server /tmp/redis.conf --bind 127.0.0.1 --port 6379 --save "" --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$Redis__MotDePasse\" redis-cli ping | grep -q PONG"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+    network_mode: "service:intranet-rh"
+    depends_on: [intranet-rh]
+    user: "999:1000"   # utilisateur « redis » de l'image
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /data
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
   # ---------- Back-office (ASP.NET Core Razor Pages) ----------
   intranet-rh-app:
     build:
@@ -56,8 +89,10 @@ services:
     image: starbank-back-office:local
     container_name: intranet-rh-app
     restart: unless-stopped
+    env_file: ./db/starbank/back-office/redis.env   # Redis__MotDePasse
     environment:
       ASPNETCORE_URLS: http://127.0.0.1:8080
+      Redis__Adresse: 127.0.0.1:6379
       ApiCore__BaseUrl: https://10.10.20.20/
       # Autorité interne StarLab, qui a signé le certificat de l'API. Sans elle, le back-office refuse l'API.
       SSL_CERT_FILE: /etc/starbank/ca.crt
@@ -70,7 +105,7 @@ services:
       - ./db/starbank/back-office/ca.crt:/etc/starbank/ca.crt:ro
       - intranet-rh-donnees:/donnees   # clés des cookies et journaux : sans lui, chaque recréation déconnecte tout le monde
     network_mode: "service:intranet-rh"   # sort en 10.10.30.10 : flux 3 vers l'API
-    depends_on: [intranet-rh]
+    depends_on: [intranet-rh, redis]
     read_only: true
     tmpfs:
       - /tmp

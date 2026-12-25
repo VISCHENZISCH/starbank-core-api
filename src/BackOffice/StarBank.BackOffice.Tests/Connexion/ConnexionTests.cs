@@ -3,6 +3,7 @@ using System.Net;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Pages;
 using StarBank.BackOffice.Securite;
+using StarBank.BackOffice.Tests.Cache;
 using StarBank.BackOffice.Tests.Infrastructure;
 using Microsoft.Extensions.Options;
 
@@ -49,12 +50,12 @@ public class NomPosteIpv6Tests
     [InlineData("10.10.30.21", "10.10.30.22", false)]
     [InlineData("127.0.0.1", "10.10.30.21", false)]
     [InlineData("—", "127.0.0.1", false)]
-    public void Meme_poste_seule_la_machine_locale_a_deux_adresses(string a, string b, bool attendu)
+    public async Task Meme_poste_seule_la_machine_locale_a_deux_adresses(string a, string b, bool attendu)
     {
         Assert.Equal(attendu, ReseauInterne.MemePoste(a, b));
-        var attentes = new ConnexionsEnAttente(new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()));
-        var id = attentes.Ouvrir(new Defi { Employe = FakeAuthApi.Employes[0] }, a);
-        Assert.Equal(attendu, attentes.Lire(id, b) is not null);
+        var attentes = new ConnexionsEnAttente(OutilsCache.EnMemoire());
+        var id = await attentes.OuvrirAsync(new Defi { Employe = FakeAuthApi.Employes[0] }, a);
+        Assert.Equal(attendu, await attentes.LireAsync(id, b) is not null);
     }
 
     [Fact]
@@ -126,6 +127,18 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
             Assert.DoesNotContain(retire, html);
         Assert.Contains("__RequestVerificationToken", html);
         Assert.DoesNotContain(" style=\"", html);
+    }
+
+    [Fact]
+    public async Task Redis_en_panne_n_empeche_personne_de_se_connecter()
+    {
+        await using var sansRedis = new UsineBackOffice();
+        sansRedis.Configuration["Redis:Adresse"] = "127.0.0.1:1";
+        var client = sansRedis.Client();
+
+        await SeConnecterAsync(client, "conseiller.02", UsineBackOffice.CodeDemo);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Aide")).StatusCode);
     }
 
     [Fact]

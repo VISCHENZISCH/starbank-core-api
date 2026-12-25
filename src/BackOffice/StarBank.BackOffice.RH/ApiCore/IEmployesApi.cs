@@ -4,7 +4,7 @@ namespace StarBank.BackOffice.RH.ApiCore;
 /// Comptes employés du back-office, pour la RH (policy GestionEmployes de l'API Core, rôle RH).
 /// Routes de l'API Core (api/employes) : GET liste, GET {id}, GET {id}/journal, POST (création, en-tête Idempotency-Key),
 /// POST {id}/desactiver, {id}/reactiver, {id}/reinitialiser-mot-de-passe, {id}/reinitialiser-second-facteur,
-/// PUT {id}/role (corps avec motif de 20 à 500 caractères).
+/// {id}/lien-mot-de-passe, PUT {id}/role et {id}/courriel (corps avec motif de 20 à 500 caractères).
 /// Implémentation HTTP : <see cref="HttpEmployesApi"/> ; implémentation factice (ApiCore:Factices:RH) : <see cref="FakeEmployesApi"/>.
 /// </summary>
 public interface IEmployesApi
@@ -18,7 +18,7 @@ public interface IEmployesApi
     Task<FicheEmploye?> LireAsync(Guid id, CancellationToken ct);
 
     /// <summary>
-    /// Crée le compte (POST api/employes) avec un mot de passe provisoire, à changer à la première connexion.
+    /// Crée le compte (POST api/employes) avec un mot de passe provisoire, ou un lien envoyé à l'employé pour choisir le sien.
     /// Deux demandes portant la même <see cref="DemandeEmploye.Cle"/> ne créent qu'un seul compte (<see cref="IssueCreationEmploye.DejaCree"/>).
     /// </summary>
     Task<ResultatCreationEmploye> CreerAsync(AuteurRH auteur, DemandeEmploye demande, CancellationToken ct);
@@ -43,6 +43,15 @@ public interface IEmployesApi
     Task<ResultatChangementEmploye> ReinitialiserMotDePasseAsync(AuteurRH auteur, Guid id, string motDePasseProvisoire, string motif, CancellationToken ct);
 
     /// <summary>
+    /// Envoie à l'employé un lien à usage unique pour choisir son mot de passe (POST api/employes/{id}/lien-mot-de-passe).
+    /// L'actuel reste valable jusque-là. Ouvert à la RH tant que le compte n'a jamais servi, puis si le second facteur est actif.
+    /// </summary>
+    Task<ResultatChangementEmploye> EnvoyerLienAsync(AuteurRH auteur, Guid id, string motif, CancellationToken ct);
+
+    /// <summary>Change ou retire (null) l'adresse e-mail (PUT api/employes/{id}/courriel) ; l'ancienne est prévenue. Mêmes droits que <see cref="EnvoyerLienAsync"/>.</summary>
+    Task<ResultatChangementEmploye> ModifierCourrielAsync(AuteurRH auteur, Guid id, string? email, string motif, CancellationToken ct);
+
+    /// <summary>
     /// Efface l'enrôlement du second facteur et coupe les sessions (POST api/employes/{id}/reinitialiser-second-facteur) :
     /// l'employé se réenrôlera à sa prochaine connexion. Mêmes règles d'acteur que <see cref="ChangerEtatAsync"/>.
     /// </summary>
@@ -55,6 +64,7 @@ public sealed record AuteurRH(Guid Id, string Login, bool Administrateur);
 /// <param name="Role">Rôle tel que l'API Core l'émet (RolesApi : Guichetier, Conseiller, Comptable, RH, Administrateur).</param>
 /// <param name="DerniereConnexion">Dernière connexion complète ; null si l'employé ne s'est jamais connecté.</param>
 /// <param name="SecondFacteur">État du second facteur (code à 6 chiffres) du compte.</param>
+/// <param name="Email">Adresse professionnelle, pour les liens de mot de passe ; facultative.</param>
 /// <param name="DerniereAdresseIp">Adresse du poste de la dernière connexion, vue par l'API Core ; facultative (absente avant la première connexion).</param>
 public sealed record Employe(
     Guid Id,
@@ -66,7 +76,8 @@ public sealed record Employe(
     bool DoitChangerMotDePasse,
     DateTimeOffset? DerniereConnexion,
     EtatSecondFacteur SecondFacteur = EtatSecondFacteur.AEnroler,
-    string? DerniereAdresseIp = null);
+    string? DerniereAdresseIp = null,
+    string? Email = null);
 
 /// <summary>AEnroler : pas encore d'application d'authentification liée (ou réinitialisé). Bloque : trop de codes faux, il faut réinitialiser.</summary>
 public enum EtatSecondFacteur { AEnroler, Actif, Bloque }
@@ -78,8 +89,8 @@ public sealed record EvenementEmploye(DateTimeOffset Quand, string Auteur, strin
 /// <param name="Journal">Les plus récents d'abord.</param>
 public sealed record FicheEmploye(Employe Employe, DateOnly? EntreLe, IReadOnlyList<EvenementEmploye> Journal);
 
-/// <param name="MotDePasseProvisoire">Tiré par le back-office, montré une seule fois à la RH ; jamais journalisé.</param>
-public sealed record DemandeEmploye(Guid Cle, string Matricule, string Nom, string Login, string Role, string MotDePasseProvisoire);
+/// <param name="MotDePasseProvisoire">Tiré par le back-office, montré une seule fois à la RH, jamais journalisé ; null : un lien part à <paramref name="Email"/>.</param>
+public sealed record DemandeEmploye(Guid Cle, string Matricule, string Nom, string Login, string Role, string? MotDePasseProvisoire, string? Email = null);
 
 public enum IssueCreationEmploye { Cree, DejaCree, Doublon, Refuse }
 
