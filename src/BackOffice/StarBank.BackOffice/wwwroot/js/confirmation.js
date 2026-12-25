@@ -71,6 +71,28 @@
     racine.querySelectorAll('[data-sb-toast]').forEach(brancherToast);
   }
 
-  document.addEventListener('DOMContentLoaded', function () { initialiser(document); });
+  // Temps restant avant la fermeture de la session (mêmes règles que ConstructeurMenu.Session). Compté depuis l'arrivée de la page :
+  // une horloge de poste mal réglée ne fausse rien.
+  function suivreSession(bloc) {
+    var duree = Number(bloc.dataset.duree);
+    if (!bloc.dataset.secondes || !duree) return;
+    var fin = Date.now() + Number(bloc.dataset.secondes) * 1000;
+    function afficher() {
+      var s = Math.max(0, Math.floor((fin - Date.now()) / 1000));
+      var bientot = s <= 1800;
+      bloc.dataset.bientot = bientot ? 'oui' : 'non';
+      bloc.querySelector('.session-libelle').textContent = s === 0 ? 'Session' : bientot ? 'Session bientôt fermée' : 'Fin de session dans';
+      bloc.querySelector('.session-heure').textContent = s === 0 ? 'Expirée'
+        : s >= 3600 ? Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.ceil(s / 60) + ' min';
+      bloc.querySelector('.session-reste').setAttribute('stroke-dasharray', Math.min(100, s * 100 / duree) + ' 100');
+    }
+    setInterval(afficher, 10000);
+    document.addEventListener('visibilitychange', afficher);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initialiser(document);
+    document.querySelectorAll('[data-sb-session]').forEach(suivreSession);
+  });
   document.addEventListener('htmx:afterSettle', function (e) { initialiser(e.target); });
 })();

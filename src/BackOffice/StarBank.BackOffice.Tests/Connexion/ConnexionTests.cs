@@ -172,7 +172,7 @@ public class ConnexionIntegrationTests(UsineBackOffice usine) : IClassFixture<Us
         Assert.Equal(HttpStatusCode.OK, accueil.StatusCode);
         var html = Html(await accueil.Content.ReadAsStringAsync());
         Assert.Contains("/avatars/6f1c2a4e-0000-4000-8000-000000000002", html); // conseiller.02
-        Assert.Contains("Expire dans 7 h 59", html);
+        Assert.Contains("Fin de session dans</span> <strong class=\"session-heure\">7 h 59<", html);
     }
 
     [Theory]

@@ -372,3 +372,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Nouveau logo partout ; polices Encode Sans et Roboto ; écrans plus aérés, survols simplifiés, textes longs sur deux lignes |
 | 25/12/2026 | Page de connexion refaite : photo d'immeuble en gris, séparation orange en biais, slogan et atouts |
 | 25/12/2026 | Images rondes à la place des initiales : 20 dessins, choix du dessin ou envoi de sa photo dans « Mes paramètres ». Nouvelle table `Avatars` dans l'API : migration à appliquer avant la mise en ligne |
+| 25/12/2026 | Bas du menu : temps de session restant bien visible (anneau et grand chiffre) ; icônes notifications, verrouillage et aide redessinées |

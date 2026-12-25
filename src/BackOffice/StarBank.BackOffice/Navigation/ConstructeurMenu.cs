@@ -16,6 +16,11 @@ public sealed record GroupeMenu(string Libelle, bool Ouvert, IReadOnlyList<LienM
 /// <summary>Une ligne de l'écran Notifications : ce qui attend, et où le traiter.</summary>
 public sealed record AnnonceVue(string Texte, string Module, string Url, string Icone);
 
+/// <summary>Temps restant avant la fermeture automatique, en bas du menu. js/confirmation.js le tient à jour sans recharger la page.</summary>
+/// <param name="Secondes">Null quand l'heure de fin est inconnue.</param>
+/// <param name="Pourcent">Part restante de la durée totale (anneau).</param>
+public sealed record SessionMenu(string Libelle, string Reste, int? Secondes, int Duree, int Pourcent, bool Bientot);
+
 /// <param name="Annonces">Ce qui attend l'employé, tiré des pastilles du menu.</param>
 /// <param name="Statut">« Administrateur » ou « Employé », écrit à côté de l'image dans la barre supérieure.</param>
 /// <param name="AnnoncesIllisibles">Entrées dont le compteur n'a pas pu être lu : « rien à traiter » serait faux.</param>
@@ -30,7 +35,7 @@ public sealed record MenuVue(
     string Statut,
     string LibelleRole,
     string Poste,
-    string ExpireDans,
+    SessionMenu Session,
     string Aujourdhui);
 
 /// <summary>
@@ -103,7 +108,7 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
             contexte.User.Role() == RolesApi.Administrateur ? "Administrateur" : "Employé",
             RolesApi.Libelle(contexte.User.Role()),
             contexte.User.FindFirst(Revendications.Poste)?.Value ?? string.Empty,
-            ExpireDans(ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow),
+            Session(ticket.Properties?.IssuedUtc, ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow),
             Format.DateHeure(DateTimeOffset.UtcNow).Split(',')[0]);
     }
 
@@ -130,14 +135,16 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
                || c.StartsWith(cible + "/", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>« Expire dans 6 h 12 ».</summary>
-    public static string ExpireDans(DateTimeOffset? expiration, DateTimeOffset maintenant)
+    /// <summary>« Fin de session dans » « 6 h 12 ». Mêmes règles dans js/confirmation.js. Dans la dernière demi-heure, le bloc change de couleur et de texte.</summary>
+    public static SessionMenu Session(DateTimeOffset? debut, DateTimeOffset? fin, DateTimeOffset maintenant)
     {
-        if (expiration is null) return "Session active";
-        var reste = expiration.Value - maintenant;
-        if (reste <= TimeSpan.Zero) return "Session expirée";
-        return reste.TotalHours >= 1
-            ? $"Expire dans {(int)reste.TotalHours} h {reste.Minutes:00}"
-            : $"Expire dans {Math.Max(1, (int)Math.Ceiling(reste.TotalMinutes))} min";
+        if (fin is null) return new("Session", "Ouverte", null, 0, 100, false);
+        var duree = (int)(debut is { } d && d < fin ? fin.Value - d : TimeSpan.FromHours(8)).TotalSeconds;
+        var secondes = Math.Max(0, (int)(fin.Value - maintenant).TotalSeconds);
+        var minutes = (secondes + 59) / 60;
+        return new(
+            secondes == 0 ? "Session" : secondes <= 1800 ? "Session bientôt fermée" : "Fin de session dans",
+            secondes == 0 ? "Expirée" : secondes >= 3600 ? $"{secondes / 3600} h {secondes % 3600 / 60:00}" : $"{minutes} min",
+            secondes, duree, Math.Clamp(secondes * 100 / duree, 0, 100), secondes <= 1800);
     }
 }

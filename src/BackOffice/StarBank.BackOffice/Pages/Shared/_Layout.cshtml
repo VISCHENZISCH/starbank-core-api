@@ -51,9 +51,15 @@
                 <a href="/MesParametres" class="sb-nav-lien np tr"><sb-icone nom="personne" taille="22" />Mes paramètres</a>
                 <a href="/Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="22" />Aide</a>
                 <form method="post" asp-page="/Deconnexion" asp-area="">
-                    <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="cadenas" taille="22" />Verrouiller le poste</button>
+                    <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="verrouiller" taille="22" />Verrouiller le poste</button>
                 </form>
-                <p class="sb-session-etat"><span class="point-ok" aria-hidden="true"></span><span>@menu.ExpireDans</span><span class="sb-session-poste ell" title="@menu.Poste">@menu.Poste</span></p>
+                <div class="session" data-sb-session data-secondes="@menu.Session.Secondes" data-duree="@menu.Session.Duree" data-bientot="@(menu.Session.Bientot ? "oui" : "non")">
+                    <span class="session-anneau" aria-hidden="true">
+                        <svg viewBox="0 0 56 56" width="56" height="56" fill="none" stroke-width="5"><circle cx="28" cy="28" r="25" class="session-piste" /><circle cx="28" cy="28" r="25" class="session-reste" pathLength="100" stroke-dasharray="@menu.Session.Pourcent 100" transform="rotate(-90 28 28)" /></svg>
+                        <sb-icone nom="horloge" taille="24" />
+                    </span>
+                    <p class="session-texte"><span class="session-libelle">@menu.Session.Libelle</span> <strong class="session-heure">@menu.Session.Reste</strong> <span class="session-poste" title="@menu.Poste"><sb-icone nom="ecran" taille="16" /><span class="ell">@menu.Poste</span></span></p>
+                </div>
             </div>
         </aside>
         <main class="sb-main">

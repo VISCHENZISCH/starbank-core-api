@@ -20,12 +20,18 @@ public class NavigationTests
         Assert.Equal(attendu, ConstructeurMenu.EstCourant(chemin, url));
 
     [Fact]
-    public void Expiration_de_session_au_format_de_la_maquette()
+    public void Temps_restant_de_la_session()
     {
         var maintenant = new DateTimeOffset(2026, 12, 15, 11, 0, 0, TimeSpan.Zero);
-        Assert.Equal("Expire dans 6 h 12", ConstructeurMenu.ExpireDans(maintenant.AddHours(6).AddMinutes(12), maintenant));
-        Assert.Equal("Expire dans 5 min", ConstructeurMenu.ExpireDans(maintenant.AddMinutes(4).AddSeconds(30), maintenant));
-        Assert.Equal("Session expirée", ConstructeurMenu.ExpireDans(maintenant.AddMinutes(-1), maintenant));
+        SessionMenu Dans(TimeSpan reste) => ConstructeurMenu.Session(maintenant + reste - TimeSpan.FromHours(8), maintenant + reste, maintenant);
+
+        Assert.Equal(("Fin de session dans", "6 h 12", 77, false), Lire(Dans(new TimeSpan(6, 12, 0))));
+        Assert.Equal(("Fin de session dans", "31 min", 6, false), Lire(Dans(new TimeSpan(0, 30, 30))));
+        Assert.Equal(("Session bientôt fermée", "5 min", 0, true), Lire(Dans(new TimeSpan(0, 4, 30))));
+        Assert.Equal(("Session", "Expirée", 0, true), Lire(Dans(TimeSpan.FromMinutes(-1))));
+        Assert.Equal(("Session", "Ouverte", 100, false), Lire(ConstructeurMenu.Session(null, null, maintenant)));
+
+        static (string, string, int, bool) Lire(SessionMenu s) => (s.Libelle, s.Reste, s.Pourcent, s.Bientot);
     }
 
     [Theory]
