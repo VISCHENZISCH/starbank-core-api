@@ -11,6 +11,7 @@
 @font-face { font-family: 'Encode Sans'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(../fonts/encode-sans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(../fonts/roboto-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(../fonts/roboto-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Michroma'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/michroma-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }   /* slogan de la connexion */
 
 /* ---------- 2. Variables ---------- */
 :root {
@@ -851,8 +852,8 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .cx-lame { position: absolute; z-index: -3; inset: 0; background: var(--sb-orange); clip-path: polygon(calc(100% - 16px) 0, 100% 0, var(--biais) 100%, calc(var(--biais) - 7px) 100%); }
 .cx-marque { max-width: 58%; }
 .cx-logo-grand { display: block; width: 440px; max-width: 100%; height: auto; }
-.cx-slogan { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; font-family: var(--sb-titre); font-size: var(--sb-t1); font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--sb-ink-2); }
-.cx-slogan span + span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 18px 0 14px; border-radius: 50%; background: var(--sb-orange); vertical-align: middle; }
+.cx-slogan { margin-top: 22px; display: flex; align-items: center; white-space: nowrap; font-family: 'Michroma', var(--sb-titre); font-size: var(--sb-t1); line-height: 1.4; letter-spacing: .014em; -webkit-text-stroke: .35px; text-transform: uppercase; color: var(--sb-ink); }
+.cx-slogan span + span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 12px; border-radius: 50%; background: var(--sb-orange); vertical-align: middle; }
 .cx-message { max-width: 62%; margin-block: auto 0; display: flex; flex-direction: column; gap: 18px; }
 .cx-accroche { max-width: 12em; font-family: var(--sb-titre); font-size: 46px; font-weight: 600; line-height: 1.16; }
 .cx-accroche strong { font-weight: inherit; color: var(--sb-orange); }
@@ -869,7 +870,8 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .cx-trait { fill: none; stroke: #8C8C8C; stroke-width: 2; } .cx-gris { fill: #8C8C8C; }
 .cx-logo--panneau { display: none; width: 310px; max-width: 100%; height: auto; }
 
-.cx-panneau { position: relative; padding: 68px 72px; display: grid; place-items: center; }
+.cx-panneau { position: relative; padding: 68px 72px 84px; display: grid; grid-template-rows: 1fr auto; row-gap: 24px; place-items: center; }
+.cx-signature { position: relative; display: flex; align-items: center; gap: 16px; font-family: var(--sb-titre); font-size: var(--sb-t3); font-weight: 500; white-space: nowrap; color: var(--sb-ink); }   /* au-dessus des motifs du bas, entre les deux */
 .cx-cote { position: relative; width: 100%; max-width: 432px; display: flex; flex-direction: column; gap: 20px; }
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
@@ -947,15 +949,16 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 }
 @container sb (max-width: 1240px) {
   .cx-ligne, .cx-pied { display: none; }   /* pas la place à côté des tiges */
+  .cx-signature { gap: 12px; font-size: var(--sb-t1); }
   .cx-accueil { --biais: 84%; padding: 40px 0 48px 32px; } .cx-marque, .cx-message { max-width: 74%; }
-  .cx-slogan { letter-spacing: .06em; } .cx-slogan span + span::before { margin: 0 8px; }
+  .cx-slogan { letter-spacing: 0; } .cx-slogan span + span::before { margin: 0 8px; }
   .cx-atouts li { width: 124px; padding: 4px 10px; font-size: var(--sb-t1); } .cx-atouts li:first-child { width: 114px; }
   .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); }
 }
 @container sb (max-width: 1080px) {
   .cx-carte { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-columns: round(55.5%, 1px) minmax(0, 1fr); }
   .cx-accroche { font-size: var(--sb-t6); }
-  .cx-panneau { padding: 68px 48px 68px 64px; }
+  .cx-panneau { padding: 68px 48px 84px 64px; }
 }
 
 /* ---------- 20. Passage en mobile (Tableau-de-bord-mobile, conteneur ≤ 760 px) ---------- */
@@ -999,5 +1002,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 @media (min-width: 2400px) { :root { --sb-zoom: 1.2; } body { zoom: 1.2; } }
 /* Écran peu haut : le décor s'efface avant le contenu */
 @media (max-height: 780px) { .cx-accueil { padding-top: 36px; padding-bottom: 44px; gap: 20px; } .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); } }
-@media (min-width: 2400px) { .cx-cote { zoom: 1.25; } }
+@media (max-height: 780px) and (min-width: 1000px) { .cx-panneau { padding-top: 64px; padding-bottom: 72px; row-gap: 8px; } .cx-cote { gap: 12px; } }
+@media (max-height: 695px) { .cx-signature { display: none; } }
+@media (min-width: 2400px) { .cx-cote, .cx-signature { zoom: 1.25; } }
 @media (min-width: 3200px) { :root { --sb-zoom: 1.6; } body { zoom: 1.6; } }

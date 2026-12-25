@@ -15,9 +15,10 @@ Les mêmes que le site public `starbank-web`.
 |---|---|---|
 | Titres et actions | Encode Sans 500 / 600 | H1, titres de carte, chiffres clés, menu, onglets, boutons, en-têtes de tableau |
 | Texte | Roboto 400 / 500 / 600 | tout ce qui se lit ; identifiants et montants en chiffres tabulaires |
+| Slogan | Michroma 400 | uniquement le slogan sous le logo de la connexion (lettres larges, à la largeur du logo) |
 | Logo | Oxanium ExtraBold | uniquement dans le logo, vectorisé dans le SVG : la police n'est pas chargée |
 
-Encode Sans et Roboto sont variables, auto-hébergées dans `wwwroot/fonts` (licence OFL) : la CSP n'autorise que `font-src 'self'`. Aucune autre police, aucune graisse sous 400.
+Encode Sans et Roboto sont variables ; avec Michroma, elles sont auto-hébergées dans `wwwroot/fonts` (licence OFL) : la CSP n'autorise que `font-src 'self'`. Aucune autre police, aucune graisse sous 400.
 
 ## 2. Couleur : gris neutres, un seul accent orange
 
@@ -50,7 +51,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 
 Étoile régulière à cinq pointes vives, orbite fermée qui passe derrière puis devant elle, texte en Oxanium ExtraBold (OFL) vectorisé. Aplats, aucun effet 3D. Version pour fond clair : `docs/images/logo-starbank-fond-clair.svg`.
 
-`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts, sans filet entre eux (icônes de 64 px en blanc et orange, `atout-…`, réservées à cette page). Une lame orange en biais la sépare du formulaire : 12 px en haut, 3 px en bas, sans filet ni bordure. Le bas de la photo se fond dans le voile sombre, sans décor. Toute la partie droite, de la lame au bord de l'écran, n'a qu'un seul fond : `#262626`, celui du formulaire, sans plaque ni contour fermé. Décor : un seul motif d'angle (`_CadreConnexion`), tige grise de 2 px terminée par un point orange, barre orange à 45°, repères gris ; en haut à gauche, puis le même retourné en bas à droite. En haut à droite, une ligne grise vient du bord de l'écran, descend à 45° et s'efface, au-dessus de quatre barres penchées, trois grises et une orange. Le même motif, retourné, est en bas à gauche, aligné sur le coin haut gauche, sans toucher la lame. Rien d'autre autour du formulaire, qui ne touche jamais le décor. Partie gauche commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Photo et décor masqués sur mobile.
+`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts, sans filet entre eux (icônes de 64 px en blanc et orange, `atout-…`, réservées à cette page). Une lame orange en biais la sépare du formulaire : 12 px en haut, 3 px en bas, sans filet ni bordure. Le bas de la photo se fond dans le voile sombre, sans décor. Toute la partie droite, de la lame au bord de l'écran, n'a qu'un seul fond : `#262626`, celui du formulaire, sans plaque ni contour fermé. Décor : un seul motif d'angle (`_CadreConnexion`), tige grise de 2 px terminée par un point orange, barre orange à 45°, repères gris ; en haut à gauche, puis le même retourné en bas à droite. En haut à droite, une ligne grise vient du bord de l'écran, descend à 45° et s'efface, au-dessus de quatre barres penchées, trois grises et une orange. Le même motif, retourné, est en bas à gauche, aligné sur le coin haut gauche, sans toucher la lame. Entre les deux motifs du bas, centré sous le formulaire : l'engrenage `atout-engrenage` et « Une banque plus proche de vous » (`_SignatureConnexion`), sans filet. Rien d'autre autour du formulaire, qui ne touche jamais le décor. Partie gauche commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Photo et décor masqués sur mobile.
 
 ## 3. Espacement : un rythme de 8 px
 
