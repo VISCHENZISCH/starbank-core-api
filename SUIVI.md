@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 25 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 est codé ; il reste à le prouver sur PostgreSQL. Suite prévue : C4.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. Suite prévue : C4.
 
 ## Comment s'en servir
 
@@ -164,7 +164,7 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **Codé le 25/12/2026.** La désactivation et le changement de rôle utilisent une transaction sérialisable. La demande devancée reçoit une réponse 409 : « La ressource a été modifiée par une autre opération. Réessayez. »
 
-**Reste à faire :** prouver la première ligne avec deux vraies demandes simultanées sur PostgreSQL. La base en mémoire des tests ne sait pas le faire.
+**Preuve sur PostgreSQL :** écrite dans `TransactionsPostgresTests` et lancée par GitHub à chaque envoi (tâche « Transactions sur PostgreSQL »), sur une base temporaire. Elle couvre aussi l'annulation réelle de C5. C6 passe à « Fait » après le premier passage vert. Sur un poste, ces tests sont ignorés.
 
 ### C7. Fil d'Ariane du tableau de bord
 
@@ -400,3 +400,5 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Contrôle complet du back-office dans un navigateur (données de démonstration) : tous les écrans, 61 opérations et fenêtres. Corrigé : « Verrouiller le poste » absent sur fenêtre étroite, images des clients dans quatre tableaux, fenêtres (curseur sur le premier champ, boutons à droite, croix alignée), ouverture de compte, message de clôture |
 | 25/12/2026 | Export du journal d'audit : l'auteur et la date de création sont maintenant dans l'empreinte (attribut `Version="2"`). Les anciens exports restent vérifiables, sans migration |
 | 25/12/2026 | C5 : une action qui modifie des données et sa ligne d'audit sont enregistrées dans la même transaction. C6 : transaction sérialisable pour la désactivation et le changement de rôle, réponse 409 affichée comme un refus au back-office ; preuve sur PostgreSQL à faire |
+| 25/12/2026 | Tests sur un vrai PostgreSQL ajoutés à GitHub : demandes simultanées, annulation d'une action sans trace, double envoi. Nouveau test : un modèle modifié sans migration est signalé |
+| 25/12/2026 | Page de connexion : retour de la lame orange en biais ; le cadre du formulaire est gardé |

@@ -58,10 +58,7 @@ public class UsineApi : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<DbContextOptions<StarBankDbContext>>();
-            services.RemoveAll<DbContextOptions>();
-            services.RemoveAll(typeof(IDbContextOptionsConfiguration<StarBankDbContext>));
-            services.AddDbContext<StarBankDbContext>(o => o.UseInMemoryDatabase(_base));
+            ConfigurerBase(services);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Horloge);
             // Jetons d'accès validés avec la même horloge que celle qui les émet : un test qui avance l'horloge
@@ -75,6 +72,15 @@ public class UsineApi : WebApplicationFactory<Program>
                 });
             ServicesSupplementaires?.Invoke(services);
         });
+    }
+
+    /// <summary>Remplace PostgreSQL par la base en mémoire ; <see cref="UsinePostgres"/> garde la vraie base.</summary>
+    protected virtual void ConfigurerBase(IServiceCollection services)
+    {
+        services.RemoveAll<DbContextOptions<StarBankDbContext>>();
+        services.RemoveAll<DbContextOptions>();
+        services.RemoveAll(typeof(IDbContextOptionsConfiguration<StarBankDbContext>));
+        services.AddDbContext<StarBankDbContext>(o => o.UseInMemoryDatabase(_base));
     }
 
     /// <summary>Ajoute un employé actif avec <see cref="MotDePasse"/>.</summary>

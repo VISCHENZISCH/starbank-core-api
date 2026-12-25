@@ -44,6 +44,33 @@ jobs:
         env:
           PROJET: ${{ matrix.projet }}
 
+  postgresql:
+    name: Transactions sur PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine # même version que StarLab
+        env:
+          POSTGRES_PASSWORD: jetable # base temporaire, détruite avec la machine de test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test src/ApiCore/StarBank.Api.Tests --configuration Release --filter "FullyQualifiedName~TransactionsPostgresTests"
+        env:
+          STARBANK_TEST_POSTGRES: Host=localhost;Username=postgres;Password=jetable
+
   bibliotheques:
     name: Bibliothèques vulnérables
     runs-on: ubuntu-latest
