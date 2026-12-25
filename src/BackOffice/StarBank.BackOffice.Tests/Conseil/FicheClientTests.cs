@@ -54,7 +54,6 @@ public class FicheClientValidationTests
         var vue = VueFicheClient.Depuis(fiche!, FiltreOperations.Toutes, DateTimeOffset.UtcNow);
 
         Assert.Equal("Akpédjé Houénou", vue.Nom);
-        Assert.Equal("AH", vue.Initiales);
         Assert.Equal("CLI-000231", vue.Numero);
         Assert.Equal("Particulier · client depuis mars 2021", vue.SousTitre);
         Assert.Equal(["Accès en ligne actif", "Identité vérifiée"], vue.Pastilles.Select(p => p.Libelle));

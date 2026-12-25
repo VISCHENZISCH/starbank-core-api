@@ -66,6 +66,33 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.ToTable("AccesEnLigne", (string)null);
                 });
 
+            modelBuilder.Entity("StarBank.Domain.Entities.AvatarEmploye", b =>
+                {
+                    b.Property<Guid>("EmployeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Dessin")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("ModifieLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<byte[]>("Photo")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("TypePhoto")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("Version")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("EmployeId");
+
+                    b.ToTable("Avatars", (string)null);
+                });
+
             modelBuilder.Entity("StarBank.Domain.Entities.Caisse", b =>
                 {
                     b.Property<Guid>("Id")
@@ -638,6 +665,17 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.AvatarEmploye", b =>
+                {
+                    b.HasOne("StarBank.Domain.Entities.Employe", "Employe")
+                        .WithOne()
+                        .HasForeignKey("StarBank.Domain.Entities.AvatarEmploye", "EmployeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Employe");
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.Caisse", b =>

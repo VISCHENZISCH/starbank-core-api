@@ -73,6 +73,7 @@ public static class Icones
         ["credit"] = Trace("M12 4.5v15M5.5 13l6.5 6.5 6.5-6.5"),
         ["badge"] = Cadre(2.5, 4.5, 19, 15, teinte: false) + Rond(8.5, 10.25, 2.25) + Trace("M5.25 16c.4-1.7 1.65-2.6 3.25-2.6s2.85.9 3.25 2.6M14.75 10h3.75M14.75 14h2.5"),
         ["code-otp"] = Cadre(2, 6.5, 20, 11) + Point(7.25, 12, 1.25) + Point(12, 12, 1.25) + Point(16.75, 12, 1.25),
+        ["poignee-de-main"] = Trace("M11 17l2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8"),
     };
 
     /// <summary>Épaisseur visée à l'écran, en pixels : une petite icône n'a pas un trait plus maigre qu'une grande.</summary>

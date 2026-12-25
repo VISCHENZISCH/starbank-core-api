@@ -32,7 +32,6 @@ public sealed class VueFicheClient
 
     public required Guid Id { get; init; }
     public required string Nom { get; init; }
-    public required string Initiales { get; init; }
     public required string Numero { get; init; }
     public required string SousTitre { get; init; }
     public required IReadOnlyList<PastilleVue> Pastilles { get; init; }
@@ -167,7 +166,6 @@ public sealed class VueFicheClient
         {
             Id = c.Id,
             Nom = c.NomComplet,
-            Initiales = Revendications.Initiales(c.NomComplet),
             Numero = c.NumeroClient,
             SousTitre = $"{(c.Type == TypeClient.Professionnel ? "Professionnel" : "Particulier")} · client depuis {Format.Mois[f.ClientDepuis.Month - 1]} {f.ClientDepuis.Year}",
             Pastilles =

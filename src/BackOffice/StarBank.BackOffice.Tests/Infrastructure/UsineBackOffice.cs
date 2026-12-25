@@ -45,6 +45,7 @@ public class UsineBackOffice : WebApplicationFactory<Program>
             ["ApiCore:Factices:Rapprochements"] = "true",
             ["ApiCore:Factices:RH"] = "true",
             ["ApiCore:Factices:Administration"] = "true",
+            ["ApiCore:Factices:Avatars"] = "true",
             ["ApiCore:Demo:MotDePasse"] = MotDePasseDemo,
             ["ApiCore:Demo:CodeSecondFacteur"] = CodeDemo,
             // TestServer ne fournit pas d'adresse IP distante : le contrôle réseau est testé à part.

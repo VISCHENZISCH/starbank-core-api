@@ -3,6 +3,7 @@ using StarBank.Api.Tests.Transactions;
 using StarBank.BackOffice.Administration.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
+using StarBank.BackOffice.Commun.ApiCore.Avatars;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Comptabilite.ApiCore;
 using StarBank.BackOffice.Conseil.ApiCore;
@@ -68,6 +69,32 @@ public class ClientsContreApiTests
 
         // Session fermée : le 401 porte le défi « Bearer » que JetonApiHandler reconnaît pour déconnecter l'employé.
         Assert.True(JetonApiHandler.EstJetonRefuse(await http.GetAsync("api/guichet/caisse")));
+    }
+
+    [Fact]
+    public async Task Avatars()
+    {
+        await using var api = new UsineApi();
+        var (employe, http) = await ConnecterAsync(api, "guichet.01", Role.Guichetier);
+        var (avatars, espion) = Espion<IAvatarsApi>.Autour(new HttpAvatarsApi(http));
+
+        Assert.Empty(await avatars.ListerAsync(Ct));
+        Assert.Null(await avatars.LirePhotoAsync(employe.Id, Ct));
+        await avatars.ChoisirDessinAsync(employe.Id, "calao", Ct);
+        Assert.Equal((employe.Id, "calao"), (await avatars.ListerAsync(Ct)).Select(a => (a.EmployeId, a.Dessin)).Single());
+
+        // La plus lourde photo admise par le back-office passe telle quelle.
+        byte[] photo = [0xFF, 0xD8, 0xFF, .. new byte[StarBank.Application.Avatars.AvatarService.OctetsMax - 3]];
+        await avatars.EnvoyerPhotoAsync(employe.Id, photo, Ct);
+        Assert.Null((await avatars.ListerAsync(Ct)).Single().Dessin);
+        var lue = await avatars.LirePhotoAsync(employe.Id, Ct);
+        Assert.Equal("image/jpeg", lue!.Type);
+        Assert.Equal(photo, lue.Contenu);
+
+        var refus = await Assert.ThrowsAsync<ApiCoreException>(() => avatars.EnvoyerPhotoAsync(employe.Id, "<svg/>"u8.ToArray(), Ct));
+        Assert.True(refus.EstRefusMetier);
+        Assert.Contains("JPEG", refus.Probleme!.Detail);
+        espion.ToutAEteAppele();
     }
 
     [Fact]

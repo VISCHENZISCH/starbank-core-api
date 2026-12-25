@@ -58,7 +58,7 @@ else if (Model.Etape == EtapeOperation.Compte)
                 @foreach (var c in Model.Choix)
                 {
                     <a href="@(Model.Sens == SensGuichet.Retrait ? c.HrefRetrait : c.HrefDepot)" class="tk tr">
-                        <span class="avatar" aria-hidden="true">@c.Initiales</span>
+                        <sb-avatar nom="@c.Titulaire" />
                         <span class="op-corps">
                             <span class="ell op-libelle">@c.Titulaire</span>
                             <span class="ell op-meta">@c.Ligne · solde @c.Solde</span>
@@ -81,7 +81,7 @@ else if (vue is not null)
             <section aria-labelledby="t-compte" class="sb-carte">
                 <div class="sb-carte-tete">
                     <div class="sb-rangee-16">
-                        <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
+                        <sb-avatar nom="@vue.Titulaire" taille="48" />
                         <div class="sb-pile">
                             <h2 id="t-compte" class="sb-titre-carte">@vue.Titulaire</h2>
                             <p class="sb-meta"><span class="mono">@vue.Ligne</span> · solde <span class="fw-600 c-ink">@vue.Solde</span></p>

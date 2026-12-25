@@ -7,9 +7,9 @@ using StarBank.BackOffice.Conseil.Clients;
 
 namespace StarBank.BackOffice.Conseil.Acces;
 
-public sealed record DemandeVue(Guid Id, string Initiales, string Nom, string Numero, string Ligne, PastilleVue Identite, string UrlActiver, string UrlRefuser);
+public sealed record DemandeVue(Guid Id, string Nom, string Numero, string Ligne, PastilleVue Identite, string UrlActiver, string UrlRefuser);
 
-public sealed record LigneAccesVue(Guid ClientId, string Initiales, string Nom, string Type, string Numero, PastilleVue Etat,
+public sealed record LigneAccesVue(Guid ClientId, string Nom, string Type, string Numero, PastilleVue Etat,
     string DerniereConnexion, string DoubleAuthentification, string Action, string UrlAction, bool Geler, string UrlFiche);
 
 /// <summary>Décision ouverte dans la fenêtre de confirmation.</summary>
@@ -102,7 +102,7 @@ public sealed class VueAccesEnLigne
                 new("geles", $"Gelés · {Format.Entier(a.Geles)}", filtre == FiltreAcces.Geles),
             ],
             TitreDemandes = n switch { 0 => "Demandes en attente", 1 => "1 demande en attente", _ => $"{n} demandes en attente" },
-            Demandes = a.Demandes.Select(d => new DemandeVue(d.Id, Revendications.Initiales(d.Client.NomComplet), d.Client.NomComplet, d.Client.NumeroClient,
+            Demandes = a.Demandes.Select(d => new DemandeVue(d.Id, d.Client.NomComplet, d.Client.NumeroClient,
                 $"Reçue {Format.Quand(d.Recue, maintenant)} · {d.Canal}",
                 d.IdentiteVerifiee ? new PastilleVue("Identité vérifiée", StatutPastille.Info) : new PastilleVue("Identité à vérifier", StatutPastille.Attente),
                 Adresse(filtre, texte, a.Page, ("demande", d.Id, ActionAcces.Activer)),
@@ -138,7 +138,7 @@ public sealed class VueAccesEnLigne
     {
         var c = x.Client;
         var geler = c.Acces == AccesEnLigne.Actif;
-        return new LigneAccesVue(c.Id, Revendications.Initiales(c.NomComplet), c.NomComplet,
+        return new LigneAccesVue(c.Id, c.NomComplet,
             c.Type == TypeClient.Professionnel ? "Professionnel" : "Particulier", c.NumeroClient, VueFicheClient.Acces(c.Acces),
             x.DerniereConnexion is { } d ? Format.JourEtHeure(d, maintenant) : "jamais",
             x.DoubleAuthentification ? "oui" : "non",

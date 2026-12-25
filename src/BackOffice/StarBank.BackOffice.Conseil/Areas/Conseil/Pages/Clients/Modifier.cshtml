@@ -9,7 +9,7 @@
     <a href="@(vue?.UrlFiche ?? LiensConseil.MesClients)" class="ib tr" aria-label="Retour à la fiche client"><sb-icone nom="retour" taille="20" /></a>
     @if (vue is not null)
     {
-        <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
+        <sb-avatar nom="@vue.Nom" taille="48" />
     }
     <div class="sb-entete">
         <p class="sb-caption fil">Mes clients<sb-icone nom="suivant" taille="16" />@if (vue is not null){<span class="mono">@vue.Numero</span>}else{<text>Fiche</text>}</p>

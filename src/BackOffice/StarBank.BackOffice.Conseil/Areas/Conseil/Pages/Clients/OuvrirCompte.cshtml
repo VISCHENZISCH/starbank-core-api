@@ -59,7 +59,7 @@ else if (Model.Etape == EtapeOuverture.Client)
                 @foreach (var c in Model.Choix)
                 {
                     <a href="@c.Href" class="tk tr">
-                        <span class="avatar">@c.Initiales</span>
+                        <sb-avatar nom="@c.Nom" />
                         <span class="op-corps">
                             <span class="ell op-libelle">@c.Nom</span>
                             <span class="ell op-meta">@c.Ligne</span>
@@ -78,7 +78,7 @@ else if (vue is not null)
             <section aria-labelledby="t-client" class="sb-carte">
                 <div class="sb-carte-tete">
                     <div class="sb-rangee-16">
-                        <span class="avatar avatar--48" aria-hidden="true">@vue.Initiales</span>
+                        <sb-avatar nom="@vue.Nom" taille="48" />
                         <div class="sb-pile">
                             <h2 id="t-client" class="sb-titre-carte">@vue.Nom</h2>
                             <p class="sb-meta">@vue.Ligne</p>

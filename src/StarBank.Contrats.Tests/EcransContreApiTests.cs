@@ -74,7 +74,7 @@ public partial class EcransContreApiTests
     [InlineData(Role.RH, "/RH/Employes", "/RH/Employes/Nouveau", "/RH/Employes/{employe}", "/Notifications")]
     [InlineData(Role.Administrateur, "/", "/Administration/TableauDeBord", "/Administration/Journal", "/Administration/Parametres", "/Administration/Postes",
         "/Administration/VerifierExport", "/Guichet/Caisse", "/Conseil/Clients", "/Conseil/Comptes", "/Conseil/AccesEnLigne",
-        "/Comptabilite/TransactionsEnAttente", "/RH/Employes", "/Notifications")]
+        "/Comptabilite/TransactionsEnAttente", "/RH/Employes", "/Notifications", "/MesParametres")]
     public async Task Chaque_ecran_s_affiche_avec_les_donnees_de_l_API(Role role, params string[] ecrans)
     {
         await using var api = new UsineApi();

@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Serilog;
+using StarBank.BackOffice.Avatars;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
+using StarBank.BackOffice.Commun.ApiCore.Avatars;
 using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Exploitation;
@@ -36,6 +38,8 @@ builder.Services.AddTransient<JetonApiHandler>();
 builder.Services.Configure<DemoOptions>(builder.Configuration.GetSection(DemoOptions.Section));
 builder.Services.AjouterAuthApi(builder.Configuration);
 builder.Services.AjouterClientApi<ITableauDeBordApi, HttpTableauDeBordApi, FakeTableauDeBordApi>(builder.Configuration, "TableauDeBord");
+builder.Services.AjouterClientApi<IAvatarsApi, HttpAvatarsApi, FakeAvatarsApi>(builder.Configuration, "Avatars");
+builder.Services.AddScoped<ServiceAvatars>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<ConnexionsEnAttente>();
@@ -121,6 +125,7 @@ app.UseAuthorization();
 
 app.MapperSante();
 app.MapStaticAssets().AllowAnonymous();
+app.MapperAvatars();
 app.MapRazorPages().WithStaticAssets();
 
 app.Run();

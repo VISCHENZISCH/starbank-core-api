@@ -29,11 +29,10 @@ public class NavigationTests
     }
 
     [Theory]
-    [InlineData("Adjoa Hounkpè", "AH", "A. Hounkpè")]
-    [InlineData("Koffi", "KO", "Koffi")]
-    public void Initiales_et_nom_court(string nom, string initiales, string court)
+    [InlineData("Adjoa Hounkpè", "A. Hounkpè")]
+    [InlineData("Koffi", "Koffi")]
+    public void Nom_court(string nom, string court)
     {
-        Assert.Equal(initiales, Revendications.Initiales(nom));
         Assert.Equal(court, Revendications.NomCourt(nom));
     }
 

@@ -1,0 +1,38 @@
+@page
+@model MesParametresModel
+@{
+    ViewData["Title"] = "Mes paramètres";
+}
+@section Scripts {
+    <script src="~/js/photo.js" asp-append-version="true" defer></script>
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Mes paramètres</h1>
+</div>
+@if (Model.Erreur is not null)
+{
+    <sb-bandeau-erreur titre="Image non enregistrée">@Model.Erreur</sb-bandeau-erreur>
+}
+<section class="sb-carte" aria-labelledby="t-photo">
+    <h2 id="t-photo" class="sb-titre-carte">Ma photo</h2>
+    <form method="post" asp-page-handler="Photo" enctype="multipart/form-data" class="photo" data-sb-photo>
+        <sb-avatar employe="User.EmployeId()" taille="112" data-sb-photo-actuelle />
+        <canvas class="avatar avatar--112" width="512" height="512" role="img" aria-label="Aperçu de la nouvelle photo" data-sb-photo-apercu hidden></canvas>
+        <div class="sb-pile photo-corps">
+            <p id="photo-aide" class="sb-texte-2" data-sb-photo-etat role="status">Photo JPEG, PNG ou WebP. Elle est recadrée en carré, au centre. Vos collègues la verront.</p>
+            <div class="sb-rangee">
+                <label class="bo tr photo-choix"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="sr-only" aria-describedby="photo-aide"><sb-icone nom="personne" taille="18" />Choisir une photo</label>
+                <sb-bouton type="submit" data-sb-photo-envoi="">Enregistrer la photo</sb-bouton>
+            </div>
+        </div>
+    </form>
+</section>
+<section class="sb-carte" aria-labelledby="t-dessins">
+    <h2 id="t-dessins" class="sb-titre-carte">Ou un dessin</h2>
+    <form method="post" asp-page-handler="Dessin" class="dessins">
+        @foreach (var d in Dessins.Tous)
+        {
+            <button type="submit" name="dessin" value="@d.Nom" class="dessin tr" aria-pressed="@(d.Nom == Model.DessinActuel ? "true" : "false")"><img class="avatar avatar--64" src="@d.Url" alt="" width="64" height="64">@d.Libelle</button>
+        }
+    </form>
+</section>

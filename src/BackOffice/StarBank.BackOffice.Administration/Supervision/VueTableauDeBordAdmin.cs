@@ -24,7 +24,7 @@ public sealed record KpiAdminVue(string Libelle, string Valeur, string Unite, st
 /// <param name="Courante">Session de l'administrateur qui regarde l'écran : elle ne se ferme pas d'ici.</param>
 /// <param name="Soi">Session de l'administrateur lui-même (la courante ou une autre) : ses sessions ne se révoquent pas d'ici.</param>
 /// <param name="SessionsDeLEmploye">Sessions ouvertes de cet employé dans la liste : celles que la révocation fermera.</param>
-public sealed record SessionVue(Guid Id, Guid EmployeId, string Login, string Initiales, string Role, string Poste, bool PosteInconnu, string Adresse, bool Interne,
+public sealed record SessionVue(Guid Id, Guid EmployeId, string Login, string Role, string Poste, bool PosteInconnu, string Adresse, bool Interne,
     string Ouverte, string Activite, bool Courante, bool Soi, int SessionsDeLEmploye);
 
 public sealed record LigneChiffreVue(string Libelle, string Valeur, bool Alerte = false);
@@ -73,18 +73,10 @@ public sealed class VueTableauDeBordAdmin
         return $"il y a {(int)d.TotalHours} h {d.Minutes:00}";
     }
 
-    /// <summary>« conseiller.02 » : C2 ; « admin » : AD.</summary>
-    public static string InitialesDe(string login)
-    {
-        var chiffres = login.TrimEnd().LastOrDefault(char.IsDigit);
-        var debut = login.Length == 0 ? "?" : login[..1].ToUpperInvariant();
-        return chiffres != default ? debut + chiffres : login.Length > 1 ? login[..2].ToUpperInvariant() : debut;
-    }
-
     public static string LibelleRole(string role) => RolesApi.Libelle(role);
 
     public static SessionVue Session(SessionOuverte s, ConfigurationPostes postes, DateTimeOffset maintenant, bool soi = false, int sessionsDeLEmploye = 1) => new(
-        s.Id, s.EmployeId, s.Login, InitialesDe(s.Login), LibelleRole(s.Role), postes.NomAffiche(s.AdresseIp), postes.NomDe(s.AdresseIp) is null, s.AdresseIp, postes.EstInterne(s.AdresseIp),
+        s.Id, s.EmployeId, s.Login, LibelleRole(s.Role), postes.NomAffiche(s.AdresseIp), postes.NomDe(s.AdresseIp) is null, s.AdresseIp, postes.EstInterne(s.AdresseIp),
         "depuis " + Format.EnAgence(s.OuverteLe).ToString("HH\\:mm", CultureInfo.InvariantCulture), IlYA(s.DerniereActivite, maintenant), s.Courante,
         soi || s.Courante, sessionsDeLEmploye);
 

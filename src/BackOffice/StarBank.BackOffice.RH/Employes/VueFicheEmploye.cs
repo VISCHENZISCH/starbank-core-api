@@ -25,7 +25,6 @@ public sealed class VueFicheEmploye
 
     public required Guid Id { get; init; }
     public required string Nom { get; init; }
-    public required string Initiales { get; init; }
     public required string Matricule { get; init; }
     public required string SousTitre { get; init; }
     public required (string Libelle, StatutPastille Statut) Statut { get; init; }
@@ -135,7 +134,6 @@ public sealed class VueFicheEmploye
         {
             Id = e.Id,
             Nom = e.Nom,
-            Initiales = Revendications.Initiales(e.Nom),
             Matricule = e.Matricule,
             SousTitre = RolesApi.Libelle(e.Role) + (f.EntreLe is { } entre ? $" · depuis {Format.Mois[entre.Month - 1]} {entre.Year}" : ""),
             Statut = VueEmployes.Statut(e),

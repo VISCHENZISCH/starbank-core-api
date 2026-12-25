@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#181818"/><g transform="translate(4 4)"><defs><mask id="f" maskUnits="userSpaceOnUse" x="-2" y="-2" width="36" height="36"><rect x="-2" y="-2" width="36" height="36" fill="#fff"/><g clip-path="url(#f-avant)"><ellipse cx="15.7" cy="16.34" rx="14.6" ry="5.2" transform="rotate(-24 15.7 16.34)" fill="none" stroke="#000" stroke-width="2.8"/></g><circle cx="24.86" cy="17.88" r="2.8" fill="#000"/></mask>
-  <clipPath id="f-avant"><rect x="-4" y="16.34" width="40" height="12" transform="rotate(-24 15.7 16.34)"/></clipPath></defs>
-<ellipse cx="15.7" cy="16.34" rx="14.6" ry="5.2" transform="rotate(-24 15.7 16.34)" fill="none" stroke="#ff6a1f" stroke-width="1.6"/>
-<path d="M16 6 18.65 12.96 26.08 13.32 20.28 17.99 22.23 25.18 16 21.1 9.77 25.18 11.72 17.99 5.92 13.32 13.35 12.96Z" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1.4" stroke-linejoin="round" mask="url(#f)"/>
-<g clip-path="url(#f-avant)"><ellipse cx="15.7" cy="16.34" rx="14.6" ry="5.2" transform="rotate(-24 15.7 16.34)" fill="none" stroke="#ff6a1f" stroke-width="1.6"/></g>
-<circle cx="24.86" cy="17.88" r="2.1" fill="#ff6a1f"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="6" fill="#181818"/><g transform="translate(20 20) scale(.92) translate(-20 -19)"><defs>
+    <mask id="e" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><path fill="#fff" d="M0 0h40v40H0z"/><path d="M37.290 10.907A18.4 5.8 -20 0 1 2.710 23.493" fill="none" stroke="#000" stroke-width="4.6"/></mask>
+    <mask id="a" maskUnits="userSpaceOnUse" x="0" y="0" width="40" height="40"><path fill="#fff" d="M0 0h40v40H0z"/><path d="M20.000 6.000L24.033 15.049L33.885 16.088L26.526 22.720L28.582 32.412L20.000 27.462L11.418 32.412L13.474 22.720L6.115 16.088L15.967 15.049Z"/></mask>
+  </defs>
+  <g mask="url(#a)"><ellipse cx="20" cy="17.2" rx="18.4" ry="5.8" transform="rotate(-20 20 17.2)" fill="none" stroke="#ff6a1f" stroke-width="2.1"/></g>
+  <path mask="url(#e)" d="M20.000 6.000L24.033 15.049L33.885 16.088L26.526 22.720L28.582 32.412L20.000 27.462L11.418 32.412L13.474 22.720L6.115 16.088L15.967 15.049Z" fill="#f5f5f5"/>
+  <path d="M37.290 10.907A18.4 5.8 -20 0 1 2.710 23.493" fill="none" stroke="#ff6a1f" stroke-width="2.1" stroke-linecap="round"/>
+  <circle cx="32.404" cy="8.885" r="2.5" fill="#ff6a1f"/></g></svg>

@@ -19,18 +19,6 @@ public static class Revendications
 
     public static string? Role(this ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Role);
 
-    /// <summary>« Akpédjé Hounkpè » → « AH ».</summary>
-    public static string Initiales(string nom)
-    {
-        var mots = nom.Split([' ', '-', '.'], StringSplitOptions.RemoveEmptyEntries);
-        return mots.Length switch
-        {
-            0 => "?",
-            1 => mots[0][..Math.Min(2, mots[0].Length)].ToUpperInvariant(),
-            _ => string.Concat(char.ToUpperInvariant(mots[0][0]), char.ToUpperInvariant(mots[^1][0]))
-        };
-    }
-
     /// <summary>« Akpédjé Hounkpè » → « A. Hounkpè ».</summary>
     public static string NomCourt(string nom)
     {

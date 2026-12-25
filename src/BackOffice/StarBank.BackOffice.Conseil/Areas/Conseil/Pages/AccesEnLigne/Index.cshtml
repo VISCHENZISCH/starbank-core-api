@@ -42,7 +42,7 @@
             @foreach (var d in vue.Demandes)
             {
                 <li class="demande">
-                    <span class="avatar" aria-hidden="true">@d.Initiales</span>
+                    <sb-avatar nom="@d.Nom" />
                     <span class="op-corps">
                         <span class="ell op-libelle">@d.Nom <span class="mono compte-num">@d.Numero</span></span>
                         <span class="ell op-meta">@d.Ligne</span>

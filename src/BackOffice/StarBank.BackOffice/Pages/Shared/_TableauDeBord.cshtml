@@ -156,7 +156,7 @@
                     @foreach (var a in Model.Activites)
                     {
                         <tr>
-                            <td title="@a.Client"><span class="t-client"><span class="avatar">@a.Initiales</span><span class="ell fw-500">@a.Client</span></span></td>
+                            <td title="@a.Client"><span class="t-client"><sb-avatar nom="@a.Client" /><span class="ell fw-500">@a.Client</span></span></td>
                             <td title="@a.Operation"><span class="ell c-ink-2">@a.Operation</span></td>
                             <td><span class="mono-14 c-ink-2">@a.Compte</span></td>
                             <td class="montant@(a.Credit ? " montant--credit" : "")">@a.Montant</td>

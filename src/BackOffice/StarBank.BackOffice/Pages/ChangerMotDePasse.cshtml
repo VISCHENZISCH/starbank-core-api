@@ -11,17 +11,11 @@
 <div class="sb-app">
     <main class="cx-page">
         <div class="cx-carte">
-            <section class="cx-accueil" aria-label="Présentation">
-                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo-grand" width="466" height="120">
-                <div class="cx-message">
-                    <p class="cx-accroche">Bienvenue sur votre espace StarBank</p>
-                    <p class="cx-accroche-texte">Votre mot de passe a été choisi par l'administrateur : choisissez-en un qui n'est connu que de vous.</p>
-                </div>
-            </section>
+            <partial name="_AccueilConnexion" model='@("Votre mot de passe a été choisi par l'administrateur : choisissez-en un qui n'est connu que de vous.")' />
 
             <div class="cx-panneau">
                 <div class="cx-cote">
-                    <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo--panneau" width="310" height="80">
+                    <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="cx-logo--panneau" width="310" height="54">
 
                     <form method="post" class="cx-form" novalidate>
                         <div class="cx-entete">

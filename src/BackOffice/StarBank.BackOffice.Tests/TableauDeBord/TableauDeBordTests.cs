@@ -161,7 +161,6 @@ public class FormatTableauTests
         var credit = FormatTableau.Activite(new("Akpédjé Houénou", "Virement reçu", "CPT-0091", 150_000m, SensOperation.Credit, StatutOperation.Validee, quand));
         Assert.Equal($"+150{Nbsp}000 F", credit.Montant);
         Assert.True(credit.Credit);
-        Assert.Equal("AH", credit.Initiales);
         Assert.Equal(("Validée", StatutPastille.Ok), (credit.Statut, credit.Pastille));
         Assert.Equal("13:02", credit.Heure);
 

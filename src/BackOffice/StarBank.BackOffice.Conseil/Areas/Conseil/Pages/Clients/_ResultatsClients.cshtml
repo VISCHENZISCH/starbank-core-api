@@ -22,7 +22,7 @@ else
                 @foreach (var c in Model.Lignes)
                 {
                     <tr>
-                        <td title="@c.Nom"><span class="t-client"><span class="avatar">@c.Initiales</span><span><span class="ell fw-500">@c.Nom</span><span class="ell t-14 c-ink-3">@c.Type</span></span></span></td>
+                        <td title="@c.Nom"><span class="t-client"><sb-avatar nom="@c.Nom" /><span><span class="ell fw-500">@c.Nom</span><span class="ell t-14 c-ink-3">@c.Type</span></span></span></td>
                         <td><span class="mono-14 c-ink-2">@c.Numero</span></td>
                         <td class="c-ink-2">@c.Comptes</td>
                         <td class="montant">@c.Encours</td>

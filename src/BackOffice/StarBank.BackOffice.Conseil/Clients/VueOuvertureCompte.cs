@@ -15,7 +15,7 @@ public sealed record TypeCompteVue(string Code, string Libelle, string Descripti
 /// <param name="Court">Libellé du récapitulatif (« Espèces », « Virement CPT-0091 »).</param>
 public sealed record OrigineVue(string Code, string Libelle, string Court, bool Choisie);
 
-public sealed record ClientChoixVue(string Initiales, string Nom, string Ligne, string Href);
+public sealed record ClientChoixVue(string Nom, string Ligne, string Href);
 
 /// <summary>Valeurs du formulaire, telles que saisies (chaînes brutes, réaffichées en cas d'erreur).</summary>
 public sealed record SaisieOuverture(string? Type, string? Intitule, string? Origine, string? Depot, string? Justificatif, string? Motif);
@@ -38,7 +38,6 @@ public sealed class VueOuvertureCompte
     public required Guid ClientId { get; init; }
     public required string Nom { get; init; }
     public required string NomCourt { get; init; }
-    public required string Initiales { get; init; }
     public required string Numero { get; init; }
     public required string Ligne { get; init; }
     public required string UrlFiche { get; init; }
@@ -170,7 +169,6 @@ public sealed class VueOuvertureCompte
             ClientId = c.Id,
             Nom = c.NomComplet,
             NomCourt = c.Type == TypeClient.Professionnel ? c.NomComplet : Revendications.NomCourt(c.NomComplet),
-            Initiales = Revendications.Initiales(c.NomComplet),
             Numero = c.NumeroClient,
             Ligne = $"{c.NumeroClient} · {(c.Type == TypeClient.Professionnel ? "Professionnel" : "Particulier")} · {(f.IdentiteVerifieeLe is null ? "identité à vérifier" : "identité vérifiée")}",
             UrlFiche = LiensConseil.FicheClient(c.Id),
@@ -195,7 +193,7 @@ public sealed class VueOuvertureCompte
     }
 
     public static ClientChoixVue Choix(ClientResume c) => new(
-        Revendications.Initiales(c.NomComplet), c.NomComplet,
+        c.NomComplet,
         $"{c.NumeroClient} · {(c.Type == TypeClient.Professionnel ? "Professionnel" : "Particulier")} · {c.NombreComptes} {(c.NombreComptes == 1 ? "compte" : "comptes")}",
         Adresse(c.Id));
 }

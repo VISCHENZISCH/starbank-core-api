@@ -15,6 +15,8 @@ public class AideModel(ConstructeurMenu constructeur) : PageModel
             "Après 5 mots de passe erronés, le compte se verrouille 15 minutes. Attendez, ou demandez aux ressources humaines un mot de passe provisoire."),
         new("Le code à 6 chiffres est refusé.",
             "Vérifiez que l'heure du téléphone est réglée automatiquement, puis attendez le code suivant : un code ne sert qu'une fois. Après 5 codes erronés, seul un administrateur peut débloquer la connexion."),
+        new("Comment changer mon image ?",
+            "Choisissez « Mes paramètres » en bas du menu, puis envoyez votre photo ou prenez un des dessins. Vos collègues voient votre image ; les clients ne la voient pas."),
         new("Je quitte mon poste quelques minutes.",
             "Choisissez « Verrouiller le poste » en bas du menu : la session est fermée. Sinon, elle dure 8 heures au plus."),
         new("Une page affiche une référence d'incident.",

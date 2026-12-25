@@ -32,6 +32,12 @@ public static class ClassementAudit
         ["POST api/employes/{id:guid}/reinitialiser-mot-de-passe"] = ("Réinitialisation du mot de passe d'un employé", true),
         ["POST api/employes/{id:guid}/reinitialiser-second-facteur"] = ("Réinitialisation du second facteur d'un employé", true),
 
+        // Images des employés
+        ["GET api/avatars"] = ("Lecture des images des employés", false),
+        ["GET api/avatars/{employeId:guid}/photo"] = ("Lecture de la photo d'un employé", false),
+        ["PUT api/avatars/moi/dessin"] = ("Choix de son avatar", false),
+        ["PUT api/avatars/moi/photo"] = ("Envoi de sa photo", false),
+
         // Clients et comptes
         ["GET api/clients"] = ("Liste des clients", false),
         ["GET api/clients/{id:guid}"] = ("Consultation d'une fiche client", false),

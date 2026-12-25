@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Application.Administration;
 using StarBank.Application.Audit;
 using StarBank.Application.Auth;
+using StarBank.Application.Avatars;
 using StarBank.Application.Clients;
 using StarBank.Application.Comptes;
 using StarBank.Application.Conseil;
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<AdministrationService>();
         services.AddScoped<AuditService>();
         services.AddScoped<AuthService>();
+        services.AddScoped<AvatarService>();
         services.AddScoped<EmployeService>();
         services.AddScoped<ResumeurClients>();
         services.AddScoped<MouvementsPortefeuille>();

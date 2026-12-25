@@ -23,7 +23,6 @@ public sealed class VueModificationClient
 
     public required Guid Id { get; init; }
     public required string Nom { get; init; }
-    public required string Initiales { get; init; }
     public required string Numero { get; init; }
     public required string UrlFiche { get; init; }
     /// <summary>Téléphone actuel, masqué.</summary>
@@ -37,7 +36,6 @@ public sealed class VueModificationClient
     {
         Id = f.Client.Id,
         Nom = f.Client.NomComplet,
-        Initiales = Revendications.Initiales(f.Client.NomComplet),
         Numero = f.Client.NumeroClient,
         UrlFiche = LiensConseil.FicheClient(f.Client.Id),
         TelephoneActuel = Masquage.Telephone(f.Coordonnees.Telephone),

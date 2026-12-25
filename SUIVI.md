@@ -367,3 +367,8 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Création de ce fichier |
 | 25/12/2026 | Ferrox : ajout du volume, de la vitesse, de la carte des connexions et du suivi des programmes |
 | 25/12/2026 | Back-office : photo sur la page de connexion, boutons et angles unifiés (4 px), chiffres clés séparés par des filets |
+| 25/12/2026 | Back-office : gris éclaircis d'un cran, survol doux des cartes, contraste des textes mesuré ; photo de connexion entière et champs agrandis |
+| 25/12/2026 | Nouveau logo (Oxanium ExtraBold, étoile redessinée) à l'essai sur la page de connexion |
+| 25/12/2026 | Nouveau logo partout ; polices Encode Sans et Roboto ; écrans plus aérés, survols simplifiés, textes longs sur deux lignes |
+| 25/12/2026 | Page de connexion refaite : photo d'immeuble en gris, séparation orange en biais, slogan et atouts |
+| 25/12/2026 | Images rondes à la place des initiales : 20 dessins, choix du dessin ou envoi de sa photo dans « Mes paramètres ». Nouvelle table `Avatars` dans l'API : migration à appliquer avant la mise en ligne |

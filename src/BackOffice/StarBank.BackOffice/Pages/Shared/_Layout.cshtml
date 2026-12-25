@@ -13,7 +13,7 @@
     <div class="sb-shell">
         <aside class="sb-side" aria-label="Menu">
             <div class="sb-marque">
-                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="232" height="60">
+                <img src="~/img/logo-starbank.svg" asp-append-version="true" alt="StarBank" class="sb-logo" width="232" height="41">
             </div>
             <nav class="sb-nav" aria-label="Modules">
                 @foreach (var g in menu.Groupes)
@@ -48,6 +48,7 @@
                 }
             </nav>
             <div class="sb-session">
+                <a href="/MesParametres" class="sb-nav-lien np tr"><sb-icone nom="personne" taille="22" />Mes paramètres</a>
                 <a href="/Aide" class="sb-nav-lien np tr"><sb-icone nom="aide" taille="22" />Aide</a>
                 <form method="post" asp-page="/Deconnexion" asp-area="">
                     <button type="submit" class="sb-nav-lien np tr"><sb-icone nom="cadenas" taille="22" />Verrouiller le poste</button>
@@ -67,7 +68,7 @@
                 <div class="sb-top-actions">
                     <p class="sb-date"><sb-icone nom="calendrier" taille="18" />@menu.Aujourdhui</p>
                     <a href="/Notifications" class="ib ib--nu tr" aria-label="@(menu.Annonces.Count == 0 ? "Notifications" : $"Notifications : {menu.Annonces.Count} à traiter")"><sb-icone nom="cloche" taille="28" />@if (menu.Annonces.Count > 0){<span class="ib-point" aria-hidden="true"></span>}</a>
-                    <p class="sb-role" title="@menu.NomEmploye">@menu.LibelleRole</p>
+                    <a href="/MesParametres" class="sb-profil tr" aria-label="@menu.Statut : mes paramètres"><sb-avatar employe="menu.EmployeId" /><span class="sb-role">@menu.Statut</span></a>
                     @if (menu.ActionPrincipale is { } action)
                     {
                         <sb-bouton variante="Principal" href="@action.Url" icone="@action.Icone">@action.Libelle</sb-bouton>

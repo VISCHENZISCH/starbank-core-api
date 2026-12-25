@@ -16,7 +16,7 @@ public sealed record KpiVue(string Libelle, string Valeur, string Unite, string 
 public sealed record TacheVue(string Titre, string Detail, string Icone, string Href);
 
 public sealed record ActiviteVue(
-    string Initiales, string Client, string Operation, string Compte,
+    string Client, string Operation, string Compte,
     string Montant, bool Credit, string Statut, StatutPastille Pastille, string Heure);
 
 /// <summary>Un choix d'un groupe segmenté (période, échelle).</summary>
@@ -236,7 +236,7 @@ public static class FormatTableau
             StatutOperation.EnAttente => ("En attente", StatutPastille.Attente),
             _ => ("Rejetée", StatutPastille.Erreur)
         };
-        return new ActiviteVue(Revendications.Initiales(a.Client), a.Client, a.Operation, a.NumeroCompte ?? "—",
+        return new ActiviteVue(a.Client, a.Operation, a.NumeroCompte ?? "—",
             montant, a.Montant is not null && a.Sens == SensOperation.Credit, statut, pastille,
             a.Date.ToOffset(HeureAgence).ToString("HH\\:mm", CultureInfo.InvariantCulture));
     }

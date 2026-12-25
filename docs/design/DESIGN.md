@@ -13,11 +13,11 @@ Les mêmes que le site public `starbank-web`.
 
 | Rôle | Famille | Usage |
 |---|---|---|
-| Titres | Sora 600 | H1, titres de carte, chiffres clés |
-| Texte | Figtree 500 / 600 | tout le reste ; identifiants et montants en chiffres tabulaires |
-| Logo | Unbounded | uniquement dans le logo, vectorisé dans le SVG : la police n'est pas chargée |
+| Titres et actions | Encode Sans 500 / 600 | H1, titres de carte, chiffres clés, menu, onglets, boutons, en-têtes de tableau |
+| Texte | Roboto 400 / 500 / 600 | tout ce qui se lit ; identifiants et montants en chiffres tabulaires |
+| Logo | Oxanium ExtraBold | uniquement dans le logo, vectorisé dans le SVG : la police n'est pas chargée |
 
-Sora et Figtree sont variables, auto-hébergées dans `wwwroot/fonts` (licence OFL) : la CSP n'autorise que `font-src 'self'`. Aucune autre police, aucune graisse sous 500 pour le texte.
+Encode Sans et Roboto sont variables, auto-hébergées dans `wwwroot/fonts` (licence OFL) : la CSP n'autorise que `font-src 'self'`. Aucune autre police, aucune graisse sous 400.
 
 ## 2. Couleur : gris neutres, un seul accent orange
 
@@ -25,32 +25,36 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 
 | Nom | Valeur | Rôle |
 |---|---|---|
-| Fond | `#171717` | page, menu, barre du haut |
-| Creux | `#121212` / `#181818` | rails des onglets / champs |
-| Carte | `#1F1F1F` | cartes, bande de chiffres clés, fenêtres |
-| Relevé | `#282828` / `#2E2E2E` | en-tête de tableau, icônes / survol |
+| Fond | `#1C1C1C` | page, menu, barre du haut |
+| Creux | `#151515` / `#1D1D1D` | rails des onglets / champs |
+| Carte | `#262626` | cartes, fenêtres |
+| Survol d'une carte | `#2C2C2C` | carte ou chiffre clé sous le pointeur, en fondu de 0,2 s ; pas les cartes à tableau ou à formulaire, où la ligne ou le champ répond seul |
+| Relevé | `#313131` / `#3A3A3A` | en-tête de tableau, icônes / survol |
 | Plein | blanc `#FFFFFF` vers `#E3E3E3`, texte `#141414` | option choisie : menu, onglet, filtre, étape, carte de choix, page |
-| Filet | `#303030` | contour des cartes, séparateurs |
-| Contour | `#404040` / `#454545` | boutons secondaires / champs |
+| Filet | `#393939` | contour des cartes, séparateurs |
+| Contour | `#4E4E4E` / `#545454` | boutons secondaires / champs |
 | Orange | `#FF6A1F` (survol `#FF8443`, texte `#FF7A35`) | action principale, élément actif, données |
-| Encre | `#FAFAFA` / `#E0E0E0` / `#BABABA` | texte principal, secondaire, discret |
+| Encre | `#FAFAFA` / `#E4E4E4` / `#C6C6C6` | texte principal, secondaire, discret |
 
 - **Une seule** action en orange plein par zone visible, avec un texte `#141414` (6,4:1). Du blanc sur l'orange ne passe pas (2,9:1).
 - **Une option choisie est toujours pleine** (blanc, texte sombre), jamais une teinte légère. Les fonds légers sont réservés aux statuts.
-- Fond de page : `#171717` uni. Aucune image, aucun motif.
+- Tout texte garde un contraste d'au moins 4,5:1 sur son fond, carte survolée comprise.
+- Fond de page : `#1C1C1C` uni. Aucune image, aucun motif.
 - Dans un graphique en barres, les barres sont hachurées en orange et reliées par des pentes ; seule la barre active ou visée est pleine.
 - Les teintes d'état (vert, ambre, rouge) ne servent qu'aux statuts, aux alertes et aux résultats, en fond très léger.
 - Une action négative répétée à chaque ligne d'un tableau garde un contour neutre.
 
 ### Logo
 
-`wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (toute sa largeur, 255 px environ) et de la connexion (466 × 120). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
+`wwwroot/img/logo-starbank.svg` : étoile blanche, anneau et « Bank » orange. En haut à gauche du menu (toute sa largeur, 255 px environ) et de la connexion (466 × 81). Jamais déformé ni posé sur l'orange. `favicon.svg` porte l'étoile seule.
 
-`wwwroot/img/connexion.webp` : la photo de la page de connexion, à gauche, sous un voile sombre dégradé (plus dense en haut et en bas) qui porte le logo et l'accroche. Masquée sur mobile.
+Étoile régulière à cinq pointes vives, orbite fermée qui passe derrière puis devant elle, texte en Oxanium ExtraBold (OFL) vectorisé. Aplats, aucun effet 3D. Version pour fond clair : `docs/images/logo-starbank-fond-clair.svg`.
+
+`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts séparés par des filets de 1 px. Une lame orange en biais la sépare du formulaire. Décor : triangles orange et gris en bas à gauche, barres obliques en haut à droite. Partie commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Masquée sur mobile.
 
 ## 3. Espacement : un rythme de 8 px
 
-Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`. Entre deux cartes : **16**. Dans une carte : **20**.
+Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`. Entre deux cartes, et entre le bord d'une carte et son contenu : **24**. Dans une carte : **20**.
 
 - Contrôles : champs 54 · boutons, recherche et menu 44 · filtres 40 · boutons compacts 38 · ligne de tableau 62 au minimum.
 - Formulaires : titre à gauche (180 px au plus), champs à droite sur 560 px au plus, deux par ligne. Un champ n'occupe jamais toute la page.
@@ -61,24 +65,24 @@ Valeurs de base : `8 · 16 · 24 · 32 · 48 · 64`. Entre deux cartes : **16**.
 
 | Niveau | Taille | Graisse |
 |---|---|---|
-| `--sb-t7` chiffre clé | 34 | Sora 600 |
-| `--sb-t6` titre de page | 28 | Sora 600 |
-| `--sb-t5` chiffre moyen | 22 | Sora 600 |
-| `--sb-t4` titre de carte | 19 | Sora 600 |
-| `--sb-t3` texte, cellules, menu, champs, boutons | 16 | Figtree 500 / 600 |
-| `--sb-t2` détail, aide | 15 | Figtree 500 / 600 |
-| `--sb-t1` repère, statut, en-tête de tableau | 14 | Figtree 500 / 600 |
+| `--sb-t7` chiffre clé | 34 | Encode Sans 600 |
+| `--sb-t6` titre de page | 28 | Encode Sans 600 |
+| `--sb-t5` chiffre moyen | 22 | Encode Sans 600 |
+| `--sb-t4` titre de carte | 19 | Encode Sans 600 |
+| `--sb-t3` texte, cellules, menu, champs, boutons | 16 | Roboto 400 à 600, Encode Sans pour ce qui se clique |
+| `--sb-t2` détail, aide | 15 | Roboto 400 à 600, Encode Sans pour ce qui se clique |
+| `--sb-t1` repère, statut, en-tête de tableau | 14 | Roboto 400 à 600, Encode Sans pour ce qui se clique |
 
 Aucune autre taille, sauf le grand chiffre et l'accroche de la connexion. Rien sous 14 px.
 
-Les libellés s'écrivent en casse normale, jamais en capitales. Pas de surtitre qui répète le fil d'Ariane.
+Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception : le slogan de la page de connexion. Pas de surtitre qui répète le fil d'Ariane.
 
 ## 5. Formes et ombres
 
-- **Un seul rayon, 4 px (`--sb-r`) :** cartes, boutons, champs, filtres, onglets, statuts, avatars, fenêtres, barre de recherche et page de connexion. Un rond seulement pour un point ou un bouton radio. Seuls les petits repères des graphiques (jauges, cases de chaleur) sont à 2 ou 3 px.
-- **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#303030`), jamais de transparence, pour que les angles restent nets.
-- **Tout contour et tout séparateur fait 1 px**, champs de connexion compris (`--sb-trait`).
-- **Boutons :** aplat orange pour l'action principale ; fond sombre pour les autres, avec une arête claire de 1 px en haut et une lumière intérieure douce (`--sb-relief`). Aucune ombre portée ni dégradé.
+- **Un seul rayon, 4 px (`--sb-r`) :** cartes, boutons, champs, filtres, onglets, statuts, fenêtres, et barre de recherche. Exception : les champs de la connexion sont à 12 px. Un rond seulement pour l'image d'une personne (cercle complet), un point ou un bouton radio. Seuls les petits repères des graphiques (jauges, cases de chaleur) sont à 2 ou 3 px.
+- **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#393939`), jamais de transparence, pour que les angles restent nets.
+- **Tout contour et tout séparateur fait 1 px** (`--sb-trait`), sauf les champs de connexion : 2 px, sur 66 px de haut.
+- **Boutons :** aplat orange pour l'action principale ; aplat gris sans contour pour les autres, un ton au-dessus de leur support. Au survol seulement : arête claire de 1 px en haut et lumière intérieure douce (`--sb-relief`). Aucune ombre portée ni dégradé.
 - **Notifications :** la cloche seule, 28 px, sans plaque (`.ib--nu`) ; un point orange détouré quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
@@ -93,7 +97,7 @@ Source = l'artboard où le motif est défini. On le recopie avec ses classes.
 | Composant | Source | Classes / « props » clés |
 |---|---|---|
 | Bouton principal | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · fond orange · texte `#141414` 600 |
-| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · fond sombre à arête claire |
+| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · aplat gris, arête claire au survol |
 | Bouton-icône | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 44×44 · `aria-label` obligatoire |
 | Chevron (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 36×36 |
 | Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 54 · rayon 4 · contour orange au focus |
@@ -118,10 +122,11 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 | Composant | Pourquoi il est nouveau |
 |---|---|
 | Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation horizontale du prototype. |
-| Barre supérieure (`.sb-top`) | Fil d'Ariane, recherche, notifications, rôle de l'employé en toutes lettres (sans avatar ; son nom au survol) et action principale. |
+| Barre supérieure (`.sb-top`) | Fil d'Ariane, recherche, notifications, image de l'employé avec « Administrateur » ou « Employé » à côté, jamais son nom (lien vers « Mes paramètres »), et action principale. |
+| Image d'une personne (`<sb-avatar>`, `.avatar`) | Ronde, 40, 48, 64 ou 112 px, jamais d'initiales. Client : un des 20 dessins de `wwwroot/img/avatars/`, tiré de son nom, toujours le même. Employé : sa photo, le dessin qu'il a choisi ou un dessin par défaut. Dessins en couleurs de terre, vert et orange, sans bleu. |
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
 | Bande de KPI (`.sb-kpis`) | Icône et libellé, chiffre, jauge facultative, puis détail ou tendance en bas. Les chiffres s'alignent d'une cellule à l'autre. |
-| Barre de recherche (`<sb-recherche>`, `.rech`) | Partout la même : champ gris de 46 px, un cran plus clair que son support (page `#282828`, carte `#313131`), et bouton blanc au bout, qui envoie la recherche. Le bouton passe à l'orange pendant la saisie. |
+| Barre de recherche (`<sb-recherche>`, `.rech`) | Partout la même : champ gris de 46 px, un cran plus clair que son support (page `#303030`, carte `#393939`), et bouton blanc au bout, qui envoie la recherche. Le bouton passe à l'orange pendant la saisie. |
 | Graphique en colonnes (`_Histogramme`, `.hg`) | Deux dessins. **Barres** hachurées, reliées par des pentes, libellé et valeur en tête de colonne, pour comparer des quantités : l'échelle part toujours de zéro. **Courbe** lissée (`courbe: true`) pour une grandeur suivie dans le temps ; elle passe par chaque valeur sans la dépasser. Libellé et valeur sous le point. Repères horizontaux, bulle au survol ou au clavier, sans script. Si l'échelle d'une courbe ne part pas de zéro, la page l'écrit. Trois colonnes au moins. |
 | Écran de lecture (`.carte-lecture`, `.faq`) | Aide et Notifications : une carte de 820 px au plus ; une question par ligne, réponse dépliée au clic. |
 | Écran sans contenu (`.etat-carte`) | Erreur, page introuvable, accès refusé : une carte de 560 px au plus, un titre, une explication, une seule action. Sans menu (`.etat-page`), elle est centrée et porte le logo. |

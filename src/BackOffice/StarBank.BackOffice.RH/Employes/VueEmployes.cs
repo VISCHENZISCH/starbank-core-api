@@ -13,7 +13,7 @@ public sealed record KpiVue(string Libelle, string Valeur, string Sous, Tendance
 
 public sealed record FiltreVue(string Valeur, string Libelle, bool Actif);
 
-public sealed record LigneEmployeVue(string Initiales, string Nom, string Login, string Matricule, string Role,
+public sealed record LigneEmployeVue(Guid Id, string Nom, string Login, string Matricule, string Role,
     string Statut, StatutPastille Pastille, bool Provisoire, string DerniereConnexion, string Href,
     string? Poste = null, string? Adresse = null, bool PosteInconnu = false);
 
@@ -150,7 +150,7 @@ public sealed class VueEmployes
     public static LigneEmployeVue Ligne(Employe e, DateTimeOffset maintenant, ConfigurationPostes postes)
     {
         var (statut, pastille) = Statut(e);
-        return new LigneEmployeVue(Revendications.Initiales(e.Nom), e.Nom, e.Login, e.Matricule, RolesApi.Libelle(e.Role),
+        return new LigneEmployeVue(e.Id, e.Nom, e.Login, e.Matricule, RolesApi.Libelle(e.Role),
             statut, pastille, e.Actif && e.DoitChangerMotDePasse,
             e.DerniereConnexion is { } d ? Format.JourEtHeure(d, maintenant) : "jamais", LiensRH.FicheEmploye(e.Id),
             e.DerniereAdresseIp is { } ip ? postes.NomAffiche(ip) : null, e.DerniereAdresseIp,

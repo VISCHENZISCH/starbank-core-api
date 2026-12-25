@@ -17,6 +17,7 @@ public sealed record GroupeMenu(string Libelle, bool Ouvert, IReadOnlyList<LienM
 public sealed record AnnonceVue(string Texte, string Module, string Url, string Icone);
 
 /// <param name="Annonces">Ce qui attend l'employé, tiré des pastilles du menu.</param>
+/// <param name="Statut">« Administrateur » ou « Employé », écrit à côté de l'image dans la barre supérieure.</param>
 /// <param name="AnnoncesIllisibles">Entrées dont le compteur n'a pas pu être lu : « rien à traiter » serait faux.</param>
 public sealed record MenuVue(
     IReadOnlyList<GroupeMenu> Groupes,
@@ -25,7 +26,8 @@ public sealed record MenuVue(
     LienMenu? ActionPrincipale,
     string? UrlRecherche,
     string LibelleModule,
-    string NomEmploye,
+    Guid EmployeId,
+    string Statut,
     string LibelleRole,
     string Poste,
     string ExpireDans,
@@ -92,13 +94,13 @@ public sealed class ConstructeurMenu(CatalogueModules catalogue, IAuthorizationS
             .ToList();
         var illisibles = suivies.Where(s => !compteurs.ContainsKey(s.Entree.Cle!)).Select(s => s.Entree.Libelle).ToList();
 
-        var nom = contexte.User.NomAffiche();
         var ticket = await contexte.AuthenticateAsync();
         return new MenuVue(
             groupes, annonces, illisibles, action,
             modules.Select(m => m.UrlRecherche).FirstOrDefault(u => u is not null),
             courant?.Libelle ?? RolesApi.Libelle(contexte.User.Role()),
-            Revendications.NomCourt(nom),
+            contexte.User.EmployeId(),
+            contexte.User.Role() == RolesApi.Administrateur ? "Administrateur" : "Employé",
             RolesApi.Libelle(contexte.User.Role()),
             contexte.User.FindFirst(Revendications.Poste)?.Value ?? string.Empty,
             ExpireDans(ticket.Properties?.ExpiresUtc, DateTimeOffset.UtcNow),

@@ -15,7 +15,7 @@
             @foreach (var l in Model.Lignes)
             {
                 <tr>
-                    <td title="@l.Nom"><a href="@l.UrlFiche" class="t-client lien-ligne"><span class="avatar">@l.Initiales</span><span><span class="ell fw-500">@l.Nom</span><span class="ell t-14 c-ink-3">@l.Type</span></span></a></td>
+                    <td title="@l.Nom"><a href="@l.UrlFiche" class="t-client lien-ligne"><sb-avatar nom="@l.Nom" /><span><span class="ell fw-500">@l.Nom</span><span class="ell t-14 c-ink-3">@l.Type</span></span></a></td>
                     <td><span class="mono-14 c-ink-2">@l.Numero</span></td>
                     <td><sb-pastille statut="@l.Etat.Statut">@l.Etat.Libelle</sb-pastille></td>
                     <td class="c-ink-3 nowrap">@l.DerniereConnexion</td>

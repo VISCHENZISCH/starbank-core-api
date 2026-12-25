@@ -11,7 +11,7 @@ public sealed record KpiClientsVue(string Libelle, string Valeur, string Unite, 
 public sealed record FiltreVue(string Valeur, string Libelle, bool Actif);
 
 public sealed record LigneClientVue(
-    string Initiales, string Nom, string Type, string Numero, int Comptes, string Encours,
+    string Nom, string Type, string Numero, int Comptes, string Encours,
     string Acces, StatutPastille Pastille, string DerniereOperation, string Href);
 
 /// <summary>Écran « Mes clients » (Liste-clients.dc.html), déjà mis en forme : la vue ne calcule rien.</summary>
@@ -135,7 +135,7 @@ public sealed class VueMesClients
             _ => ("Sans accès", StatutPastille.Contour)
         };
         return new LigneClientVue(
-            Revendications.Initiales(c.NomComplet), c.NomComplet,
+            c.NomComplet,
             c.Type == TypeClient.Professionnel ? "Professionnel" : "Particulier",
             c.NumeroClient, c.NombreComptes, Format.Francs(c.Encours), acces, pastille,
             c.DerniereOperation is { } d ? Format.JourEtHeure(d, maintenant) : "—",

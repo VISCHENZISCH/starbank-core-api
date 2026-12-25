@@ -186,7 +186,6 @@ public sealed class VueCompte
 
     public required Guid ClientId { get; init; }
     public required string Titulaire { get; init; }
-    public required string Initiales { get; init; }
     public required string LigneTitulaire { get; init; }
     public required string NumeroClient { get; init; }
     public required string UrlFiche { get; init; }
@@ -233,7 +232,6 @@ public sealed class VueCompte
             },
             ClientId = t.Id,
             Titulaire = t.NomComplet,
-            Initiales = Revendications.Initiales(t.NomComplet),
             NumeroClient = t.NumeroClient,
             LigneTitulaire = $"{t.NumeroClient} · {(t.Type == TypeClient.Professionnel ? "Professionnel" : "Particulier")} · {t.NombreComptes} {(t.NombreComptes == 1 ? "compte" : "comptes")}",
             UrlFiche = LiensConseil.FicheClient(t.Id),

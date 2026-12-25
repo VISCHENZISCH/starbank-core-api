@@ -208,12 +208,6 @@ public class AdministrationTests
     [InlineData(0, 0, 0)]
     public void Part_entiere_bornes_reservees(int n, int total, int attendu) => Assert.Equal(attendu, Parts.Pourcent(n, total));
 
-    [Theory]
-    [InlineData("conseiller.02", "C2")]
-    [InlineData("admin", "AD")]
-    [InlineData("x", "X")]
-    public void Initiales_d_un_login(string login, string attendu) => Assert.Equal(attendu, VueTableauDeBordAdmin.InitialesDe(login));
-
     [Fact]
     public async Task Menu_de_l_administrateur_groupe_par_metier_sans_doublon()
     {

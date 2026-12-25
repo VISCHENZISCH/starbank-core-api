@@ -14,7 +14,7 @@ public sealed record ChoixPieceVue(string Code, string Libelle, bool Choisie);
 
 /// <summary>Un compte proposé à l'étape 1 et dans la recherche.</summary>
 public sealed record CompteChoixVue(
-    string Numero, string Titulaire, string Initiales, string Ligne, string Solde, bool Bloque,
+    string Numero, string Titulaire, string Ligne, string Solde, bool Bloque,
     string HrefDepot, string HrefRetrait);
 
 /// <summary>Valeurs du formulaire, telles que saisies (réaffichées en cas d'erreur).</summary>
@@ -34,7 +34,6 @@ public sealed class VueOperation
     public required string Titre { get; init; }
     public required string Numero { get; init; }
     public required string Titulaire { get; init; }
-    public required string Initiales { get; init; }
     public required string Ligne { get; init; }
     public required string Solde { get; init; }
     public required string PieceEnregistree { get; init; }
@@ -158,7 +157,7 @@ public sealed class VueOperation
         $"{c.Numero} · {VueCaisse.LibelleType(c.Type)}{(c.Statut == StatutCompteGuichet.Bloque ? " · bloqué" : "")}";
 
     public static CompteChoixVue Choix(CompteGuichet c) => new(
-        c.Numero, c.Titulaire, Revendications.Initiales(c.Titulaire), LigneCompte(c), Format.Francs(c.Solde),
+        c.Numero, c.Titulaire, LigneCompte(c), Format.Francs(c.Solde),
         c.Statut == StatutCompteGuichet.Bloque,
         LiensGuichet.NouvelleOperation(SensGuichet.Depot, c.Numero), LiensGuichet.NouvelleOperation(SensGuichet.Retrait, c.Numero));
 
@@ -175,7 +174,6 @@ public sealed class VueOperation
             Titre = TitreOperation(sens),
             Numero = c.Numero,
             Titulaire = c.Titulaire,
-            Initiales = Revendications.Initiales(c.Titulaire),
             Ligne = LigneCompte(c),
             Solde = Format.Francs(c.Solde),
             PieceEnregistree = c.Piece is { } pe ? PieceMasquee(pe.Type, pe.Fin) : "aucune pièce enregistrée",
