@@ -1,7 +1,6 @@
 using System.Net;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Api.Tests.Guichet;
-using StarBank.Api.Tests.Infrastructure;
 
 namespace StarBank.Api.Tests.Conseil;
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
@@ -6,8 +7,6 @@ using StarBank.BackOffice.Conseil.ApiCore;
 namespace StarBank.BackOffice.Conseil.Clients;
 
 public enum EtapeOuverture { Client = 1, Details = 2, Verification = 3, Confirmation = 4 }
-
-public sealed record EtapeVue(int Numero, string Libelle, bool Faite, bool Courante);
 
 /// <param name="IntituleParDefaut">Repris par le script quand l'employé change de type sans avoir touché à l'intitulé.</param>
 public sealed record TypeCompteVue(string Code, string Libelle, string Description, string? Tag, string IntituleParDefaut, bool Choisi);
@@ -23,7 +22,7 @@ public sealed record SaisieOuverture(string? Type, string? Intitule, string? Ori
 /// <summary>Demande validée, prête pour l'API ; ou la liste des erreurs par champ.</summary>
 public sealed record ValidationOuverture(DemandeOuverture? Demande, IReadOnlyDictionary<string, string> Erreurs);
 
-/// <summary>Écran « Ouvrir un compte » (Ouvrir-compte.dc.html), déjà mis en forme : la vue ne calcule rien.</summary>
+/// <summary>Écran « Ouvrir un compte », déjà mis en forme : la vue ne calcule rien.</summary>
 public sealed class VueOuvertureCompte
 {
     public const decimal DepotMinimum = 10_000m;
@@ -59,8 +58,7 @@ public sealed class VueOuvertureCompte
     public OrigineVue OrigineChoisie => Origines.First(o => o.Choisie);
 
     public static IReadOnlyList<EtapeVue> Etapes(EtapeOuverture courante) =>
-        new[] { "Client", "Type et détails", "Vérification", "Confirmation" }
-            .Select((l, i) => new EtapeVue(i + 1, l, i + 1 < (int)courante, i + 1 == (int)courante)).ToList();
+        EtapeVue.Lister((int)courante, "Client", "Type et détails", "Vérification", "Confirmation");
 
     public static string Adresse(Guid? client) => client is { } id ? $"{LiensConseil.OuvrirCompte}?client={id}" : LiensConseil.OuvrirCompte;
 

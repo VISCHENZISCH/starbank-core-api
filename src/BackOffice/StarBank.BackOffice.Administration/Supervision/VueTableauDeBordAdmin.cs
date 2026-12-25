@@ -33,7 +33,7 @@ public sealed record EchecVue(string Login, bool Inexistant, string Echecs, stri
 
 public sealed record EchecAdresseVue(string Adresse, string Poste, bool PosteInconnu, string Echecs, string Bloquees, string Logins, string Dernier);
 
-/// <summary>Tableau de bord de l'administrateur (pas de maquette : DESIGN.md et État du jour), déjà mis en forme.</summary>
+/// <summary>Tableau de bord de l'administrateur, déjà mis en forme.</summary>
 public sealed class VueTableauDeBordAdmin
 {
     public string SousTitre { get; init; } = string.Empty;

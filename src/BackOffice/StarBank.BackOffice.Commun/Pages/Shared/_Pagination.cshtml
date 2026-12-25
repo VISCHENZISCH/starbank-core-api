@@ -1,18 +1,20 @@
-@model StarBank.BackOffice.Commun.Composants.Pagination
-<nav aria-label="Pagination" class="pagination">
-    @foreach (var n in Model.Numeros())
-    {
-        if (n is null)
+@* Pages d'une liste ; rien s'il n'y en a qu'une. Les liens marchent sans JavaScript, htmx ne remplace que les résultats. *@
+@model Pagination?
+@if (Model is { NombrePages: > 1 })
+{
+    <nav aria-label="Pagination" class="pagination">
+        @foreach (var n in Model.Numeros())
         {
-            <span aria-hidden="true">…</span>
+            if (n is { } numero)
+            {
+                var url = Model.Url(numero);
+                var courante = numero == Model.Page;
+                <a href="@url" hx-get="@url" class="@(courante ? null : "tr")" aria-current="@(courante ? "page" : null)" aria-label="Page @numero">@numero</a>
+            }
+            else
+            {
+                <span aria-hidden="true">…</span>
+            }
         }
-        else if (n == Model.Page)
-        {
-            <a href="@Model.Url(n.Value)" aria-current="page">@n</a>
-        }
-        else
-        {
-            <a href="@Model.Url(n.Value)" class="tr">@n</a>
-        }
-    }
-</nav>
+    </nav>
+}

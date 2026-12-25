@@ -11,7 +11,7 @@ public sealed record LigneTransactionVue(
     Guid Id, string Reference, string Compte, string Client, string Operation, string Montant, string Saisie,
     string UrlValider, string UrlRejeter, string? Beneficiaire = null, string? Libelle = null, string? MotifSaisie = null);
 
-/// <summary>Libellés de la fenêtre de décision, selon la décision choisie (Action-sensible.dc.html).</summary>
+/// <summary>Libellés de la fenêtre de décision, selon la décision choisie.</summary>
 public sealed record FenetreDecisionVue(
     LigneTransactionVue Ligne,
     DecisionTransaction Decision,

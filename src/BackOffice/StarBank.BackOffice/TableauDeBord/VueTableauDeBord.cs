@@ -4,7 +4,6 @@ using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 using static StarBank.BackOffice.Commun.Formatage.Format;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil;
 
 namespace StarBank.BackOffice.TableauDeBord;
@@ -23,7 +22,7 @@ public sealed record ActiviteVue(
 public sealed record ChoixVue(string Valeur, string Libelle, bool Actif);
 
 /// <summary>
-/// Tout ce que la vue _TableauDeBord affiche, déjà mis en forme (maquette Tableau-de-bord.dc.html) :
+/// Tout ce que la vue _TableauDeBord affiche, déjà mis en forme :
 /// la vue ne calcule rien.
 /// </summary>
 public sealed class VueTableauDeBord

@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
@@ -14,7 +12,7 @@ using StarBank.BackOffice.Comptabilite.Transactions;
 namespace StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages;
 
 /// <summary>
-/// Transactions en attente (Action-sensible.dc.html). Valider ou rejeter passe par une fenêtre rendue par le serveur
+/// Transactions en attente. Valider ou rejeter passe par une fenêtre rendue par le serveur
 /// (?transaction=…&amp;decision=valider|rejeter) : motif de 20 à 500 caractères, nouvelle saisie du mot de passe
 /// et case de confirmation, puis POST protégé par le jeton antiforgery et redirection (PRG) avec une notification.
 /// Au troisième mot de passe incorrect, la session est fermée (verrouillage du poste).

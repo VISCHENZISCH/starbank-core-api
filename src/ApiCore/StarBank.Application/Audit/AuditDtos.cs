@@ -1,5 +1,4 @@
 using System.Xml.Serialization;
-using StarBank.Domain.Entities;
 
 namespace StarBank.Application.Audit;
 

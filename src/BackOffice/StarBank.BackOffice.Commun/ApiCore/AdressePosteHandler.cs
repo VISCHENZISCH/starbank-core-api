@@ -1,4 +1,3 @@
-using System.Net;
 using Microsoft.AspNetCore.Http;
 
 namespace StarBank.BackOffice.Commun.ApiCore;

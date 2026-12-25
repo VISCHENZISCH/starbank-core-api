@@ -74,7 +74,7 @@ public class UsineApi : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>Remplace PostgreSQL par la base en mémoire ; <see cref="UsinePostgres"/> garde la vraie base.</summary>
+    /// <summary>Remplace PostgreSQL par la base en mémoire ; <c>UsinePostgres</c> garde la vraie base.</summary>
     protected virtual void ConfigurerBase(IServiceCollection services)
     {
         services.RemoveAll<DbContextOptions<StarBankDbContext>>();

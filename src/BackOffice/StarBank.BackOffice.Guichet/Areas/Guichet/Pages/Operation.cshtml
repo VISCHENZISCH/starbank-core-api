@@ -18,14 +18,7 @@
             <h1 class="sb-h1">@titre</h1>
         </div>
     </div>
-    <ol class="etapes" aria-label="Étapes">
-        @foreach (var e in VueOperation.Etapes(Model.Etape, Model.Sens))
-        {
-            <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
-                <span class="etape-n">@if (e.Faite){<sb-icone nom="succes" taille="18" />}else{@e.Numero}</span>@e.Libelle
-            </li>
-        }
-    </ol>
+    <partial name="_Etapes" model="VueOperation.Etapes(Model.Etape, Model.Sens)" />
 </div>
 
 @if (Model.MessageErreur is not null)

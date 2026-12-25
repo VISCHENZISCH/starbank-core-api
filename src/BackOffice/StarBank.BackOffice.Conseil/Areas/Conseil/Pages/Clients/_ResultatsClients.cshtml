@@ -43,29 +43,6 @@ else
     </div>
     <div class="pied-liste">
         <p class="t-14 c-ink-2" role="status">@Model.Decompte</p>
-        @if (Model.Pagination is { NombrePages: > 1 } pagination)
-        {
-            <nav aria-label="Pagination" class="pagination">
-                @foreach (var n in pagination.Numeros())
-                {
-                    if (n is { } numero)
-                    {
-                        var url = pagination.Url(numero);
-                        if (numero == pagination.Page)
-                        {
-                            <a href="@url" hx-get="@url" aria-current="page" aria-label="Page @numero">@numero</a>
-                        }
-                        else
-                        {
-                            <a href="@url" hx-get="@url" class="tr" aria-label="Page @numero">@numero</a>
-                        }
-                    }
-                    else
-                    {
-                        <span aria-hidden="true">…</span>
-                    }
-                }
-            </nav>
-        }
+        <partial name="_Pagination" model="Model.Pagination" />
     </div>
 }

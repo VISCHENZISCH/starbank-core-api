@@ -5,8 +5,8 @@ using StarBank.BackOffice.Commun.ApiCore.Auth;
 namespace StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 
 /// <summary>
-/// Données de la maquette Tableau-de-bord.dc.html, recalées sur la date du jour.
-/// ApiCore:Demo:EtatTableauDeBord = « vide » ou « erreur » simule les autres états de la maquette.
+/// Données de démonstration, recalées sur la date du jour.
+/// ApiCore:Demo:EtatTableauDeBord = « vide » ou « erreur » simule les autres états du tableau.
 /// </summary>
 public sealed class FakeTableauDeBordApi(IOptions<DemoOptions> demo, TimeProvider horloge) : ITableauDeBordApi
 {
@@ -15,7 +15,7 @@ public sealed class FakeTableauDeBordApi(IOptions<DemoOptions> demo, TimeProvide
 
     private static readonly TimeSpan HeureAgence = TimeSpan.FromHours(1);
 
-    // Encours en millions de FCFA, du plus ancien au plus récent (maquette).
+    // Encours en millions de FCFA, du plus ancien au plus récent.
     private static readonly decimal[] Mensuel = [352.4m, 366.1m, 361.0m, 378.5m, 389.2m, 396.2m, 412.8m];
     private static readonly decimal[] Annuel = [210.4m, 268.9m, 315.0m, 352.7m, 388.1m, 412.8m];
 

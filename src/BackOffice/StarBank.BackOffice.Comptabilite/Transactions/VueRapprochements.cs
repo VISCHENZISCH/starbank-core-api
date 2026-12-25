@@ -16,7 +16,7 @@ public sealed record LigneRapprochementVue(
 /// <summary>Fenêtre « Justifier l'écart » : la ligne et son écart, déjà mis en forme.</summary>
 public sealed record FenetreJustificationVue(LigneRapprochementVue Ligne, string Nature);
 
-/// <summary>Écran « Rapprochements » de la comptabilité (pas de maquette : DESIGN.md et Historique), déjà mis en forme.</summary>
+/// <summary>Écran « Rapprochements » de la comptabilité, déjà mis en forme.</summary>
 public sealed class VueRapprochements
 {
     public const string UrlBase = "/Comptabilite/Rapprochements";

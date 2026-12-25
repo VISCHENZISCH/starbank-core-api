@@ -22,7 +22,7 @@ public sealed record OperationExecuteeVue(string Reference, string Heure, string
 /// <summary>Espèces du guichet exécutées sous le seuil, sans validation : totaux et liste de la journée.</summary>
 public sealed record EspecesGuichetVue(string Depots, string MontantDepots, string Retraits, string MontantRetraits, IReadOnlyList<OperationExecuteeVue> Operations);
 
-/// <summary>État du jour de la comptabilité (pas de maquette : DESIGN.md), déjà mis en forme. Export CSV inclus.</summary>
+/// <summary>État du jour de la comptabilité, déjà mis en forme. Export CSV inclus.</summary>
 public sealed class VueEtatDuJour
 {
     public const string UrlBase = "/Comptabilite/EtatDuJour";

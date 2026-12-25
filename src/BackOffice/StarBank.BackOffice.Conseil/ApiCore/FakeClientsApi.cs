@@ -10,11 +10,11 @@ using StarBank.BackOffice.Commun.Formatage;
 namespace StarBank.BackOffice.Conseil.ApiCore;
 
 /// <summary>
-/// Portefeuille de démonstration de 248 clients : les 8 de la maquette Liste-clients.dc.html en tête
+/// Portefeuille de démonstration de 248 clients : 8 clients écrits à la main en tête
 /// (dates recalées sur aujourd'hui), puis 240 clients générés de façon déterministe, avec des totaux
 /// cohérents avec les chiffres clés (encours 412,8 M FCFA, 191 accès actifs).
 /// ApiCore:Demo:EtatClients = « erreur » simule une panne de l'API.
-/// Fiches : celle d'Akpédjé Houénou reprend Fiche-client.dc.html, les autres sont générées à partir du numéro.
+/// Fiches : celle d'Akpédjé Houénou est écrite à la main, les autres sont générées à partir du numéro.
 /// Les gels d'accès et le journal des fiches sont gardés en mémoire tant que l'application tourne.
 /// </summary>
 public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horloge) : IClientsApi
@@ -116,7 +116,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     private sealed record Modele(string Prenom, string Nom, TypeClient Type, int Numero, int Comptes, decimal Encours,
         AccesEnLigne Acces, int Jours, int Heure, int Minute, bool Cree = false);
 
-    private static readonly Modele[] Maquette =
+    private static readonly Modele[] Exemples =
     [
         new("Akpédjé", "Houénou", TypeClient.Particulier, 231, 2, 4_734_300m, AccesEnLigne.Actif, 0, 13, 2),
         new("Koffi", "Dossou", TypeClient.Professionnel, 198, 3, 18_920_000m, AccesEnLigne.Actif, 1, 16, 40),
@@ -158,19 +158,19 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     private static Modele[] Generer()
     {
         var alea = new Random(2026);
-        var numerosPris = Maquette.Select(m => m.Numero).ToHashSet();
+        var numerosPris = Exemples.Select(m => m.Numero).ToHashSet();
         var numeros = Enumerable.Range(1, NombreClients).Where(n => !numerosPris.Contains(n)).ToArray();
         var restants = numeros.Length;
 
-        // Accès : 191 actifs au total (5 dans la maquette), 9 gelés (1), le reste sans accès.
-        var acces = Enumerable.Repeat(AccesEnLigne.Actif, AccesActifs - Maquette.Count(m => m.Acces == AccesEnLigne.Actif))
-            .Concat(Enumerable.Repeat(AccesEnLigne.Gele, 9 - Maquette.Count(m => m.Acces == AccesEnLigne.Gele)))
+        // Accès : 191 actifs au total (5 parmi les exemples), 9 gelés (1), le reste sans accès.
+        var acces = Enumerable.Repeat(AccesEnLigne.Actif, AccesActifs - Exemples.Count(m => m.Acces == AccesEnLigne.Actif))
+            .Concat(Enumerable.Repeat(AccesEnLigne.Gele, 9 - Exemples.Count(m => m.Acces == AccesEnLigne.Gele)))
             .ToList();
         acces.AddRange(Enumerable.Repeat(AccesEnLigne.SansAcces, restants - acces.Count));
         var accesMelanges = acces.OrderBy(_ => alea.Next()).ToArray();
 
         // Encours : poids aléatoires ramenés au total du portefeuille, arrondis à 50 F.
-        var resteEncours = EncoursTotal - Maquette.Sum(m => m.Encours);
+        var resteEncours = EncoursTotal - Exemples.Sum(m => m.Encours);
         var poids = Enumerable.Range(0, restants).Select(_ => Math.Pow(alea.NextDouble(), 2.5) + 0.01).ToArray();
         var somme = poids.Sum();
         var encours = poids.Select(p => Math.Round((decimal)(p / somme) * resteEncours / 50m) * 50m).ToArray();
@@ -187,7 +187,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
             generes[i] = new Modele(prenom, nom, pro ? TypeClient.Professionnel : TypeClient.Particulier, numeros[i],
                 alea.Next(1, pro ? 5 : 4), encours[i], accesMelanges[i], 18 + alea.Next(0, 180), alea.Next(8, 18), alea.Next(0, 60));
         }
-        return [.. Maquette, .. generes];
+        return [.. Exemples, .. generes];
     }
 
     private IEnumerable<ClientResume> Portefeuille(DateTimeOffset maintenant) =>
@@ -343,7 +343,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         }
         else if (m.Numero == 231)
         {
-            // Fiche-client.dc.html
+            // Akpédjé Houénou : fiche écrite à la main
             depuis = new DateOnly(2021, 3, 3);
             verifiee = new DateOnly(2021, 3, 14);
             comptes =
@@ -486,7 +486,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
 
     // ---------- Accès en ligne ----------
 
-    /// <summary>Demandes de démonstration : deux clients de la maquette sans accès, et un client généré.</summary>
+    /// <summary>Demandes de démonstration : deux clients des exemples sans accès, et un client généré.</summary>
     private static readonly (int Client, int JoursAvant, int Heure, int Minute, string Canal, bool Identite)[] DemandesDemo =
     [
         (118, 3, 11, 40, "Application StarBank", true),
@@ -495,7 +495,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
     ];
 
     private static int PremierSansAcces() =>
-        Modeles.Value.Skip(Maquette.Length).First(m => m.Acces == AccesEnLigne.SansAcces).Numero;
+        Modeles.Value.Skip(Exemples.Length).First(m => m.Acces == AccesEnLigne.SansAcces).Numero;
 
     public static Guid IdDemande(int client) => Guid.Parse($"d3e4a0c5-0000-4000-8000-{client:D12}");
 

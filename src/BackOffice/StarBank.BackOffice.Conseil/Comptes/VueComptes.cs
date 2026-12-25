@@ -2,7 +2,6 @@ using System.Globalization;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
 using StarBank.BackOffice.Conseil.Clients;
 
@@ -12,7 +11,7 @@ public sealed record LigneCompteVue(
     string Numero, string Type, string Titulaire, string NumeroClient, string Solde,
     string Statut, StatutPastille Pastille, string DerniereOperation, string OuvertLe, string Href);
 
-/// <summary>Écran « Comptes » du conseiller (pas de maquette : DESIGN.md et Liste-clients.dc.html), déjà mis en forme.</summary>
+/// <summary>Écran « Comptes » du conseiller, déjà mis en forme.</summary>
 public sealed class VueComptes
 {
     public const int TaillePage = 8;

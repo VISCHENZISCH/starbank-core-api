@@ -32,7 +32,7 @@ public sealed record TableauDeBordConseiller(
     IReadOnlyList<TacheConseiller> Taches,
     IReadOnlyList<ActiviteRecente> Activites)
 {
-    /// <summary>Portefeuille sans client : états « vide » de la maquette.</summary>
+    /// <summary>Portefeuille sans client : le tableau de bord affiche son état « vide ».</summary>
     public bool EstVide => Clients == 0;
 }
 

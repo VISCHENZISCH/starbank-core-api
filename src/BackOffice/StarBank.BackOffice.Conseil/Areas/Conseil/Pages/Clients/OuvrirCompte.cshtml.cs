@@ -10,7 +10,7 @@ using StarBank.BackOffice.Conseil.Clients;
 namespace StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients;
 
 /// <summary>
-/// Ouvrir un compte (Ouvrir-compte.dc.html), en quatre étapes rendues par le serveur :
+/// Ouvrir un compte, en quatre étapes rendues par le serveur :
 /// 1. choix du client (sans ?client=) ; 2. type et détails ; 3. vérification (fenêtre, POST « Verifier ») ;
 /// 4. confirmation (POST « Confirmer », puis redirection et fenêtre « Compte créé »).
 /// La clé d'idempotence, tirée à la vérification, empêche un double envoi d'ouvrir deux comptes.

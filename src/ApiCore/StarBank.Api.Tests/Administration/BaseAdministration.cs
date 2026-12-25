@@ -3,14 +3,12 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using StarBank.Api.Tests.Infrastructure;
 using StarBank.Domain.Entities;
-using StarBank.Domain.Enums;
 
 namespace StarBank.Api.Tests.Administration;
 

@@ -20,7 +20,7 @@ public enum TendanceKpi { Neutre, Hausse, Alerte, Vide }
 
 /// <summary>
 /// <c>&lt;sb-kpi libelle="ENCOURS" valeur="412,8" unite=" M FCFA" sous="+4,2 % ce mois" tendance="Hausse" /&gt;</c>.
-/// Avec <c>chargement</c>, affiche le squelette de la maquette à la place de la valeur.
+/// Avec <c>chargement</c>, affiche un squelette à la place de la valeur.
 /// </summary>
 [HtmlTargetElement("sb-kpi", ParentTag = "sb-kpis", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class KpiTagHelper : TagHelper

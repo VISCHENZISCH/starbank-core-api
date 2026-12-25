@@ -1,5 +1,4 @@
 using StarBank.BackOffice.Commun.Journal;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
 
 namespace StarBank.BackOffice.Conseil.Clients;
@@ -11,7 +10,7 @@ public sealed record SaisieCoordonnees(string? Telephone, string? Email, string?
 public sealed record ValidationCoordonnees(CoordonneesClient? Coordonnees, string? Motif, IReadOnlyList<string> Changes, IReadOnlyDictionary<string, string> Erreurs);
 
 /// <summary>
-/// « Modifier la fiche » : coordonnées du client (pas de maquette : DESIGN.md et Fiche-client.dc.html).
+/// « Modifier la fiche » : coordonnées du client.
 /// Le téléphone et l'e-mail actuels ne sont jamais réaffichés en clair : le formulaire montre leur version masquée
 /// et un champ vide les laisse inchangés. L'adresse, déjà visible sur la fiche, est préremplie.
 /// </summary>

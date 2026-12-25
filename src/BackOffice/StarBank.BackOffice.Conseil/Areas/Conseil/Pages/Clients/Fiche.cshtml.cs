@@ -11,7 +11,7 @@ using StarBank.BackOffice.Conseil.Clients;
 namespace StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients;
 
 /// <summary>
-/// Fiche client (Fiche-client.dc.html). Le filtre des opérations passe par htmx (zone des opérations seule) ;
+/// Fiche client. Le filtre des opérations passe par htmx (zone des opérations seule) ;
 /// sans JavaScript, le même lien recharge la page. Le gel et la réactivation de l'accès en ligne passent
 /// par une fenêtre de confirmation rendue par le serveur (?decision=geler), avec un motif obligatoire,
 /// puis un POST protégé par le jeton antiforgery et une redirection (PRG).

@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Xml.Serialization;
-using StarBank.Application.Common;
 using StarBank.Application.Comptes;
 using StarBank.Domain.Common;
 using StarBank.Domain.Entities;

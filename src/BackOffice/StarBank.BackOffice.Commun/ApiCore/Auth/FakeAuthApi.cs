@@ -29,7 +29,7 @@ public sealed class DemoOptions
 
 public sealed class FakeAuthApi(IOptions<DemoOptions> demo) : IAuthApi, ISecondFacteurApi, IVerificationMotDePasseApi, IDeconnexionApi, IChangementMotDePasseApi
 {
-    /// <summary>Employés des maquettes (Tableau-de-bord : A. Hounkpè ; Action-sensible : M. Kpossou).</summary>
+    /// <summary>Employés de démonstration.</summary>
     public static readonly IReadOnlyList<EmployeApi> Employes =
     [
         new() { Id = Guid.Parse("6f1c2a4e-0000-4000-8000-000000000002"), Matricule = "CNS-002", Nom = "A. Hounkpè", Login = "conseiller.02", Role = RolesApi.Conseiller, Actif = true },

@@ -18,7 +18,7 @@ public sealed record DetailHistoriqueVue(
     string Reference, string SurTitre, bool Rejet, string Client, string Compte, string Operation, string Montant,
     string Saisie, string Decision, string Motif);
 
-/// <summary>Écran « Historique » de la comptabilité (pas de maquette : DESIGN.md et Mes clients), déjà mis en forme.</summary>
+/// <summary>Écran « Historique » de la comptabilité, déjà mis en forme.</summary>
 public sealed class VueHistorique
 {
     public const string UrlBase = "/Comptabilite/Historique";

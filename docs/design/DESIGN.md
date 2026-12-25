@@ -1,11 +1,12 @@
 # DESIGN.md — StarBank · Plateforme interne
 
-Règles appliquées à chaque nouvel écran du canvas. Un écran qui enfreint une règle doit le dire dans sa note de livraison.
+Règles appliquées à chaque écran du back-office.
 
-## 0. Ce qu'est ce « repo »
+## 0. Où se trouve le code
 
-Il n'y a ni `package.json`, ni configuration Tailwind, ni `globals.css`, ni shadcn/ui : le projet est un canvas d'artboards `.dc.html` (HTML + styles inline + un `<helmet><style>` par écran).
-Les « composants » sont donc des **motifs de balisage** à recopier à l'identique depuis l'artboard source indiqué ci-dessous, avec leurs classes d'état (`.bp`, `.bo`, `.ib`…). On ne réinvente jamais un motif qui existe.
+- **Styles :** une seule feuille, `wwwroot/css/starbank.css`. Aucun attribut `style` dans les vues : la CSP l'interdit.
+- **Composants :** les balises `<sb-…>` et les modèles de `StarBank.BackOffice.Commun/Composants`, les vues partagées de `StarBank.BackOffice.Commun/Pages/Shared`.
+- On ne réécrit jamais un motif qui existe déjà.
 
 ## 1. Polices
 
@@ -22,7 +23,7 @@ Encode Sans et Roboto sont variables ; avec Michroma, elles sont auto-hébergée
 
 ## 2. Couleur : gris neutres, un seul accent orange
 
-La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur VS Code : des surfaces en aplat, sans transparence ni ombre portée ; la seule photo est celle de la page de connexion. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
+La plateforme interne n'a qu'un thème, noir gris : des surfaces en aplat, sans transparence ni ombre portée ; la seule photo est celle de la page de connexion. Les valeurs complètes sont dans `wwwroot/css/starbank.css` (§2).
 
 | Nom | Valeur | Rôle |
 |---|---|---|
@@ -51,7 +52,7 @@ La plateforme interne n'a qu'un thème, noir gris, dans l'esprit de l'éditeur V
 
 Étoile régulière à cinq pointes vives, orbite fermée qui passe derrière puis devant elle, texte en Oxanium ExtraBold (OFL) vectorisé. Aplats, aucun effet 3D. Version pour fond clair : `docs/images/logo-starbank-fond-clair.svg`.
 
-`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts, sans filet entre eux (icônes de 64 px en blanc et orange, `atout-…`, réservées à cette page). Une lame orange en biais la sépare du formulaire : 12 px en haut, 3 px en bas, sans filet ni bordure. Le bas de la photo se fond dans le voile sombre, sans décor. Toute la partie droite, de la lame au bord de l'écran, n'a qu'un seul fond : `#262626`, celui du formulaire, sans plaque ni contour fermé. Décor : un seul motif d'angle (`_CadreConnexion`), tige grise de 2 px terminée par un point orange, barre orange à 45°, repères gris ; en haut à gauche, puis le même retourné en bas à droite. En haut à droite, une ligne grise vient du bord de l'écran, descend à 45° et s'efface, au-dessus de quatre barres penchées, trois grises et une orange. Le même motif, retourné, est en bas à gauche, aligné sur le coin haut gauche, sans toucher la lame. Entre les deux motifs du bas, centré sous le formulaire : l'engrenage `atout-engrenage` et « Une banque plus proche de vous » (`_SignatureConnexion`), sans filet. Rien d'autre autour du formulaire, qui ne touche jamais le décor. Partie gauche commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Photo et décor masqués sur mobile.
+`wwwroot/img/connexion.webp` : la photo de la page de connexion (immeuble de verre), en noir et gris, sans bleu. À gauche, bord à bord, sous un voile `#131313` ; elle porte le logo, le slogan, l'accroche et trois atouts, sans filet entre eux (icônes de 64 px en blanc et orange, `atout-…`, réservées à cette page). Une lame orange en biais la sépare du formulaire : 12 px en haut, 3 px en bas, sans filet ni bordure. Le bas de la photo se fond dans le voile sombre, sans décor. Toute la partie droite, de la lame au bord de l'écran, n'a qu'un seul fond : `#262626`, celui du formulaire, sans plaque ni contour fermé. Décor : un seul motif d'angle (`_CadreConnexion`), tige grise de 2 px terminée par un point orange, barre orange à 45°, repères gris ; en haut à gauche, puis le même retourné en bas à droite. En haut à droite, une ligne grise vient du bord de l'écran, descend à 45° et s'efface, au-dessus de quatre barres penchées, trois grises et une orange. Le même motif, retourné, est en bas à gauche, aligné sur le coin haut gauche, sans toucher la lame. Rien d'autre autour du formulaire, qui ne touche jamais le décor. Partie gauche commune aux deux pages : `Pages/Shared/_AccueilConnexion.cshtml`. Photo et décor masqués sur mobile.
 
 ## 3. Espacement : un rythme de 8 px
 
@@ -95,38 +96,31 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 
 ## 6. Inventaire des composants existants
 
-Les artboards cités donnent la structure ; couleurs, rayons et tailles sont ceux des §1 à 5 (refonte orange du 22/12/2026) et de `starbank.css`.
-
-Source = l'artboard où le motif est défini. On le recopie avec ses classes.
-
-| Composant | Source | Classes / « props » clés |
+| Composant | Où | Classes et règles |
 |---|---|---|
-| Bouton principal | `project/Main.dc.html`, `project/Fiche-client.dc.html` | `.bp .tr` · fond orange · texte `#141414` 600 |
-| Bouton secondaire (contour) | `project/Fiche-client.dc.html` | `.bo .tr` · aplat gris, arête claire au survol |
-| Bouton-icône | `project/Liste-clients.dc.html` (en-tête) | `.ib .tr` · 44×44 · `aria-label` obligatoire |
-| Chevron (lien de ligne) | `project/Liste-clients.dc.html` | `.ra .tr` · 36×36 |
-| Champ de saisie | `project/Main.dc.html` | `.fld .tr` · hauteur 54 · rayon 4 · contour orange au focus |
-| Champ avec icône / suffixe | `project/Liste-clients.dc.html` (recherche), `project/Ouvrir-compte.dc.html` (montant) | `.fld` ou `.fw` (focus-within) |
-| Code à 6 chiffres | `project/Main.dc.html` | grille de 6 `.fld` |
-| Interrupteur | `project/Main.dc.html` | `role="switch"`, `aria-checked` |
-| Filtres | `project/Liste-clients.dc.html` | `.fp .tr` · choisi = plein |
-| Onglets segmentés | `project/Fiche-client.dc.html` | `role="tablist"` · rail sombre `.seg` · onglet choisi plein |
-| Puce de statut | `project/Liste-clients.dc.html` | Actif = ok · Gelé = err · Sans accès = contour |
-| Bande de chiffres clés | `project/Liste-clients.dc.html`, `project/Tableau-de-bord.dc.html` | `.sb-kpis` · sans carte, filets de 1 px en haut, en bas et entre les chiffres |
-| Tableau de données | `project/Liste-clients.dc.html` | `.t` · en-tête en bande grise · séparateurs 1 px |
-| Liste d'opérations | `project/Fiche-client.dc.html` | `.op` · icône ronde + libellé + montant |
-| Cartes de choix (radio) | `project/Ouvrir-compte.dc.html` | `role="radio"` · `.tc` · **toujours carrées**, sur toutes les pages et dans les fenêtres : 184 px de côté au moins, 240 au plus ; la choisie est pleine. Les dessins de « Mes paramètres » (`.dessin`) sont carrés aussi |
-| Indicateur d'étapes | `project/Ouvrir-compte.dc.html` | `<ol>`, étape courante pleine, numéro orange |
-| Fenêtre de confirmation | `project/Ouvrir-compte.dc.html` | `role="dialog" aria-modal` · voile `rgba(0,0,0,.66)` · curseur sur le champ en erreur, sinon le premier champ, sinon les boutons, jamais sur la croix · boutons à droite · succès : coche et croix sur la même ligne, titre dessous |
-| Barre latérale + barre supérieure | `project/Tableau-de-bord.dc.html` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |
+| Bouton principal | `<sb-bouton variante="Principal">` | `.bp` · fond orange · texte `#141414` 600 |
+| Bouton secondaire | `<sb-bouton variante="Secondaire">` | `.bo` · aplat gris, arête claire au survol |
+| Bouton-icône | `.ib` | 44×44 · `aria-label` obligatoire |
+| Chevron (lien de ligne) | `.ra` | 36×36 |
+| Champ de saisie | `<sb-champ>` | `.fld` · hauteur 54 · rayon 4 · contour orange au focus |
+| Champ avec icône ou suffixe | `.fw` | contour sur l'ensemble au focus |
+| Filtres | `.fp` | choisi = plein |
+| Onglets segmentés | `.seg` | rail sombre · onglet choisi plein |
+| Puce de statut | `<sb-pastille>` | Actif = ok · Gelé = err · Sans accès = contour |
+| Bande de chiffres clés | `<sb-kpis>`, `<sb-kpi>` | `.sb-kpis` · sans carte, filets de 1 px en haut, en bas et entre les chiffres |
+| Tableau de données | `<table sb-tableau>` | `.t` · en-tête en bande grise · séparateurs 1 px |
+| Pagination | `_Pagination` | sept cases au plus, page d'avant et page d'après toujours visibles |
+| Liste d'opérations | `.op` | icône ronde, libellé et montant |
+| Cartes de choix (radio) | `.tc` | **toujours carrées**, sur toutes les pages et dans les fenêtres : 184 px de côté au moins, 240 au plus ; la choisie est pleine. Les dessins de « Mes paramètres » (`.dessin`) sont carrés aussi |
+| Indicateur d'étapes | `_Etapes` | étape courante pleine, numéro orange |
+| Fenêtre de confirmation | `<sb-fenetre>` | voile `rgba(0,0,0,.66)` · curseur sur le champ en erreur, sinon le premier champ, sinon les boutons, jamais sur la croix · boutons à droite · succès : coche et croix sur la même ligne, titre dessous |
+| Barre latérale et barre supérieure | `_Layout` | `.sb-side`, `.sb-top` · `.np` au survol · un seul élément `aria-current` |
 
-## 7. Nouveaux composants (introduits avec le tableau de bord)
+## 7. Composants de l'ossature et des graphiques
 
-Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopié.
-
-| Composant | Pourquoi il est nouveau |
+| Composant | Rôle |
 |---|---|
-| Barre latérale (`.sb-side`) | Le socle prévoit un menu latéral filtré par rôle. Elle remplace la navigation horizontale du prototype. |
+| Barre latérale (`.sb-side`) | Menu filtré par rôle. |
 | Barre supérieure (`.sb-top`) | Fil d'Ariane, recherche, notifications, image de l'employé avec « Administrateur » ou « Employé » à côté, jamais son nom (lien vers « Mes paramètres »), et action principale. |
 | Image d'une personne (`<sb-avatar>`, `.avatar`) | Ronde, 40, 48, 64 ou 112 px, jamais d'initiales. Client : un des 20 dessins de `wwwroot/img/avatars/`, tiré de son nom, toujours le même. Employé : sa photo ou le dessin qu'il a choisi ; sinon l'image de son statut, personne devant son poste (`employe.svg`, portable orange) ou personne en costume pour un administrateur (`administrateur.svg`, fond orange). Dessins en couleurs de terre, vert et orange, sans bleu. |
 | Menu par métier (`.sb-groupe`) | Avec plusieurs métiers (administrateur), un groupe repliable `<details>` par métier ; avec un seul, une liste simple et ses raccourcis. |
@@ -140,7 +134,7 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 | Jauge (`.jauge`) et repères (`.unites`) | Part d'un total ; un repère par personne quand elles sont 16 au plus. |
 | Squelette de chargement (`.sk`) | État de chargement. |
 | Bandeau d'erreur | État d'erreur, avec référence d'incident et bouton Réessayer. |
-| Bouton danger | Défini dans `project/Action-sensible.dc.html` : uniquement pour une décision irréversible et négative (rejeter, désactiver). |
+| Bouton danger | Uniquement pour une décision irréversible et négative (rejeter, désactiver). |
 | Notification flottante | Confirmation d'une action sensible. |
 
 ## 8. Interdits
@@ -155,39 +149,29 @@ Chacun est défini une fois dans `project/Tableau-de-bord.dc.html`, puis recopi�
 - Un fond léger pour montrer une option choisie.
 - Un graphique sur des chiffres inventés, ou tronqué sans le dire.
 
-## 9. Écarts connus dans les écrans existants
+## 9. Variante « espace client »
 
-Corrigés le 15/12/2026 : Main, Liste-clients, Fiche-client et Ouvrir-compte utilisent maintenant la barre latérale, les variables `--sb-*`, le rythme de 8 px, des cartes arrondies à 24 px et la police mono pour les identifiants. Plus aucun écran n'aligne trois cartes pastel côte à côte.
-
-Écart restant, assumé : les teintes d'état (sauge, beurre, rouge) en plus de l'orange, uniquement pour signaler un statut (§2).
-
-## 10. Variante « espace client » (extraite d'une maquette fintech de référence)
-
-Écran : `project/Espace-client.dc.html`. Le portail client est public et en lecture seule : il a sa propre ambiance, plus douce que le back-office.
+Le portail client est public et en lecture seule : il a sa propre ambiance, plus douce que le back-office.
 
 - **Fond :** dégradé vertical bleu acier → noir (`#7FA3C9 → #3E5470 → #1A1D22 → #141414`), avec un seul cadre `#0C0C0C` arrondi à 24 px qui contient tout.
 - **Cartes :** `#1B1B1B`, rayon 16 (et non 24), pas de bordure, padding 16/16/16/24, espacement 16. Grille en 3 colonnes : 288 · fluide · 384.
 - **Accent de la variante :** bleu glacier `#C9DDF2`. Il remplace l'orange, qui n'apparaît pas sur cet écran. Il sert à la carte solde (dégradé `#8DB6E6 → #CFE3F7 → #F3F8FD`, texte noir), au dernier segment des barres et aux montants crédités.
 - **Couleurs de la jauge :** cyan `#3FC1C9`, glacier `#DDE9F5`, rose `#E08AD6`, gris `#6F6F6F`. Elles ne servent qu'aux catégories de dépenses.
-- **Chiffres :** montants en 400 (et non 200), avec l'unité « F » plus petite et grisée, comme les centimes de la référence. Solde 72 px, cartes 32 px, carte bancaire 40 px.
+- **Chiffres :** montants en 400 (et non 200), avec l'unité « F » plus petite et grisée. Solde 72 px, cartes 32 px, carte bancaire 40 px.
 - **Boutons ronds :** flèche en 32 px avec un trait de 1 px à 12 % en haut à droite de chaque carte.
 - **Barres empilées :** 4 segments séparés de 3 px, rayon 6, du plus sombre (en bas) au glacier (en haut). Le mois survolé passe à l'opacité 1, les autres sont à 0,5.
 - **Interactions :** œil pour masquer tous les montants, légende de la jauge cliquable (bande grise épaisse sur le segment choisi), survol des mois du budget, onglets Tout · Entrées · Sorties.
-- **Différences voulues avec la référence :** aucune marque ni aucun logo tiers, pas de photos de personnes (initiales à la place). Le bloc « transfert rapide » devient « Mon conseiller », parce que le portail n'émet aucune opération.
+- **Personnes :** des initiales, pas de photos. Le bloc « Mon conseiller » tient lieu de transfert rapide, parce que le portail n'émet aucune opération.
 
-## 11. Section 8 · thème lavande (portail client, version claire)
-
-La fiche complète est sur le plan de travail `project/Style-lavande.dc.html` et l'écran sur `project/Espace-client-lavande.dc.html`. En résumé :
+## 10. Thème lavande (portail client, version claire)
 
 - **Polices :** Outfit (400/500/600) et JetBrains Mono pour les numéros.
 - **Couleurs :** encre `#141218`, lavande vive `#8C6CF2`, voile `#F4F1FD`, panneau `#F8F6FD`.
 - **Rayons :** 20 pour les cartes, 16 pour les barres et les cartes bancaires, 12 pour les boutons.
 - **Ombres :** toujours teintées de lavande.
-- **Écart assumé :** cette variante enfreint la règle « pas de dégradé violet sur blanc » du §8. Elle reste réservée au portail client et n'apparaît jamais dans le back-office.
+- **Écart assumé :** ce thème reste réservé au portail client et n'apparaît jamais dans le back-office.
 
-## 12. Section 9 · thème lime et violet (pilotage d'agence)
-
-La fiche complète est sur le plan de travail `project/Style-lime.dc.html` et l'écran sur `project/Pilotage-agence.dc.html`. En résumé :
+## 11. Thème lime et violet (pilotage d'agence)
 
 - **Police :** Urbanist (chiffres en 400, titres en 600).
 - **Couleurs :** lime `#D7F26B` pour l'état actif, violet `#9C88F5` réservé au graphique, trois niveaux de gris (`#333` → `#161616` → `#212121`).

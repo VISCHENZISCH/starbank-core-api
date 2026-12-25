@@ -43,7 +43,7 @@ public class NavigationTests
     }
 
     [Fact]
-    public void Pagination_comme_la_maquette()
+    public void Pagination_garde_sept_cases()
     {
         var p = new Pagination(1, 8, 248, n => $"?page={n}");
         Assert.Equal(31, p.NombrePages);

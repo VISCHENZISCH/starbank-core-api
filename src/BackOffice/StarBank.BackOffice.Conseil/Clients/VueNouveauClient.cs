@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Mail;
+using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Conseil.ApiCore;
 
 namespace StarBank.BackOffice.Conseil.Clients;
@@ -16,7 +17,7 @@ public sealed record SaisieClient(
 /// <summary>Demande validée, prête pour l'API ; ou la liste des erreurs par champ.</summary>
 public sealed record ValidationClient(DemandeClient? Demande, IReadOnlyDictionary<string, string> Erreurs);
 
-/// <summary>Écran « Nouveau client » (pas de maquette : DESIGN.md et Ouvrir-compte.dc.html), déjà mis en forme.</summary>
+/// <summary>Écran « Nouveau client », déjà mis en forme.</summary>
 public sealed class VueNouveauClient
 {
     public const int NomMax = 100;
@@ -37,8 +38,7 @@ public sealed class VueNouveauClient
     public bool Professionnel => Type == TypeClient.Professionnel;
 
     public static IReadOnlyList<EtapeVue> Etapes(EtapeNouveauClient courante) =>
-        new[] { "Identité et compte", "Vérification", "Confirmation" }
-            .Select((l, i) => new EtapeVue(i + 1, l, i + 1 < (int)courante, i + 1 == (int)courante)).ToList();
+        EtapeVue.Lister((int)courante, "Identité et compte", "Vérification", "Confirmation");
 
     public static string Adresse(TypeClient type) =>
         type == TypeClient.Professionnel ? LiensConseil.NouveauClient + "?type=pro" : LiensConseil.NouveauClient;

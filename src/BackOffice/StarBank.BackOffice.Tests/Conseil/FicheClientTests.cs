@@ -47,7 +47,7 @@ public class FicheClientValidationTests
     public void Motif_nettoye(string? brut, string? attendu) => Assert.Equal(attendu, VueFicheClient.NettoyerMotif(brut));
 
     [Fact]
-    public async Task Fiche_de_la_maquette_mise_en_forme()
+    public async Task Fiche_de_demonstration_mise_en_forme()
     {
         var api = new FakeClientsApi(Options.Create(new DemoOptions()), TimeProvider.System);
         var fiche = await api.LireFicheAsync(Conseiller, Houenou, CancellationToken.None);

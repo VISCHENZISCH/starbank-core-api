@@ -1,7 +1,6 @@
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
 using StarBank.BackOffice.Conseil.Clients;
 
@@ -20,7 +19,7 @@ public sealed record FenetreAccesVue(
     ActionAcces Action, Guid Cible, string Nom, string Numero, string Titre, string Texte, string Confirmation,
     string Bouton, bool Danger, string Placeholder, string Handler, string NomCible, string Code);
 
-/// <summary>Écran « Accès en ligne » (pas de maquette : DESIGN.md, Liste-clients et Transactions en attente), déjà mis en forme.</summary>
+/// <summary>Écran « Accès en ligne », déjà mis en forme.</summary>
 public sealed class VueAccesEnLigne
 {
     public const int TaillePage = 8;

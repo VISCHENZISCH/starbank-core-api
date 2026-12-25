@@ -10,7 +10,7 @@ using StarBank.BackOffice.Conseil.Clients;
 namespace StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients;
 
 /// <summary>
-/// Nouveau client (pas de maquette : DESIGN.md et Ouvrir-compte.dc.html), en trois étapes rendues par le serveur :
+/// Nouveau client, en trois étapes rendues par le serveur :
 /// 1. identité, coordonnées et compte principal (?type=pro pour un professionnel) ;
 /// 2. vérification (fenêtre, POST « Verifier ») ; 3. confirmation (POST « Confirmer », redirection, fenêtre « Client créé »).
 /// La clé d'idempotence, tirée à la vérification, empêche un double envoi de créer deux clients.

@@ -17,7 +17,7 @@ public sealed record LigneEmployeVue(Guid Id, string Nom, string Login, string M
     string Statut, StatutPastille Pastille, bool Provisoire, string DerniereConnexion, string Href,
     string? Poste = null, string? Adresse = null, bool PosteInconnu = false);
 
-/// <summary>Écran « Employés » de la RH (pas de maquette : DESIGN.md et Liste-clients.dc.html), déjà mis en forme.</summary>
+/// <summary>Écran « Employés » de la RH, déjà mis en forme.</summary>
 public sealed class VueEmployes
 {
     public const int TaillePage = 10;

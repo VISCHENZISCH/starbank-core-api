@@ -6,7 +6,6 @@ using StarBank.BackOffice.Commun.ApiCore.TableauDeBord;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;
-using StarBank.BackOffice.Pages;
 using StarBank.BackOffice.TableauDeBord;
 using StarBank.BackOffice.Tests.Infrastructure;
 
@@ -60,7 +59,7 @@ public class FormatTableauTests
         Assert.Equal(attendue, FormatTableau.LireEchelle(valeur));
 
     [Fact]
-    public void Chiffres_cles_du_mois_comme_la_maquette()
+    public void Chiffres_cles_du_mois()
     {
         var k = FormatTableau.Kpis(Donnees(), PeriodeTableau.Mois);
         Assert.Equal(["ENCOURS", "NOUVEAUX CLIENTS", "COMPTES OUVERTS", "ACCÈS EN LIGNE ACTIFS"], k.Select(x => x.Libelle));

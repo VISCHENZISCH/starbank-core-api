@@ -1,7 +1,6 @@
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
 
 namespace StarBank.BackOffice.Conseil.Clients;
@@ -14,7 +13,7 @@ public sealed record LigneClientVue(
     string Nom, string Type, string Numero, int Comptes, string Encours,
     string Acces, StatutPastille Pastille, string DerniereOperation, string Href);
 
-/// <summary>Écran « Mes clients » (Liste-clients.dc.html), déjà mis en forme : la vue ne calcule rien.</summary>
+/// <summary>Écran « Mes clients », déjà mis en forme : la vue ne calcule rien.</summary>
 public sealed class VueMesClients
 {
     public const int TaillePage = 8;

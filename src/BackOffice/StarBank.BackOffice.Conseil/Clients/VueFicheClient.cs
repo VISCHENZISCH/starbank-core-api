@@ -3,7 +3,6 @@ using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Journal;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
 
 namespace StarBank.BackOffice.Conseil.Clients;
@@ -22,7 +21,7 @@ public sealed record InfoVue(string Terme, string Valeur);
 
 public sealed record EvenementVue(string Action, string Meta, bool Sensible);
 
-/// <summary>Fiche client (Fiche-client.dc.html), déjà mise en forme : la vue ne calcule rien.</summary>
+/// <summary>Fiche client, déjà mise en forme : la vue ne calcule rien.</summary>
 public sealed class VueFicheClient
 {
     public const int OperationsAffichees = 6;

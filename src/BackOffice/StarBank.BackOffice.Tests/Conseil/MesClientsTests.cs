@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
@@ -142,7 +141,7 @@ public class FakeClientsApiTests
     }
 
     [Fact]
-    public async Task Les_clients_de_la_maquette_en_tete()
+    public async Task Les_clients_de_demonstration_en_tete()
     {
         var page = await Lister(taille: 8);
         Assert.Equal(["Akpédjé Houénou", "Koffi Dossou", "Rachidatou Bello", "Sèna Agbokou", "Florent Ahouansou",

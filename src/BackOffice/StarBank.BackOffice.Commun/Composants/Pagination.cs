@@ -27,6 +27,3 @@ public sealed record Pagination(int Page, int Taille, int Total, Func<int, strin
         return resultat;
     }
 }
-
-/// <summary>Indicateur d'étapes (Ouvrir-compte.dc.html) : étape courante en blanc, étapes faites en vert.</summary>
-public sealed record Etapes(IReadOnlyList<string> Libelles, int Courante);

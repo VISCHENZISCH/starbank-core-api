@@ -10,7 +10,7 @@ public class GuichetTests
 {
     private static string Url(string compte = "CPT-0091", string sens = "depot") => $"/Guichet/Operation?sens={sens}&compte={compte}";
 
-    private static (string, string)[] Saisie(string montant, string compte = "CPT-0091", string piece = "BJ4521") =>
+    private static (string, string)[] Saisie(string montant, string piece = "BJ4521") =>
         [("Montant", montant), ("Piece", "cni"), ("NumeroPiece", piece), ("Motif", "Versement d'espèces au guichet de l'agence")];
 
     [Fact]

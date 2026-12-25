@@ -1,13 +1,12 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.RH.ApiCore;
 
 namespace StarBank.BackOffice.RH.Employes;
 
 public enum EtapeNouvelEmploye { Saisie = 1, Verification = 2, Confirmation = 3 }
-
-public sealed record EtapeVue(int Numero, string Libelle, bool Faite, bool Courante);
 
 public sealed record RoleVue(string Code, string Libelle, string Description, string Prefixe, bool Choisi);
 
@@ -16,7 +15,7 @@ public sealed record SaisieEmploye(string? Nom, string? Matricule, string? Login
 
 public sealed record ValidationEmploye(DemandeEmploye? Demande, IReadOnlyDictionary<string, string> Erreurs);
 
-/// <summary>Écran « Nouvel employé » (pas de maquette : DESIGN.md et Ouvrir-compte.dc.html), déjà mis en forme.</summary>
+/// <summary>Écran « Nouvel employé », déjà mis en forme.</summary>
 public sealed partial class VueNouvelEmploye
 {
     public const int NomMax = 100;
@@ -28,8 +27,7 @@ public sealed partial class VueNouvelEmploye
     public required IReadOnlyList<RoleVue> Roles { get; init; }
 
     public static IReadOnlyList<EtapeVue> Etapes(EtapeNouvelEmploye courante) =>
-        new[] { "Identité et rôle", "Vérification", "Mot de passe provisoire" }
-            .Select((l, i) => new EtapeVue(i + 1, l, i + 1 < (int)courante, i + 1 == (int)courante)).ToList();
+        EtapeVue.Lister((int)courante, "Identité et rôle", "Vérification", "Mot de passe provisoire");
 
     private static readonly (string Role, string Code, string Libelle, string Description, string Prefixe)[] Definitions =
     [

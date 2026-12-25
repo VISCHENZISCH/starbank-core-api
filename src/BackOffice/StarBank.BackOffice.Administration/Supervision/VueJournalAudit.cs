@@ -3,7 +3,6 @@ using StarBank.BackOffice.Administration.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
-using StarBank.BackOffice.Commun.Journal;
 
 namespace StarBank.BackOffice.Administration.Supervision;
 

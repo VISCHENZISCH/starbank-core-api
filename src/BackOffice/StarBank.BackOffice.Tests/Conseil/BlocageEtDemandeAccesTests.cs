@@ -6,7 +6,6 @@ using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Conseil.ApiCore;
-using StarBank.BackOffice.Conseil.Comptes;
 using StarBank.BackOffice.Tests.Infrastructure;
 
 namespace StarBank.BackOffice.Tests.Conseil;
@@ -362,8 +361,8 @@ public class PagesBlocageEtDemandeTests
 
     // ---------- Demande d'accès ----------
 
-    /// <summary>Un client sans accès et sans demande en cours (page Accès en ligne ouverte pour en repérer les demandes).</summary>
-    private static async Task<(string Url, string Nom)> ClientSansAccesAsync(HttpClient client)
+    /// <summary>Un client sans accès et sans demande en cours.</summary>
+    private static async Task<(string Url, string Nom)> ClientSansAccesAsync()
     {
         var api = new FakeClientsApi(Options.Create(new DemoOptions()), TimeProvider.System);
         var demandes = (await api.ListerAccesAsync(Guid.Empty, new RechercheAcces(FiltreAcces.Actifs, null, 1, 10), default)).Demandes.Select(d => d.Client.Id).ToHashSet();
@@ -382,7 +381,7 @@ public class PagesBlocageEtDemandeTests
     {
         await using var u = new UsineBackOffice();
         var client = u.Client(RolesApi.Conseiller);
-        var (url, _) = await ClientSansAccesAsync(client);
+        var (url, _) = await ClientSansAccesAsync();
 
         var page = Texte(await client.GetStringAsync(url));
         Assert.Contains("Créer une demande d'accès", page);
@@ -411,7 +410,7 @@ public class PagesBlocageEtDemandeTests
     {
         await using var u = new UsineBackOffice();
         var client = u.Client(RolesApi.Conseiller);
-        var (url, nom) = await ClientSansAccesAsync(client);
+        var (url, nom) = await ClientSansAccesAsync();
         Assert.DoesNotContain(nom, Texte(await client.GetStringAsync("/Conseil/AccesEnLigne")));
 
         var reponse = await DemandeAsync(client, url);
@@ -448,7 +447,7 @@ public class PagesBlocageEtDemandeTests
     {
         await using var u = new UsineBackOffice();
         var client = u.Client(RolesApi.Conseiller);
-        var (url, _) = await ClientSansAccesAsync(client);
+        var (url, _) = await ClientSansAccesAsync();
 
         var sans = await DemandeAsync(client, url, confirme: false);
         Assert.Equal(HttpStatusCode.OK, sans.StatusCode);
@@ -469,7 +468,7 @@ public class PagesBlocageEtDemandeTests
         await using var u = new UsineBackOffice();
         u.Remplacements.Add(s => s.AddSingleton<IClientsApi>(new ClientsEnPanneAuBlocage()));
         var client = u.Client(RolesApi.Conseiller);
-        var (url, _) = await ClientSansAccesAsync(client);
+        var (url, _) = await ClientSansAccesAsync();
 
         var reponse = await DemandeAsync(client, url);
 

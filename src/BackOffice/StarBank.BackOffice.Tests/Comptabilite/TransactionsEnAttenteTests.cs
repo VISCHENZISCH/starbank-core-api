@@ -29,7 +29,7 @@ public class TransactionsEnAttenteVueTests
         Assert.Equal(attendu, VueTransactionsEnAttente.LireDecision(code));
 
     [Fact]
-    public async Task Les_quatre_transactions_de_la_maquette_les_plus_anciennes_d_abord()
+    public async Task Les_quatre_transactions_de_demonstration_les_plus_anciennes_d_abord()
     {
         var liste = await Api().ListerAsync(Comptable, CancellationToken.None);
         Assert.Equal(["TRX-88190", "TRX-88199", "TRX-88213", "TRX-88207"], liste.Select(t => t.Reference));
@@ -131,7 +131,7 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
     }
 
     [Fact]
-    public async Task Liste_de_la_maquette_avec_la_pastille_du_menu()
+    public async Task Liste_de_demonstration_avec_la_pastille_du_menu()
     {
         var html = await PageAsync(usine.Client(RolesApi.Comptable), Url);
         Assert.Contains("<h1 class=\"sb-h1\">Transactions en attente</h1>", html);
@@ -274,27 +274,27 @@ public class TransactionsEnAttenteIntegrationTests(UsineBackOffice usine) : ICla
         Assert.Contains("TRX-88213", await PageAsync(u.Client(RolesApi.Comptable), Url));
     }
 
-    /// <summary>La maquette, sauf que l'API Core refuse toute décision pour une règle de gestion (422 sans code connu).</summary>
-    private sealed class ApiQuiRefuse(FakeTransactionsEnAttenteApi maquette, string detail) : ITransactionsEnAttenteApi
+    /// <summary>Les données de démonstration, sauf que l'API Core refuse toute décision pour une règle de gestion (422 sans code connu).</summary>
+    private sealed class ApiQuiRefuse(FakeTransactionsEnAttenteApi demo, string detail) : ITransactionsEnAttenteApi
     {
-        public Task<IReadOnlyList<TransactionEnAttente>> ListerAsync(Validateur comptable, CancellationToken ct) => maquette.ListerAsync(comptable, ct);
+        public Task<IReadOnlyList<TransactionEnAttente>> ListerAsync(Validateur comptable, CancellationToken ct) => demo.ListerAsync(comptable, ct);
         public Task<IssueDecision> DeciderAsync(Validateur comptable, Guid transactionId, DecisionTransaction decision, string motif, CancellationToken ct) =>
             throw new ApiCoreException(HttpStatusCode.UnprocessableEntity, "Refus", probleme: new ProblemeApi("Règle métier non respectée", detail,
                 new Dictionary<string, string>()));
         public Task<PageHistorique> ListerHistoriqueAsync(Validateur comptable, RechercheHistorique recherche, CancellationToken ct) =>
-            maquette.ListerHistoriqueAsync(comptable, recherche, ct);
+            demo.ListerHistoriqueAsync(comptable, recherche, ct);
         public Task<DecisionPassee?> LireDecisionAsync(Validateur comptable, Guid transactionId, CancellationToken ct) =>
-            maquette.LireDecisionAsync(comptable, transactionId, ct);
+            demo.LireDecisionAsync(comptable, transactionId, ct);
         public Task<EtatDuJour> LireEtatDuJourAsync(Validateur comptable, DateOnly jour, CancellationToken ct) =>
-            maquette.LireEtatDuJourAsync(comptable, jour, ct);
+            demo.LireEtatDuJourAsync(comptable, jour, ct);
     }
 
     [Fact]
     public async Task Refus_metier_de_l_api_son_message_s_affiche_et_la_fenetre_reste_ouverte()
     {
         using var u = new UsineBackOffice();
-        var maquette = new FakeTransactionsEnAttenteApi(Options.Create(new DemoOptions()), TimeProvider.System);
-        u.Remplacements.Add(s => s.AddSingleton<ITransactionsEnAttenteApi>(new ApiQuiRefuse(maquette, "Solde insuffisant sur le compte CPT-0074.")));
+        var demo = new FakeTransactionsEnAttenteApi(Options.Create(new DemoOptions()), TimeProvider.System);
+        u.Remplacements.Add(s => s.AddSingleton<ITransactionsEnAttenteApi>(new ApiQuiRefuse(demo, "Solde insuffisant sur le compte CPT-0074.")));
         var client = u.Client(RolesApi.Comptable);
         var jeton = await Formulaires.JetonAsync(client, Url);
 

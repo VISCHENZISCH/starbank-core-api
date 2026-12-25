@@ -11,7 +11,7 @@ using StarBank.BackOffice.Conseil.Clients;
 namespace StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Clients;
 
 /// <summary>
-/// Mes clients (Liste-clients.dc.html) : filtres, recherche et pagination côté serveur.
+/// Mes clients : filtres, recherche et pagination côté serveur.
 /// Les filtres et la recherche passent par htmx (zone des résultats seule) ; sans JavaScript,
 /// le même formulaire GET recharge la page. Le texte recherché n'est jamais écrit dans le journal.
 /// </summary>

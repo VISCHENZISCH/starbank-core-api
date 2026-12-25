@@ -9,7 +9,7 @@ using StarBank.BackOffice.Commun.Formatage;
 namespace StarBank.BackOffice.Comptabilite.ApiCore;
 
 /// <summary>
-/// Les quatre transactions de Action-sensible.dc.html, saisies aujourd'hui, et un historique de 30 jours
+/// Quatre transactions saisies aujourd'hui, et un historique de 30 jours
 /// toujours identique (graine fixe, dates relatives au jour de démarrage). Les décisions prises sont gardées
 /// en mémoire tant que l'application tourne. ApiCore:Demo:EtatClients = « erreur » simule aussi une panne ici.
 /// </summary>
@@ -20,7 +20,7 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
     private sealed record Modele(int N, string Compte, string Client, string Operation, decimal Montant, string SaisiePar, int Heure, int Minute,
         string? CompteDestination = null, string? ClientDestination = null, string? Libelle = null, string? MotifSaisie = null);
 
-    private static readonly Modele[] Maquette =
+    private static readonly Modele[] Exemples =
     [
         new(88213, "CPT-0074", "Établissements Commerciaux et Agricoles Houngbédji-Adjovi & Fils SARL (succursale de Porto-Novo)",
             "Remise de chèques multiples", 3_480_000m, "conseiller.02", 11, 15,
@@ -64,7 +64,7 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
     public Task<IReadOnlyList<TransactionEnAttente>> ListerAsync(Validateur comptable, CancellationToken ct)
     {
         SimulerPanne();
-        IReadOnlyList<TransactionEnAttente> liste = Maquette
+        IReadOnlyList<TransactionEnAttente> liste = Exemples
             .Where(m => !_decisions.ContainsKey(IdDe(m.N)))
             .Select(EnAttente)
             .OrderBy(t => t.SaisieLe)
@@ -75,7 +75,7 @@ public sealed class FakeTransactionsEnAttenteApi : ITransactionsEnAttenteApi
     public Task<IssueDecision> DeciderAsync(Validateur comptable, Guid transactionId, DecisionTransaction decision, string motif, CancellationToken ct)
     {
         SimulerPanne();
-        var modele = Maquette.FirstOrDefault(m => IdDe(m.N) == transactionId);
+        var modele = Exemples.FirstOrDefault(m => IdDe(m.N) == transactionId);
         if (modele is null) return Task.FromResult(IssueDecision.Introuvable);
         if (string.Equals(modele.SaisiePar, comptable.Login, StringComparison.OrdinalIgnoreCase))
             return Task.FromResult(IssueDecision.QuatreYeux);

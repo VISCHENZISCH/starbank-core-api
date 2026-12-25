@@ -1,14 +1,11 @@
 using System.Globalization;
 using StarBank.BackOffice.Commun.Composants;
 using StarBank.BackOffice.Commun.Formatage;
-using StarBank.BackOffice.Commun.Securite;
 using StarBank.BackOffice.Guichet.ApiCore;
 
 namespace StarBank.BackOffice.Guichet.Operations;
 
 public enum EtapeOperation { Compte = 1, Saisie = 2, Verification = 3, Confirmation = 4 }
-
-public sealed record EtapeGuichetVue(int Numero, string Libelle, bool Faite, bool Courante);
 
 public sealed record ChoixPieceVue(string Code, string Libelle, bool Choisie);
 
@@ -26,7 +23,7 @@ public sealed record ValidationOperation(DemandeOperation? Demande, IReadOnlyDic
 /// <summary>Fenêtre de succès, après la redirection.</summary>
 public sealed record SuccesOperationVue(string Titre, bool EnAttente, string Texte);
 
-/// <summary>Dépôt ou retrait d'espèces (pas de maquette : Ouvrir-compte.dc.html et DESIGN.md), déjà mis en forme.</summary>
+/// <summary>Dépôt ou retrait d'espèces, déjà mis en forme.</summary>
 public sealed class VueOperation
 {
     public required SensGuichet Sens { get; init; }
@@ -55,9 +52,8 @@ public sealed class VueOperation
     public bool Retrait => Sens == SensGuichet.Retrait;
     public string Url => LiensGuichet.NouvelleOperation(Sens, Numero);
 
-    public static IReadOnlyList<EtapeGuichetVue> Etapes(EtapeOperation courante, SensGuichet sens) =>
-        new[] { "Compte", sens == SensGuichet.Retrait ? "Montant et pièce" : "Montant", "Vérification", "Confirmation" }
-            .Select((l, i) => new EtapeGuichetVue(i + 1, l, i + 1 < (int)courante, i + 1 == (int)courante)).ToList();
+    public static IReadOnlyList<EtapeVue> Etapes(EtapeOperation courante, SensGuichet sens) =>
+        EtapeVue.Lister((int)courante, "Compte", sens == SensGuichet.Retrait ? "Montant et pièce" : "Montant", "Vérification", "Confirmation");
 
     public static string TitreOperation(SensGuichet s) => s == SensGuichet.Retrait ? "Retrait d'espèces" : "Dépôt d'espèces";
 

@@ -3,7 +3,6 @@ using System.Net;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Api.Audit;
-using StarBank.Api.Tests.Infrastructure;
 using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;

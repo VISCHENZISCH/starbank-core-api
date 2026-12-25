@@ -12,14 +12,7 @@
             <h1 class="sb-h1">Nouvel employé</h1>
         </div>
     </div>
-    <ol class="etapes" aria-label="Étapes">
-        @foreach (var e in VueNouvelEmploye.Etapes(Model.Etape))
-        {
-            <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
-                <span class="etape-n">@if (e.Faite){<sb-icone nom="succes" taille="18" />}else{@e.Numero}</span>@e.Libelle
-            </li>
-        }
-    </ol>
+    <partial name="_Etapes" model="VueNouvelEmploye.Etapes(Model.Etape)" />
 </div>
 
 <div class="sb-grid2 sb-grid2--haut">

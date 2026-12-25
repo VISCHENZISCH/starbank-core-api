@@ -32,7 +32,7 @@ public sealed record FiltreJournalVue(string Libelle, string Url, bool Actif);
 
 public enum FiltreJournal { Toutes, Executees, EnAttente, Rejetees }
 
-/// <summary>Caisse du jour et journal du guichetier (pas de maquette : DESIGN.md et État du jour), déjà mis en forme.</summary>
+/// <summary>Caisse du jour et journal du guichetier, déjà mis en forme.</summary>
 public sealed class VueCaisse
 {
     public string SurTitre { get; init; } = string.Empty;

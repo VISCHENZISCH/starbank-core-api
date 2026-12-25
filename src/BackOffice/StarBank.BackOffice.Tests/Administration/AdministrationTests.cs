@@ -1,11 +1,9 @@
 using System.Net;
-using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using StarBank.BackOffice.Administration.ApiCore;
 using StarBank.BackOffice.Commun.Modules;
 using StarBank.BackOffice.Administration.Supervision;
-using StarBank.BackOffice.Commun.ApiCore;
 using StarBank.BackOffice.Commun.ApiCore.Auth;
 using StarBank.BackOffice.Commun.Formatage;
 using StarBank.BackOffice.Commun.Securite;

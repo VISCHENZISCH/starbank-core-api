@@ -13,7 +13,7 @@ using StarBank.BackOffice.TableauDeBord;
 namespace StarBank.BackOffice.Pages;
 
 /// <summary>
-/// Tableau de bord. Il n'existe que pour le conseiller (maquette Tableau-de-bord) :
+/// Tableau de bord. Il n'existe que pour le conseiller :
 /// les autres rôles sont redirigés vers la page d'accueil de leur premier module.
 /// Les choix de période et d'échelle et « Actualiser » passent par htmx (en-tête HX-Request) :
 /// seule la zone du tableau est renvoyée. Sans JavaScript, les mêmes formulaires GET rechargent la page.

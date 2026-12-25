@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Xml.Serialization;
-using StarBank.Application.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 

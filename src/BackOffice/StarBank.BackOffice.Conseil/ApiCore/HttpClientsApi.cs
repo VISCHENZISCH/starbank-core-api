@@ -245,7 +245,7 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
         return e.Statut == HttpStatusCode.BadRequest && !string.IsNullOrWhiteSpace(p?.Titre) ? p.Titre! : parDefaut;
     }
 
-    private ResultatCreationClient Doublon(ApiCoreException e)
+    private static ResultatCreationClient Doublon(ApiCoreException e)
     {
         var x = e.Probleme!.Extensions;
         string V(string nom) => x.GetValueOrDefault(nom) ?? "";

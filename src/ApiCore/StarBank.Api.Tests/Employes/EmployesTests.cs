@@ -1,5 +1,4 @@
 using System.Net;
-using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Api.Tests.Auth;
 using StarBank.Api.Tests.Infrastructure;

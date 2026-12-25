@@ -1,18 +1,9 @@
-@model StarBank.BackOffice.Commun.Composants.Etapes
-<ol aria-label="Étapes" class="etapes">
-    @for (var i = 0; i < Model.Libelles.Count; i++)
+@model IReadOnlyList<EtapeVue>
+<ol class="etapes" aria-label="Étapes">
+    @foreach (var e in Model)
     {
-        if (i == Model.Courante)
-        {
-            <li class="etape" aria-current="step"><span class="etape-n">@(i + 1)</span>@Model.Libelles[i]</li>
-        }
-        else if (i < Model.Courante)
-        {
-            <li class="etape etape--faite"><span class="etape-n">✓</span>@Model.Libelles[i]</li>
-        }
-        else
-        {
-            <li class="etape"><span class="etape-n">@(i + 1)</span>@Model.Libelles[i]</li>
-        }
+        <li class="etape@(e.Faite ? " etape--faite" : "")" aria-current="@(e.Courante ? "step" : null)">
+            <span class="etape-n">@if (e.Faite){<sb-icone nom="succes" taille="18" />}else{@e.Numero}</span>@e.Libelle
+        </li>
     }
 </ol>

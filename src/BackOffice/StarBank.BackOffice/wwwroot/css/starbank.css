@@ -1,6 +1,6 @@
 /* ==========================================================================
    StarBank · back-office — feuille unique
-   Source de vérité : docs/design/DESIGN.md et les maquettes .dc.html.
+   Source de vérité : docs/design/DESIGN.md.
    Les vues n'ont aucun attribut style (CSP style-src 'self') : tout est ici.
    ========================================================================== */
 
@@ -41,7 +41,7 @@
   --sb-accent-texte-hover: #FF9A66;
 
   /* États : jamais décoratifs */
-  --sb-ok: rgba(76,194,116,.13);  --sb-ok-ink: #7FDCA0;  --sb-ok-text: #6BD48E;  --sb-ok-hover: rgba(76,194,116,.2);  --sb-ok-dot: #4CC274;
+  --sb-ok: rgba(76,194,116,.13);  --sb-ok-ink: #7FDCA0;  --sb-ok-text: #6BD48E;  --sb-ok-dot: #4CC274;
   --sb-warn: rgba(245,192,74,.12); --sb-warn-ink: #F0C465;
   --sb-err: #FF9E9E;  --sb-err-bg: rgba(248,113,113,.11);
   --sb-err-icon-bg: rgba(248,113,113,.14);
@@ -50,12 +50,10 @@
   --sb-bar: #474747;             /* interrupteur éteint, fond des jauges */
   --sb-sk-hi: #3A3A3A;
   --sb-link-hover: var(--sb-accent-texte-hover);
-  --sb-white: #FFFFFF;
   --sb-border: #4E4E4E;          /* contour des champs et des boutons */
   --sb-border-ib: #3A3A3A;
   --sb-border-ra: #3F3F3F;
   --sb-border-hover: #707070;
-  --sb-border-ib-hover: #565656;
   --sb-bo-hover: #2C2C2C;
   --sb-veil: rgba(0,0,0,.68);
   --sb-shadow-float: 0 24px 60px -12px rgba(0,0,0,.8);
@@ -71,7 +69,6 @@
   --sb-zoom: 1; --sb-vh: calc(100vh / var(--sb-zoom));
 
   /* §3 : rythme de 8 px */
-  --sb-s1: 8px; --sb-s2: 16px; --sb-s3: 24px; --sb-s4: 32px; --sb-s6: 48px; --sb-s8: 64px;
   /* §5 : un seul rayon, pour les cartes, les contrôles et les éléments. Un rond n'existe que pour un point ou un bouton radio. */
   --sb-r: 4px;
   /* §1 : polices */
@@ -870,8 +867,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .cx-trait { fill: none; stroke: #8C8C8C; stroke-width: 2; } .cx-gris { fill: #8C8C8C; }
 .cx-logo--panneau { display: none; width: 310px; max-width: 100%; height: auto; }
 
-.cx-panneau { position: relative; padding: 68px 72px 84px; display: grid; grid-template-rows: 1fr auto; row-gap: 24px; place-items: center; }
-.cx-signature { position: relative; display: flex; align-items: center; gap: 16px; font-family: var(--sb-titre); font-size: var(--sb-t3); font-weight: 500; white-space: nowrap; color: var(--sb-ink); }   /* au-dessus des motifs du bas, entre les deux */
+.cx-panneau { position: relative; padding: 68px 72px; display: grid; place-items: center; }
 .cx-cote { position: relative; width: 100%; max-width: 432px; display: flex; flex-direction: column; gap: 20px; }
 .cx-form { display: flex; flex-direction: column; gap: 18px; }
 
@@ -949,7 +945,6 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 }
 @container sb (max-width: 1240px) {
   .cx-ligne, .cx-pied { display: none; }   /* pas la place à côté des tiges */
-  .cx-signature { gap: 12px; font-size: var(--sb-t1); }
   .cx-accueil { --biais: 84%; padding: 40px 0 48px 32px; } .cx-marque, .cx-message { max-width: 74%; }
   .cx-slogan { letter-spacing: 0; } .cx-slogan span + span::before { margin: 0 8px; }
   .cx-atouts li { width: 124px; padding: 4px 10px; font-size: var(--sb-t1); } .cx-atouts li:first-child { width: 114px; }
@@ -958,7 +953,7 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 @container sb (max-width: 1080px) {
   .cx-carte { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-columns: round(55.5%, 1px) minmax(0, 1fr); }
   .cx-accroche { font-size: var(--sb-t6); }
-  .cx-panneau { padding: 68px 48px 84px 64px; }
+  .cx-panneau { padding: 68px 48px 68px 64px; }
 }
 
 /* ---------- 20. Passage en mobile (Tableau-de-bord-mobile, conteneur ≤ 760 px) ---------- */
@@ -1002,7 +997,5 @@ ul.cx-aide { padding: 14px 16px 14px 34px; }
 @media (min-width: 2400px) { :root { --sb-zoom: 1.2; } body { zoom: 1.2; } }
 /* Écran peu haut : le décor s'efface avant le contenu */
 @media (max-height: 780px) { .cx-accueil { padding-top: 36px; padding-bottom: 44px; gap: 20px; } .cx-accroche { font-size: var(--sb-t7); } .cx-accroche-texte { font-size: var(--sb-t3); } }
-@media (max-height: 780px) and (min-width: 1000px) { .cx-panneau { padding-top: 64px; padding-bottom: 72px; row-gap: 8px; } .cx-cote { gap: 12px; } }
-@media (max-height: 695px) { .cx-signature { display: none; } }
-@media (min-width: 2400px) { .cx-cote, .cx-signature { zoom: 1.25; } }
+@media (min-width: 2400px) { .cx-cote { zoom: 1.25; } }
 @media (min-width: 3200px) { :root { --sb-zoom: 1.6; } body { zoom: 1.6; } }
