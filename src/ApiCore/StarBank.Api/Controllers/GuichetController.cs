@@ -9,7 +9,8 @@ namespace StarBank.Api.Controllers;
 
 /// <summary>
 /// Guichet : caisse du guichetier connecté, recherche de comptes et opérations d'espèces.
-/// Refus métier : 422 avec l'extension « code » (CaisseFermee, CaisseDejaOuverte, CaisseCloturee, CleUtilisee,
+/// Refus métier : 422 avec l'extension « code » (CaisseFermee, CaisseDejaOuverte, CaisseCloturee,
+/// AncienneCaisseOuverte, CleUtilisee,
 /// CompteBloque, PieceNonConforme, SoldeInsuffisant).
 /// </summary>
 [ApiController]
@@ -30,10 +31,16 @@ public class GuichetController(GuichetService service) : ControllerBase
         return await service.OuvrirAsync(User.EmployeId(), req, ct);
     }
 
+    /// <summary>Clôture la caisse du jour, ou celle d'un jour passé oubliée (Jour), avec un motif noté dans l'audit.</summary>
     [HttpPost("caisse/cloturer")]
     [Consumes("application/xml")]
-    public Task<CaisseDto> Cloturer(ClotureCaisseRequest req, CancellationToken ct) =>
-        service.CloturerAsync(User.EmployeId(), req, ct);
+    public async Task<ActionResult<CaisseDto>> Cloturer(ClotureCaisseRequest req, CancellationToken ct)
+    {
+        if (Refuse(service.ValiderCloture(req)) is { } probleme) return probleme;
+        if (Motif.Nettoyer(req.Motif) is { } motif) HttpContext.Items[AuditMiddleware.CleMotif] = motif;
+        if (!string.IsNullOrWhiteSpace(req.Jour)) HttpContext.Items[AuditMiddleware.CleComplement] = $"caisse du {req.Jour.Trim()}";
+        return await service.CloturerAsync(User.EmployeId(), req, ct);
+    }
 
     /// <summary>Au plus 50 comptes ; q cherche dans le numéro et le nom du titulaire, sans tenir compte de la casse ni des accents.</summary>
     [HttpGet("comptes")]

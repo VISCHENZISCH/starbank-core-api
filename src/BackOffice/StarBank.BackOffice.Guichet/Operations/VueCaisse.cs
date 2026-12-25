@@ -25,6 +25,9 @@ public sealed record LigneApresClotureVue(
 /// <summary>Récapitulatif d'une caisse clôturée : espèces comptées, attendues et écart.</summary>
 public sealed record RecapClotureVue(string Heure, string Comptees, string Attendues, string Ecart, string Libelle, StatutPastille Pastille);
 
+/// <param name="Jour">yyyy-MM-dd, renvoyé par le formulaire.</param>
+public sealed record AncienneCaisseVue(string Jour, string Date, string Attendues);
+
 public sealed record FiltreJournalVue(string Libelle, string Url, bool Actif);
 
 public enum FiltreJournal { Toutes, Executees, EnAttente, Rejetees }
@@ -60,7 +63,10 @@ public sealed class VueCaisse
     public IReadOnlyList<LigneApresClotureVue> ApresCloture { get; init; } = [];
 
     public bool EnErreur => MessageErreur is not null;
-    public bool PeutOuvrir => !EnErreur && Etat == StatutCaisse.NonOuverte;
+    /// <summary>Caisse d'un jour passé restée ouverte : à clôturer avant d'ouvrir celle du jour.</summary>
+    public AncienneCaisseVue? Ancienne { get; init; }
+
+    public bool PeutOuvrir => !EnErreur && Etat == StatutCaisse.NonOuverte && Ancienne is null;
     public bool PeutCloturer => !EnErreur && Etat == StatutCaisse.Ouverte;
     public bool Ouverte => Etat == StatutCaisse.Ouverte;
 
@@ -138,6 +144,15 @@ public sealed class VueCaisse
             var e => ($"Manquant de {Format.Francs(-e)}", StatutPastille.Erreur),
         };
 
+    /// <summary>Motif d'une clôture tardive ; sinon le message d'erreur du champ.</summary>
+    public static (string? Motif, string? Erreur) LireMotif(string? saisie)
+    {
+        var m = (saisie ?? "").Trim();
+        return m.Length is >= ReglesGuichet.MotifMin and <= ReglesGuichet.MotifMax
+            ? (m, null)
+            : (null, $"Expliquez l'oubli en {ReglesGuichet.MotifMin} à {ReglesGuichet.MotifMax} caractères.");
+    }
+
     /// <summary>Message de confirmation affiché après l'ouverture ou la clôture.</summary>
     public static string MessageOuverture(CaisseDuJour c) => $"Caisse ouverte avec un fonds de {Format.Francs(c.FondsOuverture)} · enregistré dans le journal d'audit";
 
@@ -184,7 +199,8 @@ public sealed class VueCaisse
     // ---------- Construction ----------
 
     /// <param name="filtre">Journal : filtre de statut ; page Caisse : null (les dernières opérations seulement).</param>
-    public static VueCaisse Depuis(CaisseDuJour c, DateTimeOffset maintenant, FiltreJournal? filtre)
+    /// <param name="ancienne">Caisse oubliée d'un jour passé, lue à part (page Caisse).</param>
+    public static VueCaisse Depuis(CaisseDuJour c, DateTimeOffset maintenant, FiltreJournal? filtre, CaisseDuJour? ancienne = null)
     {
         var ops = c.Operations;
         var depots = ops.Where(o => o.Sens == SensGuichet.Depot && Encaissee(o)).ToList();
@@ -216,6 +232,8 @@ public sealed class VueCaisse
         {
             SurTitre = "Guichet · " + DateLongue(c.Jour),
             Etat = c.Statut,
+            Ancienne = ancienne is null ? null : new(ancienne.Jour.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), DateLongue(ancienne.Jour),
+                Format.Francs(CalculerEspecesAttendues(ancienne.FondsOuverture, ancienne.Operations))),
             EspecesAttenduesMontant = attendues,
             ApresCloture = DecideesApresCloture(c),
             Cloture = c.Statut == StatutCaisse.Cloturee && c.EspecesComptees is { } comptees
@@ -223,6 +241,7 @@ public sealed class VueCaisse
                 : null,
             SousTitre = c.Statut switch
             {
+                StatutCaisse.NonOuverte when ancienne is not null => "Caisse non ouverte : clôturez d'abord la caisse oubliée.",
                 StatutCaisse.NonOuverte => "Caisse non ouverte : ouvrez-la avec votre fonds d'ouverture avant la première opération.",
                 StatutCaisse.Cloturee => $"Caisse clôturée à {Heure(c.ClotureeLe)} · aucune nouvelle opération aujourd'hui.",
                 _ => $"Arrêtée à {heure} · ouverte à {Heure(c.OuverteLe)} avec un fonds de {Format.Francs(c.FondsOuverture)}.",

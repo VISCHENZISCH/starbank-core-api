@@ -42,6 +42,13 @@ public class AideNotificationsTests(UsineBackOffice usine) : IClassFixture<Usine
     }
 
     [Fact]
+    public async Task Le_fil_d_ariane_d_un_administrateur_nomme_l_espace_ouvert()
+    {
+        Assert.Contains("<span>Conseiller</span>", await LireAsync(usine, RolesApi.Administrateur, "/"));
+        Assert.Contains("<span>Administration</span>", await LireAsync(usine, RolesApi.Administrateur, "/Administration/TableauDeBord"));
+    }
+
+    [Fact]
     public async Task Les_notifications_disent_ce_qui_attend_et_menent_a_l_ecran()
     {
         var html = await LireAsync(usine, RolesApi.Comptable, "/Notifications");

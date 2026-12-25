@@ -41,6 +41,9 @@ public sealed class CaisseXml
     /// <summary>Espèces attendues, figées par l'API à la clôture ; absentes tant que la caisse n'est pas clôturée.</summary>
     public string? EspecesAttenduesCloture { get; set; }
 
+    /// <summary>yyyy-MM-dd ; absent quand aucune caisse d'un jour passé n'est restée ouverte.</summary>
+    public string? AncienneOuverte { get; set; }
+
     [XmlArray("Operations"), XmlArrayItem("Operation")]
     public List<OperationCaisseXml> Operations { get; set; } = [];
 }
@@ -55,6 +58,10 @@ public sealed class OuvertureCaisseRequete
 public sealed class ClotureCaisseRequete
 {
     public decimal EspecesComptees { get; set; }
+
+    /// <summary>Clôture tardive seulement.</summary>
+    public string? Jour { get; set; }
+    public string? Motif { get; set; }
 }
 
 [XmlRoot("Compte")]

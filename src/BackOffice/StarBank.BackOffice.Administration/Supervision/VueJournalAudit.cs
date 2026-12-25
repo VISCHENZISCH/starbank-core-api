@@ -9,7 +9,7 @@ namespace StarBank.BackOffice.Administration.Supervision;
 
 public sealed record ChoixAuditVue(string Valeur, string Libelle, bool Actif);
 
-public sealed record LigneAuditVue(string Horodatage, string Qui, string Libelle, string Action, string Ressource, string Adresse, string Resultat, StatutPastille Pastille, bool Sensible);
+public sealed record LigneAuditVue(string Horodatage, string Qui, string Libelle, string Action, string Ressource, string Adresse, string Resultat, StatutPastille Pastille, bool Sensible, string? Motif = null);
 
 /// <summary>Journal d'audit : période, filtre, recherche, pagination serveur et export XML vérifiable, déjà mis en forme.</summary>
 public sealed class VueJournalAudit
@@ -84,7 +84,7 @@ public sealed class VueJournalAudit
         var sensible = e.Sensible;
         return new LigneAuditVue(
             Format.DateHeure(e.Horodatage), e.Login ?? "inconnu", e.Libelle, e.Action, e.Ressource, e.AdresseIp, e.Resultat,
-            refus ? StatutPastille.Erreur : sensible ? StatutPastille.Attente : StatutPastille.Ok, sensible);
+            refus ? StatutPastille.Erreur : sensible ? StatutPastille.Attente : StatutPastille.Ok, sensible, e.Motif);
     }
 
     public static VueJournalAudit Depuis(PageAudit page, PeriodeAudit periode, FiltreAudit filtre, string? texte)

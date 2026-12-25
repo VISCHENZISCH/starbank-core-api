@@ -83,8 +83,8 @@ Les libellés s'écrivent en casse normale, jamais en capitales. Seule exception
 - **Filet des cartes et des panneaux :** 1 px, une seule teinte opaque (`--sb-line`, `#393939`), jamais de transparence, pour que les angles restent nets.
 - **Tout contour et tout séparateur fait 1 px** (`--sb-trait`), sauf les champs de connexion : 2 px, sur 66 px de haut.
 - **Boutons :** aplat orange pour l'action principale ; aplat gris sans contour pour les autres, un ton au-dessus de leur support. Au survol seulement : arête claire de 1 px en haut et lumière intérieure douce (`--sb-relief`). Aucune ombre portée ni dégradé.
-- **Fin de session (`.session`, bas du menu) :** anneau orange qui se vide autour d'une horloge, temps restant en 28 px, puis nom du poste. Tenu à jour sans recharger. Dans la dernière demi-heure, tout passe au rouge clair et le texte dit « Session bientôt fermée ».
-- **Notifications :** la cloche seule, 28 px, sans plaque (`.ib--nu`) ; un point orange détouré quand il y a quelque chose à traiter.
+- **Fin de session (`.session`, bas du menu) :** anneau orange de 68 px qui se vide autour d'un chrono (`chrono`, 46 px : tirets, flèche et deux aiguilles fines), temps restant en 28 px, puis nom du poste. Tenu à jour sans recharger. Dans la dernière demi-heure, tout passe au rouge clair et le texte dit « Session bientôt fermée ».
+- **Notifications :** la cloche au trait, 28 px, sans plaque (`.ib--nu`) ; un point rouge (`#F5203A`), détaché en haut à droite, quand il y a quelque chose à traiter.
 - **Menu et barre du haut :** même fond que la page, séparés d'elle par un filet, sans arrondi.
 - **Chiffres clés :** pas de carte, des colonnes posées sur la page entre deux filets et séparées par un filet de 1 px.
 - Aucune ombre portée dans la page. `--sb-shadow-float` pour ce qui flotte (fenêtre, notification).

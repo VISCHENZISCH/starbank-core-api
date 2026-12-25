@@ -20,6 +20,9 @@ public class JournalAuditDto
 
     /// <summary>Décision irréversible, acte de sécurité, export, refus (403, 429) ou échec de connexion.</summary>
     public bool Sensible { get; set; }
+
+    /// <summary>Motif saisi par l'employé. Absent sans motif, et toujours absent de l'export signé, dont l'empreinte ne le couvre pas.</summary>
+    public string? Motif { get; set; }
 }
 
 [XmlRoot("JournalAudit")]

@@ -165,7 +165,7 @@ svg { flex: none; }
 .sb-session { flex: none; padding: 12px; border-top: 1px solid var(--sb-line); display: flex; flex-direction: column; gap: 2px; }
 .sb-session form { display: contents; }
 /* Temps restant : l'anneau se vide, puis passe au rouge clair dans la dernière demi-heure */
-.session { margin-top: 10px; padding: 14px; display: flex; align-items: center; gap: 14px; background: var(--sb-surface); border: 1px solid var(--sb-line); border-radius: var(--sb-r); --session: var(--sb-accent); }
+.session { margin-top: 10px; padding: 12px; display: flex; align-items: center; gap: 12px; background: var(--sb-surface); border: 1px solid var(--sb-line); border-radius: var(--sb-r); --session: var(--sb-accent); }
 .session[data-bientot="oui"] { --session: var(--sb-err); background: var(--sb-err-bg); border-color: transparent; }
 .session-anneau { position: relative; flex: none; display: grid; place-items: center; color: var(--session); }
 .session-anneau > * { grid-area: 1 / 1; }
@@ -276,7 +276,7 @@ form.sb-col > .sb-carte, .fenetre { position: relative; }
 /* Notifications : l'icône seule, sans plaque ; elle passe à l'orange au survol. Le point est détouré de la couleur du fond. */
 .ib--nu, .ib--nu:hover, .ib--nu:active { background: none; border-color: transparent; box-shadow: none; }
 .ib--nu:hover { color: var(--sb-accent-texte); }
-.ib-point { position: absolute; top: 8px; right: 7px; width: 11px; height: 11px; border: 2px solid var(--sb-bg); border-radius: 50%; background: var(--sb-accent); }
+.ib-point { position: absolute; top: 5px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #F5203A; }
 .ra { width: 36px; height: 36px; border-radius: var(--sb-r); background: var(--sb-bouton); border: 1px solid transparent; display: inline-grid; place-items: center; color: var(--sb-ink); flex: none; }
 .ra:hover, .tk:hover .ra { background: var(--sb-bouton-hover); color: var(--sb-ink); }
 .qc { height: 38px; padding: 0 14px; border-radius: var(--sb-r); border: 1px solid transparent; background: var(--sb-bouton); color: var(--sb-ink); font-size: var(--sb-t2); font-weight: 600; cursor: pointer; }
@@ -488,6 +488,10 @@ fieldset.seg { margin: 0; min-width: 0; }
 .avatar--48 { width: 48px; height: 48px; }
 .avatar--64 { width: 64px; height: 64px; }
 .avatar--112 { width: 112px; height: 112px; }
+/* Motif d'une action, déplié dans la ligne du journal d'audit */
+.motif { margin-top: 4px; font-size: var(--sb-t2); }
+.motif summary { width: max-content; color: var(--sb-accent-texte); font-weight: 600; cursor: pointer; }
+.motif p { margin-top: 4px; color: var(--sb-ink); white-space: normal; overflow-wrap: anywhere; }
 /* Mes paramètres : photo et dessins */
 .photo { display: flex; align-items: center; gap: 24px; }
 .photo-corps { gap: 16px; min-width: 0; }

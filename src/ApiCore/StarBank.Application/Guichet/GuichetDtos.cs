@@ -25,6 +25,9 @@ public class CaisseDto
     /// <summary>Espèces attendues, figées à la clôture ; absent tant que la caisse n'est pas clôturée.</summary>
     public decimal? EspecesAttenduesCloture { get; set; }
 
+    /// <summary>Plus ancien jour passé (yyyy-MM-dd) dont la caisse est restée ouverte : à clôturer avant d'ouvrir celle du jour. Absent sinon.</summary>
+    public string? AncienneOuverte { get; set; }
+
     // Éléments absents (et non xsi:nil) quand ils sont nuls.
     public bool ShouldSerializeOuverteLe() => OuverteLe.HasValue;
     public bool ShouldSerializeClotureeLe() => ClotureeLe.HasValue;
@@ -66,6 +69,12 @@ public class ClotureCaisseRequest
     [Range(typeof(decimal), "0", "999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
         ErrorMessage = "Les espèces comptées doivent être positives ou nulles.")]
     public decimal EspecesComptees { get; set; }
+
+    /// <summary>Jour de la caisse (yyyy-MM-dd) ; absent : aujourd'hui. Un jour passé est une clôture tardive.</summary>
+    public string? Jour { get; set; }
+
+    /// <summary>Obligatoire pour une clôture tardive (20 à 500 caractères) ; noté dans l'audit.</summary>
+    public string? Motif { get; set; }
 }
 
 [XmlRoot("Compte"), XmlType("CompteGuichet")]

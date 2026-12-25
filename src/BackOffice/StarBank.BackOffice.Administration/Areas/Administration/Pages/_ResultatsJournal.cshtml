@@ -38,7 +38,7 @@ else
                         <tr>
                             <td class="nowrap"><span class="t-14">@l.Horodatage</span></td>
                             <td><span class="ell fw-500">@l.Qui</span></td>
-                            <td title="@l.Action"><span class="ell">@l.Libelle</span><span class="ell t-14 c-ink-3 mono">@l.Action</span></td>
+                            <td title="@l.Action"><span class="ell">@l.Libelle</span><span class="ell t-14 c-ink-3 mono">@l.Action</span>@if (l.Motif is not null){<details class="motif"><summary>Voir le motif</summary><p>@l.Motif</p></details>}</td>
                             <td title="@l.Ressource"><span class="ell t-14 c-ink-2 mono">@l.Ressource</span></td>
                             <td><span class="mono-14">@l.Adresse</span></td>
                             <td><sb-pastille statut="@l.Pastille">@l.Resultat</sb-pastille></td>

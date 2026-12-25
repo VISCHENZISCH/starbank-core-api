@@ -55,8 +55,8 @@
                 </form>
                 <div class="session" data-sb-session data-secondes="@menu.Session.Secondes" data-duree="@menu.Session.Duree" data-bientot="@(menu.Session.Bientot ? "oui" : "non")">
                     <span class="session-anneau" aria-hidden="true">
-                        <svg viewBox="0 0 56 56" width="56" height="56" fill="none" stroke-width="5"><circle cx="28" cy="28" r="25" class="session-piste" /><circle cx="28" cy="28" r="25" class="session-reste" pathLength="100" stroke-dasharray="@menu.Session.Pourcent 100" transform="rotate(-90 28 28)" /></svg>
-                        <sb-icone nom="horloge" taille="24" />
+                        <svg viewBox="0 0 68 68" width="68" height="68" fill="none" stroke-width="4"><circle cx="34" cy="34" r="32" class="session-piste" /><circle cx="34" cy="34" r="32" class="session-reste" pathLength="100" stroke-dasharray="@menu.Session.Pourcent 100" transform="rotate(-90 34 34)" /></svg>
+                        <sb-icone nom="chrono" taille="46" />
                     </span>
                     <p class="session-texte"><span class="session-libelle">@menu.Session.Libelle</span> <strong class="session-heure">@menu.Session.Reste</strong> <span class="session-poste" title="@menu.Poste"><sb-icone nom="ecran" taille="16" /><span class="ell">@menu.Poste</span></span></p>
                 </div>

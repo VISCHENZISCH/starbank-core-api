@@ -153,6 +153,7 @@ public sealed class EntreeAuditXml
     public string Resultat { get; set; } = string.Empty;
     public string? Libelle { get; set; }
     public bool Sensible { get; set; }
+    public string? Motif { get; set; }
 }
 
 public sealed class ResumeAuditXml

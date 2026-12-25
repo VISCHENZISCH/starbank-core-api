@@ -16,18 +16,23 @@ public sealed class HttpGuichetApi(HttpClient http, TimeProvider horloge) : XmlA
 {
     private const string Racine = "api/guichet";
 
-    public async Task<CaisseDuJour> LireCaisseAsync(Guichetier guichetier, CancellationToken ct)
-    {
-        var jour = DateOnly.FromDateTime(Format.EnAgence(horloge.GetUtcNow()).DateTime);
-        var xml = await GetAsync<CaisseXml>($"{Racine}/caisse?jour={jour.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}", ct);
-        return Convertir(xml);
-    }
+    private static string Iso(DateOnly jour) => jour.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public Task<CaisseDuJour> LireCaisseAsync(Guichetier guichetier, CancellationToken ct) =>
+        LireAncienneCaisseAsync(guichetier, DateOnly.FromDateTime(Format.EnAgence(horloge.GetUtcNow()).DateTime), ct);
+
+    public async Task<CaisseDuJour> LireAncienneCaisseAsync(Guichetier guichetier, DateOnly jour, CancellationToken ct) =>
+        Convertir(await GetAsync<CaisseXml>($"{Racine}/caisse?jour={Iso(jour)}", ct));
 
     public Task<ResultatCaisse> OuvrirCaisseAsync(Guichetier guichetier, decimal fonds, CancellationToken ct) =>
         ChangerCaisseAsync($"{Racine}/caisse/ouvrir", new OuvertureCaisseRequete { FondsOuverture = fonds }, ct);
 
     public Task<ResultatCaisse> CloturerCaisseAsync(Guichetier guichetier, decimal especesComptees, CancellationToken ct) =>
         ChangerCaisseAsync($"{Racine}/caisse/cloturer", new ClotureCaisseRequete { EspecesComptees = especesComptees }, ct);
+
+    public Task<ResultatCaisse> CloturerAncienneCaisseAsync(Guichetier guichetier, DateOnly jour, decimal especesComptees, string motif, CancellationToken ct) =>
+        ChangerCaisseAsync($"{Racine}/caisse/cloturer",
+            new ClotureCaisseRequete { EspecesComptees = especesComptees, Jour = Iso(jour), Motif = motif }, ct);
 
     private async Task<ResultatCaisse> ChangerCaisseAsync<TCorps>(string chemin, TCorps corps, CancellationToken ct)
     {
@@ -36,7 +41,7 @@ public sealed class HttpGuichetApi(HttpClient http, TimeProvider horloge) : XmlA
             return new ResultatCaisse(Convertir(await PostAsync<TCorps, CaisseXml>(chemin, corps, ct)));
         }
         catch (ApiCoreException e) when (e.Statut == HttpStatusCode.UnprocessableEntity
-                                         && CodeRefus(e) is "CaisseDejaOuverte" or "CaisseFermee" or "CaisseCloturee")
+                                         && CodeRefus(e) is "CaisseDejaOuverte" or "CaisseFermee" or "CaisseCloturee" or "AncienneCaisseOuverte")
         {
             return new ResultatCaisse(null, Detail(e, "L'API Core a refusé l'opération sur la caisse."));
         }
@@ -114,7 +119,8 @@ public sealed class HttpGuichetApi(HttpClient http, TimeProvider horloge) : XmlA
             : DateOnly.FromDateTime(Format.EnAgence(horloge.GetUtcNow()).DateTime);
         var statut = Enum.TryParse<StatutCaisse>(c.Statut, out var s) ? s : StatutCaisse.NonOuverte;
         return new CaisseDuJour(jour, statut, c.FondsOuverture, c.Operations.Select(Convertir).ToList(),
-            Instant(c.OuverteLe), Instant(c.ClotureeLe), Montant(c.EspecesComptees), Montant(c.EspecesAttenduesCloture));
+            Instant(c.OuverteLe), Instant(c.ClotureeLe), Montant(c.EspecesComptees), Montant(c.EspecesAttenduesCloture),
+            DateOnly.TryParseExact(c.AncienneOuverte, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var a) ? a : null);
     }
 
     private static OperationGuichet Convertir(OperationCaisseXml o) =>

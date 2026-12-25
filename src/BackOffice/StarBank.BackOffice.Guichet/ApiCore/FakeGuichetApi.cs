@@ -14,7 +14,8 @@ namespace StarBank.BackOffice.Guichet.ApiCore;
 /// guichet.01 trouve sa caisse déjà ouverte (fonds de 5 000 000 F) avec huit opérations saisies aujourd'hui (toujours les mêmes) ;
 /// les autres guichetiers, et guichet.01 en mode « vide », doivent ouvrir leur caisse.
 /// Opérations, caisses et soldes sont gardés en mémoire tant que l'application tourne.
-/// ApiCore:Demo:EtatClients = « erreur » simule une panne ; « vide » : caisse non ouverte, aucune opération déjà saisie.
+/// ApiCore:Demo:EtatClients = « erreur » simule une panne ; « vide » : caisse non ouverte, aucune opération déjà saisie ;
+/// « ancienne » : de même, et la caisse de la veille (fonds de 2 000 000 F) n'a pas été clôturée.
 /// </summary>
 public sealed class FakeGuichetApi : IGuichetApi
 {
@@ -106,7 +107,7 @@ public sealed class FakeGuichetApi : IGuichetApi
 
     private List<OperationGuichet> Saisies(string login) => _saisies.GetOrAdd(login, l =>
     {
-        if (!string.Equals(l, GuichetierDemo, StringComparison.OrdinalIgnoreCase) || Etat == "vide") return [];
+        if (!string.Equals(l, GuichetierDemo, StringComparison.OrdinalIgnoreCase) || Etat is "vide" or "ancienne") return [];
         var jour = Format.EnAgence(_horloge.GetUtcNow());
         return Journee.Select(o => new OperationGuichet("GUI-" + o.N, o.Compte, Trouver(o.Compte)!.Titulaire, o.Sens, o.Montant, o.Statut,
             new DateTimeOffset(jour.Year, jour.Month, jour.Day, o.Heure, o.Minute, 0, jour.Offset), o.Motif, o.MotifRejet,
@@ -122,6 +123,12 @@ public sealed class FakeGuichetApi : IGuichetApi
     {
         if (_caisses.TryGetValue((login, jour), out var etat)) return etat;
         if (!string.Equals(login, GuichetierDemo, StringComparison.OrdinalIgnoreCase) || Etat == "vide") return null;
+        if (Etat == "ancienne")
+            return jour != Aujourdhui().AddDays(-1) ? null : _caisses[(login, jour)] = new EtatCaisse
+            {
+                Fonds = 2_000_000m, OuverteLe = new DateTimeOffset(jour.Year, jour.Month, jour.Day, 7, 45, 0, Format.HeureAgence)
+            };
+        if (jour != Aujourdhui()) return null;
         var ouverte = new DateTimeOffset(jour.Year, jour.Month, jour.Day, 7, 45, 0, Format.HeureAgence);
         return _caisses[(login, jour)] = new EtatCaisse { Fonds = FondsOuvertureDemo, OuverteLe = ouverte };
     }
@@ -130,14 +137,23 @@ public sealed class FakeGuichetApi : IGuichetApi
     private CaisseDuJour Construire(string login, DateOnly jour, IReadOnlyList<OperationGuichet> operations)
     {
         var etat = CaisseDe(login, jour);
-        if (etat is null) return new CaisseDuJour(jour, StatutCaisse.NonOuverte, 0m, operations);
+        if (etat is null) return new CaisseDuJour(jour, StatutCaisse.NonOuverte, 0m, operations, AncienneOuverte: AncienneOuverte(login));
         return new CaisseDuJour(jour, etat.ClotureeLe is null ? StatutCaisse.Ouverte : StatutCaisse.Cloturee, etat.Fonds, operations,
-            etat.OuverteLe, etat.ClotureeLe, etat.Comptees, etat.Attendues);
+            etat.OuverteLe, etat.ClotureeLe, etat.Comptees, etat.Attendues, AncienneOuverte(login));
     }
 
-    private CaisseDuJour Lire(string login)
+    /// <summary>Appelé sous <see cref="_verrou"/>.</summary>
+    private DateOnly? AncienneOuverte(string login)
     {
         var jour = Aujourdhui();
+        CaisseDe(login, jour.AddDays(-1)); // crée celle de la veille en mode « ancienne »
+        return _caisses.Where(c => string.Equals(c.Key.Login, login, StringComparison.OrdinalIgnoreCase) && c.Key.Jour < jour && c.Value.ClotureeLe is null)
+            .Select(c => (DateOnly?)c.Key.Jour).Min();
+    }
+
+    private CaisseDuJour Lire(string login, DateOnly? demande = null)
+    {
+        var jour = demande ?? Aujourdhui();
         var saisies = Saisies(login);
         lock (_verrou)
         {
@@ -153,6 +169,12 @@ public sealed class FakeGuichetApi : IGuichetApi
         return Task.FromResult(Lire(guichetier.Login));
     }
 
+    public Task<CaisseDuJour> LireAncienneCaisseAsync(Guichetier guichetier, DateOnly jour, CancellationToken ct)
+    {
+        SimulerPanne();
+        return Task.FromResult(Lire(guichetier.Login, jour));
+    }
+
     public Task<ResultatCaisse> OuvrirCaisseAsync(Guichetier guichetier, decimal fonds, CancellationToken ct)
     {
         SimulerPanne();
@@ -163,15 +185,22 @@ public sealed class FakeGuichetApi : IGuichetApi
                 return Task.FromResult(new ResultatCaisse(null, $"Le fonds d'ouverture doit être compris entre 0 F et {Format.Francs(ReglesGuichet.FondsMaximum)}."));
             if (CaisseDe(guichetier.Login, jour) is not null)
                 return Task.FromResult(new ResultatCaisse(null, "Une caisse a déjà été ouverte aujourd'hui : elle ne peut pas être rouverte le même jour."));
+            if (AncienneOuverte(guichetier.Login) is { } ancienne)
+                return Task.FromResult(new ResultatCaisse(null, $"Votre caisse du {ancienne.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} n'a pas été clôturée : clôturez-la avant d'en ouvrir une nouvelle."));
             _caisses[(guichetier.Login, jour)] = new EtatCaisse { Fonds = fonds, OuverteLe = _horloge.GetUtcNow() };
         }
         return Task.FromResult(new ResultatCaisse(Lire(guichetier.Login)));
     }
 
-    public Task<ResultatCaisse> CloturerCaisseAsync(Guichetier guichetier, decimal especesComptees, CancellationToken ct)
+    public Task<ResultatCaisse> CloturerCaisseAsync(Guichetier guichetier, decimal especesComptees, CancellationToken ct) =>
+        CloturerAsync(guichetier, Aujourdhui(), especesComptees);
+
+    public Task<ResultatCaisse> CloturerAncienneCaisseAsync(Guichetier guichetier, DateOnly jour, decimal especesComptees, string motif, CancellationToken ct) =>
+        CloturerAsync(guichetier, jour, especesComptees);
+
+    private Task<ResultatCaisse> CloturerAsync(Guichetier guichetier, DateOnly jour, decimal especesComptees)
     {
         SimulerPanne();
-        var jour = Aujourdhui();
         lock (_verrou)
         {
             var etat = CaisseDe(guichetier.Login, jour);
@@ -188,7 +217,7 @@ public sealed class FakeGuichetApi : IGuichetApi
             etat.ClotureeLe = _horloge.GetUtcNow();
             etat.Comptees = especesComptees;
         }
-        return Task.FromResult(new ResultatCaisse(Lire(guichetier.Login)));
+        return Task.FromResult(new ResultatCaisse(Lire(guichetier.Login, jour)));
     }
 
     public Task<IReadOnlyList<CompteGuichet>> RechercherComptesAsync(Guichetier guichetier, string? texte, CancellationToken ct)

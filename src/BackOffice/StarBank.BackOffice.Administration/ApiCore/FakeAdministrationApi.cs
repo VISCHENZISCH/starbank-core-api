@@ -302,6 +302,13 @@ public sealed class FakeAdministrationApi : IAdministrationApi
         ("GET api/audit", "Consultation du journal d'audit", false),
     ];
 
+    private static readonly Dictionary<string, string> Motifs = new()
+    {
+        ["POST api/transactions/{id:guid}/rejeter"] = "Signature différente du spécimen enregistré, client à recontacter.",
+        ["POST api/comptes/{id:guid}/bloquer"] = "Opérations inhabituelles signalées par le client, vérification en cours.",
+        ["POST api/employes/{id:guid}/desactiver"] = "Départ de l'employé, dernier jour travaillé confirmé par la direction.",
+    };
+
     private static (string Libelle, bool Sensible) Classer(string action, string code)
     {
         var route = Routes.FirstOrDefault(r => r.Action == action);
@@ -320,7 +327,7 @@ public sealed class FakeAdministrationApi : IAdministrationApi
         EntreeAudit Entree(DateTimeOffset quand, string? login, string action, string ressource, string ip, string code)
         {
             var (libelle, sensible) = Classer(action, code);
-            return new(IdDe(++n), quand, login, action, ressource, ip, code, libelle, sensible);
+            return new(IdDe(++n), quand, login, action, ressource, ip, code, libelle, sensible, Motifs.GetValueOrDefault(action));
         }
 
         // Incidents récents, à heure fixe par rapport au démarrage.

@@ -21,6 +21,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
     public const string CodeCaisseFermee = "CaisseFermee";
     public const string CodeCaisseDejaOuverte = "CaisseDejaOuverte";
     public const string CodeCaisseCloturee = "CaisseCloturee";
+    public const string CodeAncienneCaisseOuverte = "AncienneCaisseOuverte";
     public const string CodeCleUtilisee = "CleUtilisee";
     public const string CodeCompteBloque = "CompteBloque";
     public const string CodePieceNonConforme = "PieceNonConforme";
@@ -52,6 +53,23 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
             erreurs.Add((nameof(req.FondsOuverture), $"Le fonds d'ouverture doit être compris entre 0 et {Regles.FondsMaximum.ToString("0.##", CultureInfo.InvariantCulture)}."));
         return erreurs;
     }
+
+    /// <summary>Clôture tardive : le jour doit être lisible et le motif donné. Sans jour, ou avec celui d'aujourd'hui, le motif reste facultatif.</summary>
+    public IReadOnlyList<(string Champ, string Message)> ValiderCloture(ClotureCaisseRequest req)
+    {
+        var erreurs = new List<(string, string)>();
+        if (JourDemande(req) is not { } jour)
+            erreurs.Add((nameof(req.Jour), "Le jour de la caisse doit être au format aaaa-mm-jj."));
+        else if (jour < Aujourdhui() && !Motif.Valide(req.Motif))
+            erreurs.Add((nameof(req.Motif), $"Un motif de {Motif.Min} à {Motif.Max} caractères est obligatoire pour clôturer la caisse d'un jour passé."));
+        else if (Motif.Nettoyer(req.Motif)?.Length > Motif.Max)
+            erreurs.Add((nameof(req.Motif), $"Le motif ne peut pas dépasser {Motif.Max} caractères."));
+        return erreurs;
+    }
+
+    private DateOnly? JourDemande(ClotureCaisseRequest req) =>
+        string.IsNullOrWhiteSpace(req.Jour) ? Aujourdhui()
+        : DateOnly.TryParseExact(req.Jour.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var j) ? j : null;
 
     public IReadOnlyList<(string Champ, string Message)> ValiderOperation(OperationGuichetRequest req)
     {
@@ -87,7 +105,18 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
     {
         var j = jour ?? Aujourdhui();
         var caisse = await db.Caisses.AsNoTracking().FirstOrDefaultAsync(c => c.GuichetierId == guichetierId && c.Jour == j, ct);
-        return await VersDtoAsync(caisse, j, guichetierId, ct);
+        var dto = await VersDtoAsync(caisse, j, guichetierId, ct);
+        dto.AncienneOuverte = (await AncienneOuverteAsync(guichetierId, ct))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return dto;
+    }
+
+    /// <summary>Plus ancien jour passé dont la caisse de ce guichetier n'a jamais été clôturée.</summary>
+    private Task<DateOnly?> AncienneOuverteAsync(Guid guichetierId, CancellationToken ct)
+    {
+        var jour = Aujourdhui();
+        return db.Caisses.AsNoTracking()
+            .Where(c => c.GuichetierId == guichetierId && c.Jour < jour && c.ClotureeLe == null)
+            .MinAsync(c => (DateOnly?)c.Jour, ct);
     }
 
     public async Task<CaisseDto> OuvrirAsync(Guid guichetierId, OuvertureCaisseRequest req, CancellationToken ct)
@@ -95,6 +124,10 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         var jour = Aujourdhui();
         if (await db.Caisses.AnyAsync(c => c.GuichetierId == guichetierId && c.Jour == jour, ct))
             throw CaisseDejaOuverte();
+        if (await AncienneOuverteAsync(guichetierId, ct) is { } ancienne)
+            throw new DomainException(
+                $"Votre caisse du {ancienne.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} n'a pas été clôturée : clôturez-la avant d'en ouvrir une nouvelle.",
+                CodeAncienneCaisseOuverte);
 
         var caisse = new Caisse
         {
@@ -119,11 +152,12 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         return await VersDtoAsync(caisse, jour, guichetierId, ct);
     }
 
+    /// <summary>Caisse du jour, ou d'un jour passé (clôture tardive) : l'écart se calcule sur les opérations du jour de la caisse.</summary>
     public async Task<CaisseDto> CloturerAsync(Guid guichetierId, ClotureCaisseRequest req, CancellationToken ct)
     {
-        var jour = Aujourdhui();
+        var jour = JourDemande(req)!.Value; // validé (400 si illisible) avant l'appel
         var caisse = await db.Caisses.FirstOrDefaultAsync(c => c.GuichetierId == guichetierId && c.Jour == jour, ct)
-            ?? throw CaisseFermee();
+            ?? throw (jour == Aujourdhui() ? CaisseFermee() : new DomainException("Aucune caisse n'a été ouverte ce jour-là.", CodeCaisseFermee));
         if (caisse.EstCloturee) throw new DomainException("La caisse de ce jour est déjà clôturée.", CodeCaisseCloturee);
 
         // L'écart est figé à la clôture : les décisions de la comptabilité prises ensuite ne le font pas bouger.

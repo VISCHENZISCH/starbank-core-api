@@ -41,7 +41,7 @@ public class AuditService(IStarBankDbContext db)
                 Id = j.Id, Horodatage = j.Horodatage, EmployeId = j.EmployeId,
                 Login = j.Employe != null ? j.Employe.Login : null,
                 Action = j.Action, Ressource = j.Ressource, AdresseIp = j.AdresseIp, Resultat = j.Resultat,
-                Libelle = j.Libelle, Sensible = j.Sensible
+                Libelle = j.Libelle, Sensible = j.Sensible, Motif = j.Motif
             })
             .ToListAsync(ct);
 

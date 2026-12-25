@@ -26,6 +26,17 @@ public static class Icones
     /// <summary>Point plein : ponctuation d'une icône (aide, alerte, calendrier).</summary>
     private static string Point(double x, double y, double r = 1.1) => $"""<circle cx="{N(x)}" cy="{N(y)}" r="{N(r)}" fill="currentColor" stroke="none"/>""";
 
+    private static string Chrono()
+    {
+        const double cx = 11.4, cy = 12, rayon = 10;
+        // Angle en degrés depuis midi, dans le sens des aiguilles.
+        static string P(double angle, double r) =>
+            FormattableString.Invariant($"{cx + r * Math.Sin(angle * Math.PI / 180):0.###} {cy - r * Math.Cos(angle * Math.PI / 180):0.###}");
+        var tirets = string.Concat(Enumerable.Range(0, 18).Select(i => 11.4 - i * 11.4).Select(a => $"M{P(a, rayon - .75)}L{P(a, rayon + .75)}"));
+        return $"""<g stroke-linecap="butt"><path d="{tirets}" stroke-width=".62"/><path d="M{P(23, rayon)}A{N(rayon)} {N(rayon)} 0 0 1 {P(116, rayon)}" stroke-width="1.25"/>"""
+            + $"""<path d="M{P(240, 4.7)}L{N(cx)} {N(cy)}V6" stroke-width=".72"/><path d="M17.95 13.1 23.55 17.8 16.7 20.3Z" fill="currentColor" stroke="none"/></g>""" + Point(cx, cy);
+    }
+
     private static readonly Dictionary<string, string> Formes = new(StringComparer.OrdinalIgnoreCase)
     {
         // Navigation
@@ -53,9 +64,10 @@ public static class Icones
         ["recherche"] = Rond(10.75, 10.75, 7, false) + Trace("m21 21-5.25-5.25"),
         // Aide : une question dans une bulle.
         ["aide"] = Forme("M6.75 3h10.5A3.75 3.75 0 0 1 21 6.75v7.5A3.75 3.75 0 0 1 17.25 18H13l-4.4 3.5a.7.7 0 0 1-1.1-.55V18h-.75A3.75 3.75 0 0 1 3 14.25v-7.5A3.75 3.75 0 0 1 6.75 3Z") + Trace("M9.75 8.4a2.3 2.3 0 0 1 4.5.6c0 1.5-2.25 1.75-2.25 3") + Point(12, 14.6),
-        // Notifications : la cloche sonne (penchée, battant plein).
-        ["cloche"] = """<g transform="rotate(14 12 12)">""" + Forme("M12 3.5c-3.2 0-5.6 2.45-5.6 5.6v2.7c0 1.05-.35 2.05-1 2.9l-.85 1.1c-.6.8-.05 1.95.95 1.95h13c1 0 1.55-1.15.95-1.95l-.85-1.1a4.75 4.75 0 0 1-1-2.9V9.1c0-3.15-2.4-5.6-5.6-5.6Z")
-            + Trace("M12 3.5V2") + """<path d="M9.25 19.5h5.5a2.75 2.4 0 0 1-5.5 0Z" fill="currentColor" stroke="none"/></g>""" + Trace("M2.5 9.5c.15-2 .95-3.8 2.3-5.2"),
+        // Notifications : cloche au trait, posée sur sa barre, battant dessous. Le point rouge est ajouté par la page. À 28 px, la barre tombe sur la grille.
+        ["cloche"] = """<g stroke-width="1.714"><path d="M4.5 17.7c1.9-1 1.5-4.2 1.95-7.2C6.9 7 8.9 4.6 12 4.6s5.1 2.4 5.55 5.9c.45 3 .05 6.2 1.95 7.2M9.4 18.4v.2a2.6 2.6 0 0 0 5.2 0v-.2"/><path d="M2 18h20" stroke-linecap="butt"/></g>""",
+        // Temps qui passe : cadran en tirets, dernier tiers en flèche, deux aiguilles. À partir de 40 px.
+        ["chrono"] = Chrono(),
         ["plus"] = Trace("M12 5v14M5 12h14"),
         ["fleche"] = Trace("M7 17 17 7M8.5 7H17v8.5"),
         ["fleche-bas"] = Trace("M7 7l10 10M17 8.5V17H8.5"),

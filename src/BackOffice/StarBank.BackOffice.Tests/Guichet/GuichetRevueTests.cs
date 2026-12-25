@@ -45,10 +45,36 @@ public class GuichetRevueTests
         public Task<CaisseDuJour> LireCaisseAsync(Guichetier g, CancellationToken ct) => interne.LireCaisseAsync(g, ct);
         public Task<ResultatCaisse> OuvrirCaisseAsync(Guichetier g, decimal f, CancellationToken ct) => interne.OuvrirCaisseAsync(g, f, ct);
         public Task<ResultatCaisse> CloturerCaisseAsync(Guichetier g, decimal e, CancellationToken ct) => interne.CloturerCaisseAsync(g, e, ct);
+        public Task<CaisseDuJour> LireAncienneCaisseAsync(Guichetier g, DateOnly j, CancellationToken ct) => interne.LireAncienneCaisseAsync(g, j, ct);
+        public Task<ResultatCaisse> CloturerAncienneCaisseAsync(Guichetier g, DateOnly j, decimal e, string m, CancellationToken ct) => interne.CloturerAncienneCaisseAsync(g, j, e, m, ct);
         public Task<IReadOnlyList<CompteGuichet>> RechercherComptesAsync(Guichetier g, string? t, CancellationToken ct) => interne.RechercherComptesAsync(g, t, ct);
         public Task<CompteGuichet?> LireCompteAsync(Guichetier g, string n, CancellationToken ct) => interne.LireCompteAsync(g, n, ct);
         public Task<ResultatOperation> EnregistrerAsync(Guichetier g, DemandeOperation d, CancellationToken ct) =>
             throw new ApiCoreException(null, "L'API Core n'a pas répondu à temps.");
+    }
+
+    [Fact]
+    public async Task Une_caisse_oubliee_se_cloture_a_l_ecran_avant_d_ouvrir_celle_du_jour()
+    {
+        await using var usine = new UsineBackOffice();
+        usine.Configuration["ApiCore:Demo:EtatClients"] = "ancienne";
+        var client = usine.Client(RolesApi.Guichetier);
+        const string url = "/Guichet/Caisse";
+        async Task<string> LireAsync(HttpResponseMessage r) => System.Net.WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync());
+
+        var html = await LireAsync(await client.GetAsync(url));
+        Assert.Contains("Clôturer la caisse du ", html);
+        Assert.DoesNotContain("id=\"t-ouvrir\"", html);
+        var jour = System.Text.RegularExpressions.Regex.Match(html, "name=\"JourAncienne\" value=\"([0-9-]+)\"").Groups[1].Value;
+
+        async Task<HttpResponseMessage> CloturerAsync(string motif) => await client.PostAsync(url + "?handler=CloturerAncienne", Formulaires.Champs(
+            await Formulaires.JetonAsync(client, url), ("JourAncienne", jour), ("EspecesAncienne", "2 000 000"), ("MotifAncienne", motif)));
+
+        Assert.Contains("id=\"MotifAncienne-aide\">Pourquoi la caisse n'a pas été clôturée le jour même, en 20 à 500 caractères", (await LireAsync(await CloturerAsync("oubli"))).Replace("champ-aide--err\" ", ""));
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, (await CloturerAsync("Oubli hier soir, espèces recomptées ce matin.")).StatusCode);
+        html = await LireAsync(await client.GetAsync(url));
+        Assert.Contains("id=\"t-ouvrir\"", html);
+        Assert.DoesNotContain("id=\"t-ancienne\"", html);
     }
 
     [Fact]

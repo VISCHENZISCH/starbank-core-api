@@ -172,5 +172,6 @@ public sealed class HttpAdministrationApi(HttpClient http, TimeProvider horloge)
 
     private static EntreeAudit Convertir(EntreeAuditXml e) => new(
         e.Id, Instant(e.Horodatage), string.IsNullOrWhiteSpace(e.Login) ? null : e.Login, e.Action, e.Ressource, e.AdresseIp, e.Resultat,
-        string.IsNullOrWhiteSpace(e.Libelle) ? e.Action : e.Libelle, e.Sensible);
+        string.IsNullOrWhiteSpace(e.Libelle) ? e.Action : e.Libelle, e.Sensible,
+        string.IsNullOrWhiteSpace(e.Motif) ? null : e.Motif);
 }

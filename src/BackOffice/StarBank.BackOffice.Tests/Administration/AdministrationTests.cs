@@ -49,6 +49,17 @@ public class AdministrationTests
     }
 
     [Fact]
+    public async Task Le_motif_se_deplie_dans_la_ligne_et_rien_ne_s_affiche_sans_motif()
+    {
+        await using var usine = new UsineBackOffice();
+        var html = System.Net.WebUtility.HtmlDecode(await (await usine.Client(RolesApi.Administrateur).GetAsync("/Administration/Journal?periode=30j&q=desactiver")).Content.ReadAsStringAsync());
+        Assert.Contains("<summary>Voir le motif</summary><p>Départ de l'employé", html);
+        html = await (await usine.Client(RolesApi.Administrateur).GetAsync("/Administration/Journal?periode=30j&q=statistiques")).Content.ReadAsStringAsync();
+        Assert.Contains("admin/statistiques", html);
+        Assert.DoesNotContain("class=\"motif\"", html);
+    }
+
+    [Fact]
     public async Task Tableau_de_bord_montre_sessions_et_statistiques()
     {
         await using var u = new UsineBackOffice();

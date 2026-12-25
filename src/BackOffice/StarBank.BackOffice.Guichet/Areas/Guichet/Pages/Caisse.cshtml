@@ -52,6 +52,26 @@
             </section>
         }
 
+        @if (vue.Ancienne is { } ancienne)
+        {
+            <section aria-labelledby="t-ancienne" class="sb-carte">
+                <div class="sb-pile">
+                    <h2 id="t-ancienne" class="sb-titre-carte">Clôturer la caisse du @ancienne.Date</h2>
+                    <p class="alerte-attente">Cette caisse n'a pas été clôturée. Une nouvelle caisse ne peut pas s'ouvrir avant.</p>
+                    <p class="sb-meta">Comptez les espèces laissées ce jour-là : l'écart avec les <span class="fw-600 c-ink">@ancienne.Attendues</span> attendus sera enregistré.</p>
+                </div>
+                <form method="post" asp-page-handler="CloturerAncienne" novalidate class="sb-pile-16">
+                    <input type="hidden" name="JourAncienne" value="@ancienne.Jour">
+                    <sb-champ for="EspecesAncienne" libelle="Espèces comptées" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 4 800 000" />
+                    <sb-champ for="MotifAncienne" libelle="Motif (obligatoire)" type="textarea" lignes="3" maxlength="@ReglesGuichet.MotifMax"
+                              aide="@($"Pourquoi la caisse n'a pas été clôturée le jour même, en {ReglesGuichet.MotifMin} à {ReglesGuichet.MotifMax} caractères. Visible dans le journal d'audit.")" />
+                    <div class="sb-fin">
+                        <sb-bouton variante="Principal" type="submit">Clôturer cette caisse</sb-bouton>
+                    </div>
+                </form>
+            </section>
+        }
+
         @if (vue.PeutOuvrir)
         {
             <section aria-labelledby="t-ouvrir" class="sb-carte">

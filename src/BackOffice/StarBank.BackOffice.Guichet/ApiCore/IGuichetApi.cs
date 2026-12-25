@@ -17,13 +17,21 @@ public interface IGuichetApi
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<CaisseDuJour> LireCaisseAsync(Guichetier guichetier, CancellationToken ct);
 
-    /// <summary>Ouvre la caisse du jour avec ce fonds (de 0 à <see cref="ReglesGuichet.FondsMaximum"/>). Refus si elle a déjà été ouverte aujourd'hui.</summary>
+    /// <summary>Ouvre la caisse du jour avec ce fonds (de 0 à <see cref="ReglesGuichet.FondsMaximum"/>). Refus si elle a déjà été ouverte aujourd'hui, ou si celle d'un jour passé n'est pas clôturée.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur inattendue.</exception>
     Task<ResultatCaisse> OuvrirCaisseAsync(Guichetier guichetier, decimal fonds, CancellationToken ct);
 
     /// <summary>Clôture la caisse du jour avec les espèces comptées. Refus si elle n'est pas ouverte ou déjà clôturée.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur inattendue.</exception>
     Task<ResultatCaisse> CloturerCaisseAsync(Guichetier guichetier, decimal especesComptees, CancellationToken ct);
+
+    /// <summary>Caisse d'un jour passé, avec ses opérations : celle que <see cref="CaisseDuJour.AncienneOuverte"/> signale.</summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<CaisseDuJour> LireAncienneCaisseAsync(Guichetier guichetier, DateOnly jour, CancellationToken ct);
+
+    /// <summary>Clôture tardive d'une caisse oubliée. Motif de <see cref="ReglesGuichet.MotifMin"/> à <see cref="ReglesGuichet.MotifMax"/> caractères, noté dans l'audit.</summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur inattendue.</exception>
+    Task<ResultatCaisse> CloturerAncienneCaisseAsync(Guichetier guichetier, DateOnly jour, decimal especesComptees, string motif, CancellationToken ct);
 
     /// <summary>Comptes dont le numéro ou le titulaire contient le texte (sans tenir compte de la casse ni des accents) ; tous si texte nul.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
@@ -129,6 +137,7 @@ public enum StatutCaisse { NonOuverte, Ouverte, Cloturee }
 /// <param name="FondsOuverture">Espèces remises au guichetier à l'ouverture (0 tant que la caisse n'est pas ouverte).</param>
 /// <param name="EspecesComptees">Renseignées à la clôture.</param>
 /// <param name="EspecesAttenduesCloture">Espèces attendues, figées par l'API à la clôture : l'écart ne bouge plus ensuite.</param>
+/// <param name="AncienneOuverte">Plus ancien jour passé dont la caisse est restée ouverte : à clôturer avant d'ouvrir celle du jour.</param>
 public sealed record CaisseDuJour(
     DateOnly Jour,
     StatutCaisse Statut,
@@ -137,7 +146,8 @@ public sealed record CaisseDuJour(
     DateTimeOffset? OuverteLe = null,
     DateTimeOffset? ClotureeLe = null,
     decimal? EspecesComptees = null,
-    decimal? EspecesAttenduesCloture = null);
+    decimal? EspecesAttenduesCloture = null,
+    DateOnly? AncienneOuverte = null);
 
 /// <summary>Réponse à l'ouverture ou à la clôture : la caisse mise à jour, ou le refus de l'API en français.</summary>
 public sealed record ResultatCaisse(CaisseDuJour? Caisse, string? Refus = null)

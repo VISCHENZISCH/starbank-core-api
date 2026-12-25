@@ -225,6 +225,24 @@ public class ClientsContreApiTests
         Assert.Equal((StatutCaisse.Cloturee, 3_010_000m), (cloture.Caisse!.Statut, cloture.Caisse.EspecesAttenduesCloture));
         Assert.Contains(cloture.Caisse.Operations, o => o.Statut == StatutOperationGuichet.Rejetee);
 
+        // Caisse d'un jour passé restée ouverte : signalée, puis clôturée avec un motif.
+        var veille = jour.AddDays(-1);
+        await api.BaseAsync(async db =>
+        {
+            db.Caisses.Add(new StarBank.Domain.Entities.Caisse { GuichetierId = employeGuichet.Id, Jour = veille, FondsOuverture = 500_000m, OuverteLe = api.Horloge.GetUtcNow().UtcDateTime.AddDays(-1) });
+            return await db.SaveChangesAsync();
+        });
+        Assert.Equal(veille, (await guichet.LireCaisseAsync(guichetier, Ct)).AncienneOuverte);
+        Assert.Equal((veille, 500_000m), ((await guichet.LireAncienneCaisseAsync(guichetier, veille, Ct)).Jour, (await guichet.LireAncienneCaisseAsync(guichetier, veille, Ct)).FondsOuverture));
+        Assert.Equal(StatutCaisse.Cloturee, (await guichet.CloturerAncienneCaisseAsync(guichetier, veille, 500_000m, Motif, Ct)).Caisse!.Statut);
+        Assert.Null((await guichet.LireCaisseAsync(guichetier, Ct)).AncienneOuverte);
+
+        var (_, httpAdmin) = await ConnecterAsync(api, "admin.audit", Role.Administrateur);
+        var audit = await new HttpAdministrationApi(httpAdmin, api.Horloge).RechercherAuditAsync(
+            new RechercheAudit(PeriodeAudit.Aujourdhui, FiltreAudit.Tous, "cloturer", 1, 20), Ct);
+        Assert.Contains(audit.Entrees, e => e.Motif == Motif);
+        Assert.Contains(audit.Entrees, e => e.Motif is null);
+
         espionGuichet.ToutAEteAppele();
         espionCompta.ToutAEteAppele();
     }

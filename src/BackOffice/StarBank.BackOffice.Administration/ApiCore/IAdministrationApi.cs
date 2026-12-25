@@ -127,7 +127,8 @@ public sealed record EchecsConnexion(int TotalEchecs, int TotalBloquees, IReadOn
 /// <param name="Sensible">Décision irréversible, acte de sécurité ou d'habilitation, export ; ou refus 403 / 429 (401 à la connexion).</param>
 /// <param name="Login">Nul quand l'appel n'est pas authentifié (connexion échouée d'un identifiant inconnu).</param>
 /// <param name="Resultat">Code HTTP de la réponse (« 200 », « 401 »…).</param>
-public sealed record EntreeAudit(Guid Id, DateTimeOffset Horodatage, string? Login, string Action, string Ressource, string AdresseIp, string Resultat, string Libelle, bool Sensible);
+/// <param name="Motif">Motif saisi pour une action sensible ; nul quand il n'y en a pas.</param>
+public sealed record EntreeAudit(Guid Id, DateTimeOffset Horodatage, string? Login, string Action, string Ressource, string AdresseIp, string Resultat, string Libelle, bool Sensible, string? Motif = null);
 
 public enum PeriodeAudit { Aujourdhui, SeptJours, TrenteJours }
 

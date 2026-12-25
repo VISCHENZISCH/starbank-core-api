@@ -111,6 +111,65 @@ public class GuichetTests
         await AssertRefusAsync(await c.OperationAsync(Guid.NewGuid(), "Depot", 10_000m), "CaisseFermee");
     }
 
+    /// <summary>Caisse ouverte la veille avec un dépôt, puis oubliée.</summary>
+    private static async Task<(ContexteGuichet Contexte, string Veille)> OublierAsync()
+    {
+        var c = await ContexteGuichet.CreerAsync();
+        await c.OuvrirEtVerifierAsync(1_000_000m);
+        Assert.Equal(HttpStatusCode.Created, (await c.OperationAsync(Guid.NewGuid(), "Depot", 10_000m)).StatusCode);
+        var veille = UsineApi.Valeur(await UsineApi.LireXmlAsync(await c.Guichet.GetAsync("api/guichet/caisse")), "Jour")!;
+        c.Usine.Horloge.Avancer(TimeSpan.FromDays(1));
+        var client = c.Usine.ClientXml(await c.Usine.ConnexionCompleteAsync("guichet.01"));
+        c.Guichet.DefaultRequestHeaders.Authorization = client.DefaultRequestHeaders.Authorization;
+        return (c, veille);
+    }
+
+    private static StringContent ClotureTardive(string jour, string? motif) =>
+        UsineApi.Xml($"<ClotureCaisse><EspecesComptees>1000000</EspecesComptees><Jour>{jour}</Jour>{(motif is null ? "" : $"<Motif>{motif}</Motif>")}</ClotureCaisse>");
+
+    [Fact]
+    public async Task Une_caisse_oubliee_se_cloture_avant_d_en_ouvrir_une_nouvelle()
+    {
+        var (c, veille) = await OublierAsync();
+        await using var _ = c;
+        const string motif = "Oubli de clôture hier soir, espèces recomptées ce matin.";
+
+        await AssertRefusAsync(await c.OuvrirAsync(), "AncienneCaisseOuverte");
+        Assert.Equal(veille, UsineApi.Valeur(await UsineApi.LireXmlAsync(await c.Guichet.GetAsync("api/guichet/caisse")), "AncienneOuverte"));
+
+        var reponse = await c.Guichet.PostAsync("api/guichet/caisse/cloturer", ClotureTardive(veille, motif));
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+        var xml = await UsineApi.LireXmlAsync(reponse);
+        Assert.Equal((veille, "Cloturee"), (UsineApi.Valeur(xml, "Jour"), UsineApi.Valeur(xml, "Statut")));
+        // Fonds + dépôt de la veille : les opérations du bon jour.
+        Assert.Equal(1_010_000m, decimal.Parse(UsineApi.Valeur(xml, "EspecesAttenduesCloture")!, System.Globalization.CultureInfo.InvariantCulture));
+
+        await AssertRefusAsync(await c.Guichet.PostAsync("api/guichet/caisse/cloturer", ClotureTardive(veille, motif)), "CaisseCloturee");
+        await c.OuvrirEtVerifierAsync();
+        Assert.Null(UsineApi.Valeur(await UsineApi.LireXmlAsync(await c.Guichet.GetAsync("api/guichet/caisse")), "AncienneOuverte"));
+
+        // Le motif et le jour se retrouvent dans le journal d'audit, lu par un administrateur.
+        await c.Usine.AjouterEmployeAsync("admin.01", StarBank.Domain.Enums.Role.Administrateur);
+        var admin = c.Usine.ClientXml(await c.Usine.ConnexionCompleteAsync("admin.01"));
+        var journal = await UsineApi.LireXmlAsync(await admin.GetAsync("api/audit?q=cloturer"));
+        var entree = Assert.Single(journal.Elements("EntreeAudit"), e => UsineApi.Valeur(e, "Resultat") == "200");
+        Assert.Equal(motif, UsineApi.Valeur(entree, "Motif"));
+        Assert.Contains("caisse du " + veille, UsineApi.Valeur(entree, "Ressource"));
+        Assert.All((await UsineApi.LireXmlAsync(await admin.GetAsync("api/audit?q=connexion"))).Elements("EntreeAudit"), e => Assert.Null(e.Element("Motif")));
+    }
+
+    [Fact]
+    public async Task Une_cloture_tardive_exige_un_motif_et_un_jour_valable()
+    {
+        var (c, veille) = await OublierAsync();
+        await using var _ = c;
+
+        foreach (var (jour, motif) in new (string, string?)[] { (veille, null), (veille, "trop court"), ("hier", OutilsGuichet.MotifLong) })
+            Assert.Equal(HttpStatusCode.BadRequest, (await c.Guichet.PostAsync("api/guichet/caisse/cloturer", ClotureTardive(jour, motif))).StatusCode);
+        await AssertRefusAsync(await c.Guichet.PostAsync("api/guichet/caisse/cloturer", ClotureTardive("2020-01-01", OutilsGuichet.MotifLong)), "CaisseFermee");
+        await AssertRefusAsync(await c.OuvrirAsync(), "AncienneCaisseOuverte");
+    }
+
     [Fact]
     public async Task Les_especes_comptees_negatives_sont_refusees_en_400()
     {

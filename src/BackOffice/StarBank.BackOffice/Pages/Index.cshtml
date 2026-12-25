@@ -2,6 +2,7 @@
 @model IndexModel
 @{
     ViewData["Title"] = "Tableau de bord";
+    ViewData["Fil"] = RolesApi.Libelle(RolesApi.Conseiller); // l'espace ouvert, aussi pour un administrateur : comme dans le menu
 }
 @*
     Les formulaires de la zone (période, échelle, actualiser) héritent de ces attributs htmx :

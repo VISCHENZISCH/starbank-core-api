@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 25 décembre 2026.
 
-**Aucune correction n'est commencée.** Elles démarrent sur décision du responsable du projet.
+**Première série de corrections faite :** C1, C2 et C7. C3 attend son premier passage sur GitHub. Suite prévue : C5, C6 et C4.
 
 ## Comment s'en servir
 
@@ -17,13 +17,13 @@ Dernière mise à jour : 25 décembre 2026.
 |---|---|---|---|---|
 | E1 | Sauvegarder la base et les secrets | 1 | À faire | Jules, felix |
 | E2 | Tester un parcours bancaire complet | 1 | À faire | felix |
-| C1 | Clôturer une caisse oubliée la veille | 1 | À faire | Développement |
-| C2 | Afficher le motif dans le journal d'audit | 1 | À faire | Développement |
-| C3 | Lancer les tests automatiquement sur GitHub | 1 | À faire | Développement |
+| C1 | Clôturer une caisse oubliée la veille | 1 | Fait | Développement |
+| C2 | Afficher le motif dans le journal d'audit | 1 | Fait | Développement |
+| C3 | Lancer les tests automatiquement sur GitHub | 1 | En cours | Développement |
 | C4 | Envoyer de vrais e-mails | 2 | À faire | Développement, Jules |
 | C5 | Enregistrer l'action et son audit ensemble | 2 | À faire | Développement |
 | C6 | Garantir qu'il reste toujours un administrateur | 2 | À faire | Développement |
-| C7 | Fil d'Ariane du tableau de bord | 3 | À décider | Responsable du projet |
+| C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Rapprochements comptables | 3 | À faire | Développement |
 | C9 | Graphique des connexions des employés | 3 | À faire | Développement |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
@@ -63,10 +63,12 @@ Dernière mise à jour : 25 décembre 2026.
 
 **Terminé quand :**
 
-- [ ] l'ouverture est refusée tant qu'une ancienne caisse est ouverte ;
-- [ ] l'écran propose de clôturer cette caisse, avec sa date ;
-- [ ] l'écart est calculé sur les opérations du bon jour ;
-- [ ] la clôture tardive demande un motif, visible dans l'audit.
+- [x] l'ouverture est refusée tant qu'une ancienne caisse est ouverte ;
+- [x] l'écran propose de clôturer cette caisse, avec sa date ;
+- [x] l'écart est calculé sur les opérations du bon jour ;
+- [x] la clôture tardive demande un motif, visible dans l'audit.
+
+**Fait (option A).** Reste l'option C, pour clôturer la caisse d'un guichetier absent.
 
 ### C2. Afficher le motif dans le journal d'audit
 
@@ -79,9 +81,11 @@ Dernière mise à jour : 25 décembre 2026.
 
 **Terminé quand :**
 
-- [ ] le motif apparaît dans le détail d'une action ;
-- [ ] une action sans motif n'affiche rien de vide ;
-- [ ] le test de contrat entre le back-office et l'API couvre ce champ.
+- [x] le motif apparaît dans le détail d'une action ;
+- [x] une action sans motif n'affiche rien de vide ;
+- [x] le test de contrat entre le back-office et l'API couvre ce champ.
+
+**Fait (option A).** L'export signé ne contient pas le motif : son empreinte ne le couvre pas, et les anciens exports restent vérifiables.
 
 ### C3. Lancer les tests automatiquement sur GitHub
 
@@ -97,6 +101,8 @@ Dernière mise à jour : 25 décembre 2026.
 - [ ] les tests de l'API, du back-office et des contrats se lancent à chaque push ;
 - [ ] un échec est visible sur le commit ;
 - [ ] les bibliothèques vulnérables sont signalées.
+
+**Écrit :** `.github/workflows/tests.yml`. Les cases se cochent après le premier passage réussi sur GitHub.
 
 On n'envoie à Jules que des commits dont les tests sont verts.
 
@@ -158,6 +164,8 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 |---|---|
 | **A. Afficher l'espace ouvert, donc « Conseiller » (conseillé)** | Le fil d'Ariane et le menu disent la même chose |
 | B. Garder le métier de l'employé | Rien à changer |
+
+**Fait (option A).**
 
 ### C8. Rapprochements comptables
 
@@ -373,3 +381,5 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | Page de connexion refaite : photo d'immeuble en gris, séparation orange en biais, slogan et atouts |
 | 25/12/2026 | Images rondes à la place des initiales : 20 dessins, choix du dessin ou envoi de sa photo dans « Mes paramètres ». Nouvelle table `Avatars` dans l'API : migration à appliquer avant la mise en ligne |
 | 25/12/2026 | Bas du menu : temps de session restant bien visible (anneau et grand chiffre) ; icônes notifications, verrouillage et aide redessinées |
+| 25/12/2026 | Corrections C1 (caisse oubliée), C2 (motif dans le journal d'audit) et C7 (fil d'Ariane) faites, sans migration ; C3 (tests sur GitHub) écrit, à confirmer au premier push |
+| 25/12/2026 | Icônes redessinées : chrono dans l'anneau de fin de session, cloche au trait avec point rouge |
