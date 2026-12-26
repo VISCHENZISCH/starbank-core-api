@@ -26,16 +26,18 @@ public sealed class UsinePostgres : UsineApi
 {
     private const string Variable = "STARBANK_TEST_POSTGRES";
 
-    private static string? Serveur => Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } v ? v : null;
+    internal static string? Serveur => Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } v ? v : null;
 
     internal static string? RaisonIgnore => Serveur is null ? $"Demande PostgreSQL ({Variable}) : lancé par GitHub Actions." : null;
 
     private UsinePostgres() => Configuration["ConnectionStrings:StarBank"] =
         new NpgsqlConnectionStringBuilder(Serveur) { Database = "starbank_test_" + Guid.NewGuid().ToString("N") }.ConnectionString;
 
-    public static async Task<UsinePostgres> CreerAsync(Action<IServiceCollection>? services = null)
+    /// <param name="portail">Connexion à db-portail, quand le test relie les deux bases.</param>
+    public static async Task<UsinePostgres> CreerAsync(Action<IServiceCollection>? services = null, string? portail = null)
     {
         var usine = new UsinePostgres { ServicesSupplementaires = services };
+        if (portail is not null) usine.Configuration["ConnectionStrings:Portail"] = portail;
         await usine.BaseAsync(async db => { await db.Database.MigrateAsync(); return 0; });
         return usine;
     }

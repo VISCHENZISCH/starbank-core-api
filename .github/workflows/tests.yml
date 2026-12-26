@@ -72,6 +72,10 @@ jobs:
       - run: dotnet test src/ApiCore/StarBank.Api.Tests --configuration Release --filter "FullyQualifiedName~TransactionsPostgresTests"
         env:
           STARBANK_TEST_POSTGRES: Host=localhost;Username=postgres;Password=jetable
+      # CoreSync entre deux vraies bases, avec les rôles et les droits du serveur.
+      - run: dotnet test src/StarBank.Contrats.Tests --configuration Release --filter "FullyQualifiedName~PortailPostgresTests"
+        env:
+          STARBANK_TEST_POSTGRES: Host=localhost;Username=postgres;Password=jetable
 
   redis:
     name: Cache du back-office sur Redis

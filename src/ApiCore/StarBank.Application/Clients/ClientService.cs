@@ -4,6 +4,7 @@ using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
 using StarBank.Application.Conseil;
 using StarBank.Application.Courriels;
+using StarBank.Application.Ouvertures;
 using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
@@ -21,6 +22,7 @@ public class ClientService(
     public const string CodeComptePrincipalIncoherent = "ComptePrincipalIncoherent";
     public const string CodeCoordonneesInchangees = "CoordonneesInchangees";
     public const string CodePrenomRequis = "PrenomRequis";
+    public const string CodeDemandeParticulier = "DemandeParticulier";
 
     public const string ChampTelephone = "téléphone";
     public const string ChampEmail = "e-mail";
@@ -67,9 +69,10 @@ public class ClientService(
     /// Crée le client et son compte principal. Avec une clé d'idempotence déjà vue, renvoie le client créé la première fois
     /// (Cree = false) ; avec la même clé et un autre contenu : refus CleUtilisee. Règles : un particulier a un prénom et une pièce,
     /// un professionnel un RCCM, et le compte principal est Professionnel si et seulement si le client l'est. Puis doublons
-    /// (téléphone, e-mail, pièce) : 409 avec le client existant.
+    /// (téléphone, e-mail, pièce) : 409 avec le client existant. Depuis une demande du site, l'accès en ligne est ouvert et le code
+    /// envoyé dans le même enregistrement ; la référence de la demande est rendue pour l'audit.
     /// </summary>
-    public async Task<(ClientDto Client, bool Cree)> CreerAsync(NouveauClientRequest req, ActeurConseil acteur, Guid? cle, CancellationToken ct)
+    public async Task<(ClientDto Client, bool Cree, string? Demande)> CreerAsync(NouveauClientRequest req, ActeurConseil acteur, Guid? cle, CancellationToken ct)
     {
         var conseillerId = ResoudreConseiller(req.ConseillerId, acteur);
         var prenom = (req.Prenom ?? string.Empty).Trim();
@@ -77,7 +80,7 @@ public class ClientService(
         var email = req.Email?.Trim() ?? string.Empty;
 
         if (cle is { } k && await TrouverParCleAsync(k, ct) is { } existant)
-            return (RejouerCreation(existant, req, prenom, telephone, conseillerId), false);
+            return (RejouerCreation(existant, req, prenom, telephone, conseillerId), false, null);
 
         await VerifierConseillerAsync(conseillerId, ct);
 
@@ -88,6 +91,8 @@ public class ClientService(
         if ((req.Type == TypeClient.Professionnel) != (req.TypeComptePrincipal == TypeCompte.Professionnel))
             throw new DomainException("Le compte principal ne correspond pas au type de client.", CodeComptePrincipalIncoherent);
 
+        var demande = req.DemandeId is { } demandeId ? await ChargerDemandeAsync(demandeId, req.Type, email, ct) : null;
+
         var empreinte = req.TypePiece is not null ? empreintes.Calculer(Texte.NumeroPiece(req.NumeroPiece)) : null;
         await VerifierDoublonsAsync(telephone, email, empreinte, acteur.PorteeAction(), null, ct);
 
@@ -96,6 +101,7 @@ public class ClientService(
         {
             NumeroClient = Generateur.NumeroClient(),
             Nom = req.Nom.Trim(),
+            Civilite = req.Type == TypeClient.Particulier ? req.Civilite : null,
             Prenom = prenom,
             Email = email,
             Telephone = telephone,
@@ -122,6 +128,12 @@ public class ClientService(
         });
 
         db.Clients.Add(client);
+        if (demande is not null)
+        {
+            demande.Accepter(client.Id, acteur.Id, maintenant);
+            db.AccesEnLigne.Add(new AccesEnLigne { ClientId = client.Id, Etat = EtatAcces.Actif, ActiveLe = maintenant });
+            courriels.Ajouter(TypeCourriel.CodeActivation, client.Id, email);
+        }
         try
         {
             await db.SaveChangesAsync(ct);
@@ -129,13 +141,22 @@ public class ClientService(
         catch (DbUpdateException) when (cle is { } cleDejaVue)
         {
             // Deux envois simultanés avec la même clé : l'index unique a refusé le second, qui reçoit le client du premier.
-            db.Clients.Entry(client).State = EntityState.Detached;
-            foreach (var compte in client.Comptes) db.Comptes.Entry(compte).State = EntityState.Detached;
+            db.ChangeTracker.Clear(); // client, compte, demande, accès et e-mail du second envoi
             if (await TrouverParCleAsync(cleDejaVue, ct) is { } premier)
-                return (RejouerCreation(premier, req, prenom, telephone, conseillerId), false);
+                return (RejouerCreation(premier, req, prenom, telephone, conseillerId), false, null);
             throw;
         }
-        return (ClientDto.From(client, avecComptes: true), true);
+        return (ClientDto.From(client, avecComptes: true), true, demande?.Reference);
+    }
+
+    private async Task<DemandeOuverture> ChargerDemandeAsync(Guid id, TypeClient type, string email, CancellationToken ct)
+    {
+        var demande = await OuvertureService.ChargerAsync(db, id, ct);
+        if (type != TypeClient.Particulier)
+            throw new DomainException("Une demande faite sur le site ouvre un compte de particulier.", CodeDemandeParticulier);
+        if (email.Length == 0)
+            throw new DomainException("L'adresse e-mail est obligatoire : le client y reçoit son numéro et son code d'activation.", ConseilService.CodeCourrielManquant);
+        return demande;
     }
 
     /// <summary>

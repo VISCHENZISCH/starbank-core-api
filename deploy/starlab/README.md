@@ -23,6 +23,11 @@ elle est servie en **HTTPS sur 10.10.20.20:443 par nginx + ASP.NET Core**, et se
 | `compose.intranet-rh.yml` | Back-office et son cache Redis : trois services qui **remplacent** le bloc `intranet-rh` (partie 6) |
 | `nginx-intranet-rh.conf` | Config du nginx TLS devant le back-office |
 | `creer-certificat-intranet-rh.sh` | Certificat de 10.10.30.10, signé par la même autorité interne |
+| `PORTAIL.md` | Mettre l'espace client en ligne, étape par étape, une fois tout le reste vérifié |
+| `compose.svc-portail.yml` | Portail client et sa base : services qui **remplacent** les blocs `svc-portail` et `db-portail` |
+| `nginx-svc-portail.conf`, `creer-certificat-svc-portail.sh` | TLS devant le portail |
+| `db-portail-roles.sql` | Rôles et droits de `db-portail`, à lancer avant ses migrations |
+| `portail.env.exemple`, `portail-migrations.env.exemple` | Modèles des connexions du portail et de ses migrations |
 
 L'image est construite par Docker directement depuis le dépôt public GitHub (`src/ApiCore/Dockerfile`), à un
 commit épinglé : rien à cloner, et aucun secret dans l'image.
@@ -337,9 +342,9 @@ colonne dont elle a besoin.
    (`starbank-web/deploy/nginx/starbank.conf`) enverrait `/api/` du site vers `api-bancaire` : la connexion des
    employés, l'administration et l'export du journal d'audit deviendraient accessibles depuis Internet. Il ne
    faut pas l'activer : la topologie v2 n'a aucun flux de la DMZ vers le Core.
-2. **`core_sync` (flux 5) n'existe pas encore.** La topologie prévoit que l'API pousse une projection vers
-   `db-portail`. Rien de tel n'est écrit aujourd'hui : c'est une fonction à concevoir (données, fréquence, rôle
-   sur `db-portail`).
+2. **CoreSync (flux 5) est facultatif.** Sans `ConnectionStrings__Portail` ni `Portail__CleCodes`, l'API marche sans espace
+   client. Avec les deux, elle met à jour `db-portail` toutes les 10 secondes. Si `db-portail` s'arrête, l'API continue et
+   réessaie chaque minute. Mise en place : `PORTAIL.md`.
 3. **Journaux (flux 8).** L'API écrit ses journaux sur la sortie standard. L'envoi vers `logs` (10.10.50.30:514)
    se fera plutôt par le pilote de journaux de Docker (`logging: driver: syslog`), une fois MGMT en place.
 

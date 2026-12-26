@@ -194,6 +194,52 @@ public class ClientsContreApiTests
         espionTableau.ToutAEteAppele();
     }
 
+    /// <summary>Demande faite sur le site, telle que CoreSync l'enregistre.</summary>
+    internal static StarBank.Domain.Entities.DemandeOuverture Ouverture(UsineApi api, string reference) => new()
+    {
+        Id = Guid.NewGuid(), Reference = reference, Pays = "bj", Civilite = StarBank.Domain.Enums.Civilite.Madame, Prenom = "Awa", Nom = "Dossou",
+        DateNaissance = new DateOnly(1990, 5, 17), Email = "awa@test.bj", Telephone = "2290197112233", Ville = "Cotonou",
+        VersionAccords = "2026-12", RecueLe = api.Horloge.GetUtcNow().UtcDateTime
+    };
+
+    [Fact]
+    public async Task Demandes_d_ouverture()
+    {
+        await using var api = new UsineApi();
+        var (employe, http) = await ConnecterAsync(api, "conseil.01", Role.Conseiller);
+        var (ouvertures, espion) = Espion<IOuverturesApi>.Autour(new HttpOuverturesApi(http, api.Horloge));
+        var (aCreer, aRefuser) = (Ouverture(api, "DEM-CREER"), Ouverture(api, "DEM-REFUSER"));
+        await api.BaseAsync(async db => { db.DemandesOuverture.AddRange(aCreer, aRefuser); return await db.SaveChangesAsync(); });
+
+        Assert.Equal(2, await ouvertures.CompterAsync(Ct));
+        var liste = await ouvertures.ListerAsync(Ct);
+        Assert.Equal((2, 2), (liste.Total, liste.Demandes.Count));
+        var lue = await ouvertures.LireAsync(aCreer.Id, Ct);
+        Assert.Equal(new Ouverture(aCreer.Id, "DEM-CREER", StarBank.BackOffice.Conseil.ApiCore.Civilite.Madame, "Awa", "Dossou", new DateOnly(1990, 5, 17),
+            "awa@test.bj", "2290197112233", "Cotonou", new DateTimeOffset(aCreer.RecueLe, TimeSpan.Zero)), lue);
+        Assert.Null(await ouvertures.LireAsync(Guid.NewGuid(), Ct));
+
+        Assert.Equal(ResultatAcces.Fait, await ouvertures.RefuserAsync(aRefuser.Id, Motif, Ct));
+        Assert.Equal(ResultatAcces.SansEffet, await ouvertures.RefuserAsync(aRefuser.Id, Motif, Ct));
+        Assert.Equal(ResultatAcces.Introuvable, await ouvertures.RefuserAsync(Guid.NewGuid(), Motif, Ct));
+
+        // Créer le client accepte la demande et ouvre son accès en ligne.
+        var conseil = new HttpClientsApi(http, api.Horloge);
+        var moi = new Acteur(employe.Id, employe.Login);
+        var demande = new DemandeClient(Guid.NewGuid(), TypeClient.Particulier, "Awa", "Dossou", new DateOnly(1990, 5, 17), PieceIdentite.Passeport,
+            "AB123456", null, "+229 01 97 11 22 33", "awa@test.bj", "Cotonou", TypeCompte.Courant, "XOF",
+            StarBank.BackOffice.Conseil.ApiCore.Civilite.Madame, aCreer.Id);
+        var cree = await conseil.CreerClientAsync(moi, demande, Ct);
+        Assert.Equal(IssueCreationClient.Cree, cree.Issue);
+        Assert.Equal(AccesEnLigne.Actif, (await conseil.LireFicheAsync(moi, cree.ClientId!.Value, Ct))!.Acces.Etat);
+        Assert.Equal(0, await ouvertures.CompterAsync(Ct));
+
+        var tropTard = await conseil.CreerClientAsync(moi, demande with { Cle = Guid.NewGuid(), Telephone = "+229 01 97 11 22 44", NumeroPiece = "ZZ999999" }, Ct);
+        Assert.Equal(IssueCreationClient.Refuse, tropTard.Issue);
+        Assert.Contains("déjà", tropTard.Refus);
+        espion.ToutAEteAppele();
+    }
+
     [Fact]
     public async Task Guichet_puis_comptabilite()
     {

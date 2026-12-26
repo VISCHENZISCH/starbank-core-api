@@ -13,7 +13,7 @@ public record DemandeConnexion(string? NumeroClient, string? MotDePasse);
 public record DemandeCode(string? Code);
 
 /// <summary>État de la connexion : le site choisit l'écran à montrer d'après l'étape (null : pas de session).</summary>
-public record EtatSession(EtapeSession? Etape, string? Prenom = null, string? Nom = null, int? InactiviteSecondes = null);
+public record EtatSession(EtapeSession? Etape, Civilite? Civilite = null, string? Prenom = null, string? Nom = null, int? InactiviteSecondes = null);
 
 /// <summary>Les seules adresses que le navigateur appelle, en JSON.</summary>
 public static class RoutesPortail
@@ -29,7 +29,7 @@ public static class RoutesPortail
             if (http.Features.Get<SessionClient>() is not { } session) return new EtatSession(null);
             if (session.Etape != EtapeSession.Ouverte) return new EtatSession(session.Etape);
             var client = await db.Clients.AsNoTracking().FirstAsync(c => c.Id == session.ClientId, ct);
-            return new EtatSession(session.Etape, client.Prenom, client.Nom, (int)ServiceSessions.Inactivite.TotalSeconds);
+            return new EtatSession(session.Etape, client.Civilite, client.Prenom, client.Nom, (int)ServiceSessions.Inactivite.TotalSeconds);
         }).AllowAnonymous();
 
         bff.MapPost("/demandes", async ([FromBody] SaisieDemande saisie, ServiceDemandes demandes, CancellationToken ct) =>

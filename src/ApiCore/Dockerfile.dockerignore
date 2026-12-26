@@ -11,9 +11,10 @@
 docs/
 d.mf
 
-# Tests et back-office : hors de l'image de l'API.
+# Tests, back-office et portail : hors de l'image de l'API.
 src/ApiCore/StarBank.Api.Tests/
 src/BackOffice/
+src/Portail/
 src/StarBank.Contrats.Tests/
 
 # Secrets et configuration locale : jamais dans une image.

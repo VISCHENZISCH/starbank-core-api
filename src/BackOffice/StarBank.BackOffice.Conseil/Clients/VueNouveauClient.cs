@@ -12,7 +12,8 @@ public sealed record ChoixVue(string Code, string Libelle, bool Choisi, string? 
 /// <summary>Valeurs du formulaire, telles que saisies (chaînes brutes, réaffichées en cas d'erreur).</summary>
 public sealed record SaisieClient(
     string? Prenom, string? Nom, string? DateNaissance, string? Piece, string? NumeroPiece,
-    string? RaisonSociale, string? Rccm, string? Telephone, string? Email, string? Adresse, string? Compte, bool PieceVerifiee);
+    string? RaisonSociale, string? Rccm, string? Telephone, string? Email, string? Adresse, string? Compte, bool PieceVerifiee,
+    string? Civilite = null, Guid? Demande = null);
 
 /// <summary>Demande validée, prête pour l'API ; ou la liste des erreurs par champ.</summary>
 public sealed record ValidationClient(DemandeClient? Demande, IReadOnlyDictionary<string, string> Erreurs);
@@ -78,6 +79,8 @@ public sealed class VueNouveauClient
 
     public static string CodeCompte(TypeCompte t) => DefinitionsComptes.First(d => d.Type == t).Code;
     public static string LibelleCompte(TypeCompte t) => "Compte " + DefinitionsComptes.First(d => d.Type == t).Libelle.ToLowerInvariant();
+
+    public static Civilite? LireCivilite(string? code) => Enum.GetValues<Civilite>().Where(c => c.ToString() == code).Select(c => (Civilite?)c).FirstOrDefault();
 
     // ---------- Lecture des champs ----------
 
@@ -156,6 +159,7 @@ public sealed class VueNouveauClient
 
         var email = Nettoyer(s.Email)?.ToLowerInvariant();
         if (email is not null && !AdresseCourriel.Valide(email)) e[nameof(SaisieClient.Email)] = AdresseCourriel.Erreur;
+        else if (email is null && s.Demande is not null) e[nameof(SaisieClient.Email)] = "Saisissez l'e-mail : le client y reçoit son numéro et son code d'activation.";
 
         var adresse = Nettoyer(s.Adresse);
         if (adresse is null) e[nameof(SaisieClient.Adresse)] = "Saisissez l'adresse : ville et quartier.";
@@ -171,7 +175,8 @@ public sealed class VueNouveauClient
 
         if (e.Count > 0) return new ValidationClient(null, e);
         return new ValidationClient(new DemandeClient(cle, type, prenom, nom, naissance, piece, numeroPiece, rccm,
-            telephone!, email, adresse!, compte!.Value, Devise), e);
+            telephone!, email, adresse!, compte!.Value, Devise,
+            type == TypeClient.Particulier ? LireCivilite(s.Civilite) : null, s.Demande), e);
     }
 
     // ---------- Mise en forme ----------
@@ -202,5 +207,5 @@ public sealed class VueNouveauClient
     /// <summary>Ligne d'identité de la fenêtre de vérification.</summary>
     public static string Identite(DemandeClient d) => d.Type == TypeClient.Professionnel
         ? $"Professionnel · RCCM {d.Rccm}"
-        : $"Particulier · né(e) le {d.DateNaissance!.Value.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)} · {LibellePiece(d.Piece!.Value)} {d.NumeroPiece}";
+        : $"Particulier · {(d.Civilite is { } c ? c + " · " : "")}né(e) le {d.DateNaissance!.Value.ToString("dd'/'MM'/'yyyy", CultureInfo.InvariantCulture)} · {LibellePiece(d.Piece!.Value)} {d.NumeroPiece}";
 }

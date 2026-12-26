@@ -43,6 +43,7 @@ RUN dotnet tool install --tool-path /outils dotnet-ef --version ${EF_VERSION}
 RUN /outils/dotnet-ef migrations bundle \
         --project src/ApiCore/StarBank.Infrastructure \
         --startup-project src/ApiCore/StarBank.Api \
+        --context StarBankDbContext \
         --configuration Release \
         --output /migrations/efbundle
 

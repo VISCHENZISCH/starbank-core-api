@@ -4,10 +4,12 @@ using StarBank.Api.Audit;
 using StarBank.Api.Controle;
 using StarBank.Api.Courriels;
 using StarBank.Api.Filters;
+using StarBank.Api.Portail;
 using StarBank.Api.Securite;
 using StarBank.Application;
 using StarBank.Infrastructure;
 using StarBank.Infrastructure.Persistence;
+using StarBank.Infrastructure.Portail;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -31,6 +33,7 @@ builder.Services.AddAuthentificationEmployes(builder.Configuration);
 builder.Services.AddSingleton<CatalogueParametres>();
 builder.Services.AddHostedService<EnvoiCourrielsEnFond>();
 builder.Services.AddHostedService<ControleEnFond>();
+if (PortailOptions.EstRelie(builder.Configuration)) builder.Services.AddHostedService<CoreSyncEnFond>();
 
 // Derrière nginx puis le back-office : l'adresse du poste vient de X-Forwarded-For, mais seulement
 // depuis un proxy de confiance (voir Reseau:ProxysDeConfiance). Sinon le quota anti force brute serait partagé.

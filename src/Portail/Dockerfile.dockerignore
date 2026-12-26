@@ -1,0 +1,27 @@
+# Exclusions pour src/Portail/Dockerfile (BuildKit lit <Dockerfile>.dockerignore). Contexte : la racine du dépôt.
+**/bin/
+**/obj/
+**/TestResults/
+**/logs/
+**/*.user
+.git/
+.vs/
+.vscode/
+.idea/
+docs/
+d.mf
+
+# Tests, API et back-office : hors de l'image du portail.
+src/Portail/StarBank.Portail.Tests/
+src/BackOffice/
+src/ApiCore/
+src/StarBank.Contrats.Tests/
+
+# Secrets et configuration locale : jamais dans une image.
+**/.env
+**/.env.*
+**/secrets.json
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/appsettings.Production.json
+**/*.http

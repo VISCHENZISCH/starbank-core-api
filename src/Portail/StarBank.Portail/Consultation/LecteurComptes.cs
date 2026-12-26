@@ -15,14 +15,12 @@ public class LecteurComptes(PortailDbContext db)
     public const int TaillePage = 20;
 
     public async Task<IReadOnlyList<CompteVue>> ListerAsync(Guid clientId, CancellationToken ct) =>
-        await Comptes(clientId).OrderBy(c => c.Numero).Select(c =>
-            new CompteVue(c.Id, c.Numero, c.Intitule, c.Type, c.Solde, c.Devise, c.Bloque, c.ArreteLe)).ToListAsync(ct);
+        await Vues(Comptes(clientId).OrderBy(c => c.Numero)).ToListAsync(ct);
 
     /// <summary>Null si le compte n'existe pas ou n'est pas à ce client : la réponse est la même.</summary>
     public async Task<PageOperations?> LireAsync(Guid clientId, Guid compteId, int page, CancellationToken ct)
     {
-        var compte = await Comptes(clientId).Where(c => c.Id == compteId).Select(c =>
-            new CompteVue(c.Id, c.Numero, c.Intitule, c.Type, c.Solde, c.Devise, c.Bloque, c.ArreteLe)).FirstOrDefaultAsync(ct);
+        var compte = await Vues(Comptes(clientId).Where(c => c.Id == compteId)).FirstOrDefaultAsync(ct);
         if (compte is null) return null;
 
         var operations = db.Operations.AsNoTracking().Where(o => o.CompteId == compteId);
@@ -32,6 +30,10 @@ public class LecteurComptes(PortailDbContext db)
             .Select(o => new OperationVue(o.Reference, o.Libelle, o.Type, o.Montant, o.Date)).ToListAsync(ct);
         return new(compte, page, TaillePage, total, lignes);
     }
+
+    /// <summary>Tous les soldes sont lus par l'API au même moment : sa date vaut pour chaque compte.</summary>
+    private IQueryable<CompteVue> Vues(IQueryable<CompteProjete> comptes) => comptes.Select(c =>
+        new CompteVue(c.Id, c.Numero, c.Intitule, c.Type, c.Solde, c.Devise, c.Bloque, db.Releves.Select(r => r.Le).FirstOrDefault()));
 
     private IQueryable<CompteProjete> Comptes(Guid clientId) => db.Comptes.AsNoTracking().Where(c => c.ClientId == clientId);
 }

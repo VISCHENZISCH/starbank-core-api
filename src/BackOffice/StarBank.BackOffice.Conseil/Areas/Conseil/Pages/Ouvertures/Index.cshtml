@@ -1,0 +1,92 @@
+@page
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Ouvertures.IndexModel
+@using StarBank.BackOffice.Conseil.Clients
+@{
+    ViewData["Title"] = "Demandes d'ouverture";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Demandes d'ouverture</h1>
+    <p class="sb-texte-2">Comptes demandés sur le site StarBank. Tous les conseillers voient la même liste.</p>
+</div>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger les demandes d'ouverture" reference="@vue.ReferenceIncident" reessayer-href="@LiensConseil.Ouvertures">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-ouvertures" class="sb-carte">
+    <div class="sb-pile">
+        <h2 id="t-ouvertures" class="sb-titre-carte">@vue.Titre</h2>
+        <p class="sb-meta">Rien n'est encore vérifié : contactez la personne et contrôlez sa pièce d'identité avant de créer sa fiche.</p>
+    </div>
+    @if (vue.Demandes.Count == 0)
+    {
+        <div class="vide vide--ligne">
+            <span class="vide-ok" aria-hidden="true"><sb-icone nom="succes" taille="22" /></span>
+            <p class="vide-titre">Aucune demande à traiter</p>
+            <p class="vide-texte">Les nouvelles demandes apparaîtront ici et dans le menu.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="liste-nue demandes">
+            @foreach (var d in vue.Demandes)
+            {
+                <li class="demande">
+                    <sb-avatar nom="@d.Nom" />
+                    <span class="op-corps">
+                        <span class="ell op-libelle">@d.Nom <span class="mono compte-num">@d.Reference</span></span>
+                        <span class="ell op-meta">@d.Ligne</span>
+                        <span class="ell op-meta">@d.Coordonnees</span>
+                    </span>
+                    <span class="t-actions">
+                        <sb-bouton variante="Secondaire" compact href="@d.UrlCreer" aria-label="@($"Créer le client {d.Nom}")">Créer le client</sb-bouton>
+                        <sb-bouton variante="DangerContour" compact href="@d.UrlRefuser" aria-label="@($"Refuser la demande de {d.Nom}")">Refuser</sb-bouton>
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+    @if (vue.Suite is not null)
+    {
+        <p class="sb-meta">@vue.Suite</p>
+    }
+</section>
+
+@if (Model.ARefuser is { } r)
+{
+    <sb-fenetre id="fenetre-refus" titre="Refuser la demande" sur-titre="Action sensible · journalisée" ton="Danger" fermer-href="@LiensConseil.Ouvertures">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@r.Reference</span></p>
+            <p class="compte-nom">@r.Nom</p>
+            <p class="sb-meta">Ses informations sont effacées et un e-mail l'invite à s'adresser à son agence. Le motif n'y figure pas.</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" asp-page-handler="Refuser" class="sb-pile-16" novalidate>
+            <input type="hidden" name="refuser" value="@r.Id">
+            <sb-champ for="Motif" libelle="Motif" type="textarea" lignes="3" maxlength="@VueFicheClient.MotifMax"
+                      aide="Entre 20 et 500 caractères : le motif est lu par l'audit." placeholder="Ex. la personne est déjà cliente, accès en ligne proposé" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
+                Je confirme le refus de la demande de @r.Nom
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@LiensConseil.Ouvertures">Annuler</sb-bouton>
+                    <sb-bouton variante="Danger" type="submit">Refuser la demande</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

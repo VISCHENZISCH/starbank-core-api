@@ -87,7 +87,7 @@ public class AuditTests
             "PUT api/clients/{id:guid}", "POST api/auth/choix-mot-de-passe",
             "POST api/employes/{id:guid}/lien-mot-de-passe", "PUT api/employes/{id:guid}/courriel",
             "POST api/controle/caisses/{id:guid}/explication", "POST api/controle/caisses/{id:guid}/cloture",
-            "POST api/admin/portefeuilles/transfert"
+            "POST api/admin/portefeuilles/transfert", "POST api/ouvertures/{id:guid}/refus"
         ];
         Assert.Equal(ClassementAudit.ActionsSensibles.Except(ajoutees).Order(), listee.Order());
         Assert.All(ajoutees, a => Assert.True(ClassementAudit.Sensible(a, "200")));

@@ -15,7 +15,7 @@ namespace StarBank.Application.Courriels;
 /// enregistrés ensemble, ou pas du tout. L'envoi vient après ; un échec est réessayé et ne touche jamais l'opération.
 /// </summary>
 public partial class FileCourriels(
-    IStarBankDbContext db, IEnvoiCourriel envoi, IEmpreintePiece empreintes, IOptions<BackOfficeOptions> backOffice,
+    IStarBankDbContext db, IEnvoiCourriel envoi, IEmpreinteCode empreintes, IOptions<BackOfficeOptions> backOffice,
     ILogger<FileCourriels> journal, TimeProvider horloge)
 {
     public const string CauseRemplace = "Remplacé par une demande plus récente";
@@ -29,6 +29,10 @@ public partial class FileCourriels(
     /// <summary>Ajoute un e-mail pour un client au contexte ; l'appelant enregistre.</summary>
     public void Ajouter(TypeCourriel type, Guid clientId, string adresse) =>
         Ajouter(new CourrielAEnvoyer { Type = type, ClientId = clientId, Adresse = adresse.Trim() });
+
+    /// <summary>Prévient un demandeur que sa demande d'ouverture est refusée ; l'appelant enregistre.</summary>
+    public void AjouterRefusOuverture(string adresse) =>
+        Ajouter(new CourrielAEnvoyer { Type = TypeCourriel.RefusOuverture, Adresse = adresse.Trim() });
 
     /// <summary>Ajoute un e-mail pour un employé au contexte ; l'appelant enregistre.</summary>
     public CourrielAEnvoyer AjouterPourEmploye(TypeCourriel type, Guid employeId, string adresse) =>
@@ -113,6 +117,9 @@ public partial class FileCourriels(
             return ((ModelesCourriel.SujetAlerteAdresse,
                 courriel.EmployeId is null ? ModelesCourriel.MessageAlerteAdresse : ModelesCourriel.MessageAlerteAdresseEmploye), null);
 
+        if (courriel.Type == TypeCourriel.RefusOuverture)
+            return ((ModelesCourriel.SujetRefusOuverture, ModelesCourriel.MessageRefusOuverture), null);
+
         var plusRecent = await db.Courriels.AnyAsync(
             c => c.Type == courriel.Type && c.ClientId == courriel.ClientId && c.EmployeId == courriel.EmployeId
                  && c.Id != courriel.Id && c.CreeLe > courriel.CreeLe, ct);
@@ -130,9 +137,9 @@ public partial class FileCourriels(
         if (acces is not { Etat: EtatAcces.Actif, Client.Actif: true } || !Texte.MemeCourriel(acces.Client.Email, courriel.Adresse)) return null;
 
         var code = Generateur.Chiffres(6);
-        acces.CodeEmpreinte = empreintes.Calculer($"ACCES:{courriel.ClientId:N}:{code}");
-        acces.CodeEnvoyeLe = Maintenant();
-        return (ModelesCourriel.SujetCode, ModelesCourriel.MessageCode(code));
+        acces.PoserCode(empreintes.Calculer(acces.ClientId, code), Maintenant());
+        return (ModelesCourriel.SujetCode,
+            ModelesCourriel.MessageCode(acces.Client.NumeroClient, code, (int)AccesEnLigne.DureeCode.TotalHours));
     }
 
     private async Task<(string, string)?> ComposerLienAsync(CourrielAEnvoyer courriel, CancellationToken ct)

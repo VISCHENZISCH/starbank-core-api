@@ -48,7 +48,8 @@ public class ClientsController(ClientService service) : ControllerBase
 
     /// <summary>
     /// Crée le client et ouvre son compte principal : 201. Avec l'en-tête Idempotency-Key déjà vu : 200 et le client créé la première fois.
-    /// Un conseiller crée dans son propre portefeuille.
+    /// Un conseiller crée dans son propre portefeuille. Avec DemandeId, la demande d'ouverture du site est acceptée en même temps :
+    /// 404 si elle est inconnue, 409 DemandeDejaTraitee, 422 CourrielManquant ou DemandeParticulier.
     /// </summary>
     [HttpPost]
     [AuditTransactionnel]
@@ -57,7 +58,8 @@ public class ClientsController(ClientService service) : ControllerBase
     public async Task<ActionResult<ClientDto>> Creer(
         NouveauClientRequest req, [FromHeader(Name = "Idempotency-Key")] Guid? cle, CancellationToken ct)
     {
-        var (client, cree) = await service.CreerAsync(req, Acteur, cle, ct);
+        var (client, cree, demande) = await service.CreerAsync(req, Acteur, cle, ct);
+        if (demande is not null) HttpContext.Items[AuditMiddleware.CleComplement] = $"demande={demande}";
         Suivre(client.Id);
         return cree ? CreatedAtAction(nameof(Obtenir), new { id = client.Id }, client) : Ok(client);
     }

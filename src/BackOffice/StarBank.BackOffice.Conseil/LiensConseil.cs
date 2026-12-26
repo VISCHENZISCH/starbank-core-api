@@ -8,6 +8,7 @@ public static class LiensConseil
     public const string NouveauClient = "/Conseil/Clients/Nouveau";
     public const string Comptes = "/Conseil/Comptes";
     public const string Virement = "/Conseil/Virement";
+    public const string Ouvertures = "/Conseil/Ouvertures";
     public const string AccesEnLigne = "/Conseil/AccesEnLigne";
 
     /// <summary>Fiche client.</summary>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,11 +33,11 @@ internal sealed class CourrielCapture : IEnvoiCourriel
         return Task.CompletedTask;
     }
 
-    /// <summary>Les 6 chiffres du dernier e-mail.</summary>
+    /// <summary>Le code du dernier e-mail.</summary>
     public string DernierCode()
     {
         lock (Envoyes)
-            return new string(Envoyes[^1].Message.SkipWhile(c => !char.IsAsciiDigit(c)).TakeWhile(char.IsAsciiDigit).ToArray());
+            return Regex.Match(Envoyes[^1].Message, "Code d'activation : ([0-9]{6})").Groups[1].Value;
     }
 }
 

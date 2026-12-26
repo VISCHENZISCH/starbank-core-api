@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Seul projet qui voit les deux côtés : il vérifie que le back-office et l'API Core se comprennent. -->
+  <!-- Seul projet qui voit tous les côtés : il vérifie que le back-office, l'API Core et le portail client se comprennent. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -25,12 +25,16 @@
     <Compile Include="..\ApiCore\StarBank.Api.Tests\Infrastructure\UsineApi.cs" Link="Api\UsineApi.cs" />
     <Compile Include="..\ApiCore\StarBank.Api.Tests\Auth\HorlogeDeTest.cs" Link="Api\HorlogeDeTest.cs" />
     <Compile Include="..\ApiCore\StarBank.Api.Tests\Transactions\BaseTransactions.cs" Link="Api\BaseTransactions.cs" />
+    <Compile Include="..\ApiCore\StarBank.Api.Tests\Infrastructure\UsinePostgres.cs" Link="Api\UsinePostgres.cs" />
+    <!-- Les droits de db-portail sont essayés tels qu'ils seront posés sur le serveur. -->
+    <EmbeddedResource Include="..\..\deploy\starlab\db-portail-roles.sql" LogicalName="db-portail-roles.sql" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ApiCore\StarBank.Api\StarBank.Api.csproj" />
-    <!-- Les deux applications ont une classe Program : celle du back-office passe par un alias. -->
+    <!-- Les trois applications ont une classe Program : celles du back-office et du portail passent par un alias. -->
     <ProjectReference Include="..\BackOffice\StarBank.BackOffice\StarBank.BackOffice.csproj" Aliases="HoteBackOffice" />
+    <ProjectReference Include="..\Portail\StarBank.Portail\StarBank.Portail.csproj" Aliases="EspaceClient" />
     <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Commun\StarBank.BackOffice.Commun.csproj" />
     <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Guichet\StarBank.BackOffice.Guichet.csproj" />
     <ProjectReference Include="..\BackOffice\StarBank.BackOffice.Conseil\StarBank.BackOffice.Conseil.csproj" />

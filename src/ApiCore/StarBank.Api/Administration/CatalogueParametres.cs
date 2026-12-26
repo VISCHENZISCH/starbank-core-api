@@ -66,6 +66,9 @@ public class CatalogueParametres(
                 Entier((int)ConseilService.DelaiCodeApresChangementCourriel.TotalHours),
                 "Heures sans code d'accès en ligne après un changement d'adresse e-mail ; l'ancienne adresse est avertie."),
 
+            P(CatComptes, "Code:AccesEnLigne:DureeCodeHeures", "Durée d'un code d'activation", Entier((int)AccesEnLigne.DureeCode.TotalHours),
+                "Heures pendant lesquelles un code envoyé au client reste valable."),
+
             P(CatJeton, "Jwt:DureeMinutes", "Durée de vie du jeton", Entier(j.DureeMinutes),
                 "Minutes de validité d'un jeton d'accès, donc d'une session."),
             P(CatJeton, "Jwt:Emetteur", "Émetteur du jeton", j.Emetteur, "Émetteur inscrit dans les jetons d'accès."),

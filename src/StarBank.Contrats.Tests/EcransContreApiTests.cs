@@ -69,19 +69,22 @@ public partial class EcransContreApiTests
     [Theory]
     [InlineData(Role.Guichetier, "/Guichet/Caisse", "/Guichet/Comptes", "/Guichet/Comptes?q=adjovi", "/Guichet/Journal", "/Guichet/Operation?sens=depot", "/Aide", "/Notifications")]
     [InlineData(Role.Conseiller, "/", "/?periode=annee", "/Conseil/Clients", "/Conseil/Clients/{client}", "/Conseil/Clients/{client}/Modifier", "/Conseil/Clients/Nouveau",
-        "/Conseil/Clients/OuvrirCompte", "/Conseil/Comptes", "/Conseil/Comptes/{compte}", "/Conseil/AccesEnLigne", "/Notifications")]
+        "/Conseil/Clients/OuvrirCompte", "/Conseil/Comptes", "/Conseil/Comptes/{compte}", "/Conseil/AccesEnLigne",
+        "/Conseil/Ouvertures", "/Conseil/Clients/Nouveau?demande={ouverture}", "/Notifications")]
     [InlineData(Role.Comptable, "/Comptabilite/TransactionsEnAttente", "/Comptabilite/Historique", "/Comptabilite/EtatDuJour", "/Notifications")]
     [InlineData(Role.RH, "/RH/Employes", "/RH/Employes/Nouveau", "/RH/Employes/{employe}", "/Notifications")]
     [InlineData(Role.Administrateur, "/", "/Administration/TableauDeBord", "/Administration/Journal", "/Administration/Parametres", "/Administration/Postes",
-        "/Administration/VerifierExport", "/Guichet/Caisse", "/Conseil/Clients", "/Conseil/Comptes", "/Conseil/AccesEnLigne",
+        "/Administration/VerifierExport", "/Guichet/Caisse", "/Conseil/Clients", "/Conseil/Comptes", "/Conseil/AccesEnLigne", "/Conseil/Ouvertures",
         "/Comptabilite/TransactionsEnAttente", "/RH/Employes", "/Notifications", "/MesParametres")]
     public async Task Chaque_ecran_s_affiche_avec_les_donnees_de_l_API(Role role, params string[] ecrans)
     {
         await using var api = new UsineApi();
         var employe = await api.AjouterEmployeAsync("employe.01", role);
         var compte = await api.AjouterCompteAsync("Koffi", "Adjovi");
+        var ouverture = ClientsContreApiTests.Ouverture(api, "DEM-ECRAN");
         await api.BaseAsync(async db =>
         {
+            db.DemandesOuverture.Add(ouverture);
             (await db.Clients.FindAsync(compte.ClientId))!.ConseillerId = employe.Id;
             return await db.SaveChangesAsync();
         });
@@ -91,7 +94,8 @@ public partial class EcransContreApiTests
 
         foreach (var ecran in ecrans)
         {
-            var url = ecran.Replace("{client}", compte.ClientId.ToString()).Replace("{compte}", compte.NumeroCompte).Replace("{employe}", employe.Id.ToString());
+            var url = ecran.Replace("{client}", compte.ClientId.ToString()).Replace("{compte}", compte.NumeroCompte).Replace("{employe}", employe.Id.ToString())
+                .Replace("{ouverture}", ouverture.Id.ToString());
             var reponse = await navigateur.GetAsync(url);
             var html = await reponse.Content.ReadAsStringAsync();
             Assert.True(reponse.StatusCode == HttpStatusCode.OK, $"{url} : {(int)reponse.StatusCode} {reponse.Headers.Location}");

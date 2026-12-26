@@ -93,6 +93,12 @@ public static class ClassementAudit
         ["POST api/demandes-acces/{id:guid}/activation"] = ("Activation d'un accès en ligne", true),
         ["POST api/demandes-acces/{id:guid}/refus"] = ("Refus d'une demande d'accès en ligne", true),
 
+        // Demandes d'ouverture de compte venues du site
+        ["GET api/ouvertures"] = ("Liste des demandes d'ouverture de compte", false),
+        ["GET api/ouvertures/nombre"] = ("Nombre de demandes d'ouverture en attente", false),
+        ["GET api/ouvertures/{id:guid}"] = ("Consultation d'une demande d'ouverture", false),
+        ["POST api/ouvertures/{id:guid}/refus"] = ("Refus d'une demande d'ouverture de compte", true),
+
         // Administration et audit
         ["GET api/admin/statistiques"] = ("Statistiques d'administration", false),
         ["GET api/admin/transactions"] = ("Recherche des transactions (administration)", false),

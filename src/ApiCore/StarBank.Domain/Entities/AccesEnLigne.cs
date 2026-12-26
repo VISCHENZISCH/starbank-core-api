@@ -17,7 +17,21 @@ public class AccesEnLigne
     public DateTime? DerniereConnexion { get; set; }
     public bool DoubleAuthentification { get; set; }
 
-    /// <summary>Empreinte (HMAC) du dernier code d'activation envoyé par e-mail ; jamais le code.</summary>
+    /// <summary>Un code trouvé plus tard dans une boîte e-mail ne doit plus rien ouvrir.</summary>
+    public static readonly TimeSpan DureeCode = TimeSpan.FromHours(48);
+
+    /// <summary>Empreinte (HMAC) du dernier code d'activation envoyé par e-mail ; jamais le code. CoreSync la copie au portail, qui vérifie le code.</summary>
     public string? CodeEmpreinte { get; set; }
     public DateTime? CodeEnvoyeLe { get; set; }
+    public DateTime? CodeExpireLe { get; set; }
+
+    public void PoserCode(string empreinte, DateTime maintenant)
+    {
+        CodeEmpreinte = empreinte;
+        CodeEnvoyeLe = maintenant;
+        CodeExpireLe = maintenant + DureeCode;
+    }
+
+    /// <summary>Le dernier code cesse de fonctionner, avant même que le suivant parte.</summary>
+    public void AnnulerCode() => CodeEmpreinte = null;
 }

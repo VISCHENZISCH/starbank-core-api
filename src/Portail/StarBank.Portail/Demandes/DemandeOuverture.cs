@@ -1,7 +1,9 @@
+using StarBank.Portail.Donnees;
+
 namespace StarBank.Portail.Demandes;
 
 /// <summary>
-/// Demande d'ouverture de compte déposée depuis le site. Le portail la dépose seulement : l'API viendra la chercher,
+/// Demande d'ouverture de compte déposée depuis le site. Le portail la dépose seulement : l'API (CoreSync) vient la chercher,
 /// et un conseiller vérifiera l'identité avant de créer le client.
 /// </summary>
 public class DemandeOuverture
@@ -13,6 +15,7 @@ public class DemandeOuverture
     public Guid Cle { get; set; }
 
     public string Pays { get; set; } = string.Empty;
+    public Civilite Civilite { get; set; }
     public string Prenom { get; set; } = string.Empty;
     public string Nom { get; set; } = string.Empty;
     public DateOnly DateNaissance { get; set; }
@@ -23,4 +26,7 @@ public class DemandeOuverture
     /// <summary>Texte des accords montré au client, pour pouvoir prouver ce qu'il a accepté.</summary>
     public string VersionAccords { get; set; } = string.Empty;
     public DateTime RecueLe { get; set; }
+
+    /// <summary>Posé par l'API quand elle a enregistré la demande ; elle efface la ligne une heure après.</summary>
+    public DateTime? ReleveeLe { get; set; }
 }

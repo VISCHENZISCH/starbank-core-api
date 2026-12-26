@@ -41,6 +41,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CodeEnvoyeLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("CodeExpireLe")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("DerniereConnexion")
                         .HasColumnType("timestamp with time zone");
 
@@ -170,6 +173,10 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Civilite")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<Guid?>("CleCreation")
                         .HasColumnType("uuid");
@@ -407,7 +414,7 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Courriels", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Courriels_UnDestinataire", "num_nonnulls(\"ClientId\", \"EmployeId\") = 1");
+                            t.HasCheckConstraint("CK_Courriels_UnDestinataire", "num_nonnulls(\"ClientId\", \"EmployeId\") = CASE WHEN \"Type\" = 'RefusOuverture' THEN 0 ELSE 1 END");
                         });
                 });
 
@@ -460,6 +467,92 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasFilter("\"Statut\" = 'EnAttente'");
 
                     b.ToTable("DemandesAcces", (string)null);
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.DemandeOuverture", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Civilite")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid?>("ClientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("DateNaissance")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Motif")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Pays")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<string>("Prenom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("RecueLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Statut")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Telephone")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)");
+
+                    b.Property<DateTime?>("TraiteeLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TraiteeParId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("VersionAccords")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Ville")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("RecueLe")
+                        .HasFilter("\"Statut\" = 'EnAttente'");
+
+                    b.HasIndex("TraiteeParId");
+
+                    b.ToTable("DemandesOuverture", (string)null);
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.Employe", b =>
@@ -857,6 +950,23 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ClientId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("StarBank.Domain.Entities.Employe", "TraiteePar")
+                        .WithMany()
+                        .HasForeignKey("TraiteeParId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Client");
+
+                    b.Navigation("TraiteePar");
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.DemandeOuverture", b =>
+                {
+                    b.HasOne("StarBank.Domain.Entities.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("StarBank.Domain.Entities.Employe", "TraiteePar")
                         .WithMany()

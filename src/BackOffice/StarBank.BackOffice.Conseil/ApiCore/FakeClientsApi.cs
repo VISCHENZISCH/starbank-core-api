@@ -62,6 +62,9 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
 
     private int _prochainClient = NombreClients;
 
+    /// <summary>Demandes d'ouverture acceptées par une création de client.</summary>
+    internal ConcurrentDictionary<Guid, Guid> OuverturesAcceptees { get; } = new();
+
     private sealed record ClientCree(Modele Modele, DemandeClient Demande, DateTimeOffset CreeLe, string Compte, string Auteur);
 
     private Modele? Trouver(Guid id) =>
@@ -703,6 +706,7 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
 
             var maintenant = horloge.GetUtcNow();
             if (Doublon(conseiller, demande, maintenant) is { } doublon) return Task.FromResult(doublon);
+            if (demande.DemandeId is { } traitee && OuverturesAcceptees.ContainsKey(traitee)) return Refus("Cette demande d'ouverture a déjà été traitée.");
 
             var numero = Interlocked.Increment(ref _prochainClient);
             var id = IdDe(numero);
@@ -713,6 +717,11 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
             _crees[id] = new ClientCree(modele, demande, maintenant, compte, conseiller.Login);
             var resultat = new ResultatCreationClient(IssueCreationClient.Cree, id, $"CLI-{numero:D6}", compte);
             _creations[demande.Cle] = resultat;
+            if (demande.DemandeId is { } ouverture)
+            {
+                OuverturesAcceptees[ouverture] = id;
+                _etats.GetOrAdd(id, _ => new EtatFiche()).Acces = AccesEnLigne.Actif;
+            }
             return Task.FromResult(resultat);
         }
 

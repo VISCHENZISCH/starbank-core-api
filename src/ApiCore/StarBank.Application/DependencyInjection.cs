@@ -11,6 +11,7 @@ using StarBank.Application.Controle;
 using StarBank.Application.Courriels;
 using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
+using StarBank.Application.Ouvertures;
 using StarBank.Application.Sessions;
 using StarBank.Application.Transactions;
 
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<FileCourriels>();
         services.AddScoped<TableauDeBordService>();
         services.AddScoped<ClientService>();
+        services.AddScoped<OuvertureService>();
         services.AddScoped<PortefeuilleService>();
         services.AddScoped<CompteService>();
         services.AddScoped<TransactionService>();

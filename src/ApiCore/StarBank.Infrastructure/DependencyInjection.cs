@@ -7,8 +7,10 @@ using StarBank.Application.Audit;
 using StarBank.Application.Auth;
 using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
+using StarBank.Application.Portail;
 using StarBank.Infrastructure.Courriels;
 using StarBank.Infrastructure.Persistence;
+using StarBank.Infrastructure.Portail;
 using StarBank.Infrastructure.Securite;
 
 namespace StarBank.Infrastructure;
@@ -37,6 +39,17 @@ public static class DependencyInjection
             .Validate(o => PiecesOptions.CleValide(o.Cle), "Pieces:Cle doit être une clé base64 de 32 octets au moins.")
             .ValidateOnStart();
         services.AddSingleton<IEmpreintePiece, EmpreintePiece>();
+        services.AddOptions<PortailOptions>()
+            .Bind(configuration.GetSection(PortailOptions.Section))
+            .Validate(o => o.CleValide(), "Portail:CleCodes doit être une clé base64 de 32 octets au moins.")
+            .ValidateOnStart();
+        services.AddSingleton<IEmpreinteCode, EmpreinteCode>();
+        if (PortailOptions.EstRelie(configuration))
+        {
+            services.AddDbContext<PortailDbContext>(o => o.UseNpgsql(configuration.GetConnectionString(PortailOptions.Connexion)));
+            services.AddScoped<IPortailDbContext>(sp => sp.GetRequiredService<PortailDbContext>());
+            services.AddScoped<CoreSync>();
+        }
         services.AddOptions<AuditOptions>()
             .Bind(configuration.GetSection(AuditOptions.Section))
             .Validate(o => AuditOptions.CleValide(o.CleEmpreinte), "Audit:CleEmpreinte doit être une clé base64 de 32 octets au moins.")

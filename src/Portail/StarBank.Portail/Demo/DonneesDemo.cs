@@ -21,12 +21,12 @@ public static class DonneesDemo
         var id = Guid.NewGuid();
         db.Clients.Add(new ClientProjete
         {
-            Id = id, NumeroClient = numero, Prenom = demande.Prenom, Nom = demande.Nom, Acces = EtatAcces.Actif,
+            Id = id, NumeroClient = numero, Civilite = demande.Civilite, Prenom = demande.Prenom, Nom = demande.Nom, Acces = EtatAcces.Actif,
             CodeEmpreinte = empreintes.Calculer(id, code), CodeExpireLe = maintenant.AddDays(1)
         });
         db.Comptes.Add(new CompteProjete
         {
-            Id = Guid.NewGuid(), ClientId = id, Numero = $"CPT-{numero[4..]}", Intitule = "Compte principal", ArreteLe = maintenant
+            Id = Guid.NewGuid(), ClientId = id, Numero = $"CPT-{numero[4..]}", Intitule = "Compte principal"
         });
         return new(numero, code);
     }
@@ -34,12 +34,13 @@ public static class DonneesDemo
     public static async Task SemerAsync(PortailDbContext db, EmpreinteCode empreintes, DateTime maintenant)
     {
         if (db.Clients.Any()) return;
-        Guid Ajouter(string numero, string prenom, string nom, EtatAcces acces)
+        db.Releves.Add(new Releve { Le = maintenant });
+        Guid Ajouter(string numero, Civilite civilite, string prenom, string nom, EtatAcces acces)
         {
             var id = Guid.NewGuid();
             db.Clients.Add(new ClientProjete
             {
-                Id = id, NumeroClient = numero, Prenom = prenom, Nom = nom, Acces = acces,
+                Id = id, NumeroClient = numero, Civilite = civilite, Prenom = prenom, Nom = nom, Acces = acces,
                 CodeEmpreinte = empreintes.Calculer(id, Code), CodeExpireLe = maintenant.AddDays(1)
             });
             return id;
@@ -50,7 +51,7 @@ public static class DonneesDemo
             db.Comptes.Add(new CompteProjete
             {
                 Id = id, ClientId = client, Numero = numero, Intitule = intitule, Type = type,
-                Solde = operations.Sum(o => o.Montant), ArreteLe = maintenant
+                Solde = operations.Sum(o => o.Montant)
             });
             for (var i = 0; i < operations.Length; i++)
                 db.Operations.Add(new OperationProjetee
@@ -61,7 +62,7 @@ public static class DonneesDemo
                 });
         }
 
-        var awa = Ajouter(Client, "Awa", "Houénou", EtatAcces.Actif);
+        var awa = Ajouter(Client, Civilite.Madame, "Awa", "Houénou", EtatAcces.Actif);
         Compte(awa, "CPT-0102", "Compte courant", TypeCompte.Courant,
             [("Dépôt au guichet", TypeOperation.Depot, 850_000m),
              .. Enumerable.Range(1, 12).SelectMany(m => new[]
@@ -72,9 +73,9 @@ public static class DonneesDemo
              ("Retrait au guichet", TypeOperation.Retrait, -150_000m)]);
         Compte(awa, "CPT-0103", "Épargne Horizon", TypeCompte.Epargne, ("Dépôt au guichet", TypeOperation.Depot, 1_200_000m));
 
-        var serge = Ajouter(AutreClient, "Serge", "Tossou", EtatAcces.Actif);
+        var serge = Ajouter(AutreClient, Civilite.Monsieur, "Serge", "Tossou", EtatAcces.Actif);
         Compte(serge, "CPT-0200", "Compte courant", TypeCompte.Courant, ("Dépôt au guichet", TypeOperation.Depot, 75_000m));
-        Ajouter(ClientGele, "Mariam", "Zinsou", EtatAcces.Gele);
+        Ajouter(ClientGele, Civilite.Madame, "Mariam", "Zinsou", EtatAcces.Gele);
         await db.SaveChangesAsync();
     }
 }

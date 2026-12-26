@@ -8,7 +8,7 @@ using StarBank.Portail.Identite;
 
 namespace StarBank.Portail.Demandes;
 
-public record SaisieDemande(Guid? Cle, string? Pays, string? Prenom, string? Nom, DateOnly? DateNaissance, string? Courriel,
+public record SaisieDemande(Guid? Cle, string? Pays, string? Civilite, string? Prenom, string? Nom, DateOnly? DateNaissance, string? Courriel,
     string? Telephone, string? Ville, bool AccepteConditions, bool AccepteDonnees, bool CertifieExact);
 
 /// <summary>Ce que le client recevrait par e-mail ; rempli en démonstration seulement.</summary>
@@ -35,7 +35,7 @@ public class ServiceDemandes(PortailDbContext db, EmpreinteCode empreintes, IOpt
         var demande = new DemandeOuverture
         {
             Reference = $"DEM-{RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 8)}",
-            Cle = cle, Pays = s.Pays!, Prenom = s.Prenom!.Trim(), Nom = s.Nom!.Trim(), DateNaissance = s.DateNaissance!.Value,
+            Cle = cle, Pays = s.Pays!, Civilite = Enum.Parse<Civilite>(s.Civilite!), Prenom = s.Prenom!.Trim(), Nom = s.Nom!.Trim(), DateNaissance = s.DateNaissance!.Value,
             Courriel = s.Courriel!.Trim(), Telephone = Chiffres(s.Telephone), Ville = s.Ville!.Trim(),
             VersionAccords = VersionAccords, RecueLe = maintenant
         };
@@ -64,6 +64,7 @@ public class ServiceDemandes(PortailDbContext db, EmpreinteCode empreintes, IOpt
 
         if (s.Cle is null || s.Cle == Guid.Empty) e["cle"] = "Rechargez la page et recommencez.";
         if (s.Pays != PaysOuvert) e["pays"] = "L'ouverture en ligne n'est possible qu'au Bénin pour le moment.";
+        if (!Enum.GetNames<Civilite>().Contains(s.Civilite)) e["civilite"] = "Choisissez Monsieur ou Madame.";
         Texte("prenom", s.Prenom, "Saisissez votre prénom.", 100);
         Texte("nom", s.Nom, "Saisissez votre nom.", 100);
         Texte("ville", s.Ville, "Saisissez votre ville.", 100);

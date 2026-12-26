@@ -430,7 +430,7 @@ public partial class ConseilService(
         VerifierCourriel(client);
 
         // L'ancien code cesse de fonctionner tout de suite ; le nouveau est tiré à l'envoi de l'e-mail.
-        acces.CodeEmpreinte = null;
+        acces.AnnulerCode();
         courriels.Ajouter(TypeCourriel.CodeActivation, client.Id, client.Email);
         await db.SaveChangesAsync(ct);
         return new NouveauCodeEnvoyeDto { EnvoyeLe = Utc(Maintenant()), Courriel = Texte.MasquerCourriel(client.Email) };

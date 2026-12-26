@@ -84,7 +84,7 @@ sudo docker ps --filter name=mailpit
 ## 4. Mettre l'API à jour
 
 **Pourquoi :** e-mails, lien de mot de passe, contrôle interne, connexions et virements. La deuxième commande applique
-cinq changements à la base : `Avatars`, `Courriels`, `LienMotDePasse`, `ControleInterne` et `ClotureParComptable`.
+six changements à la base : `Avatars`, `Courriels`, `LienMotDePasse`, `ControleInterne`, `ClotureParComptable` et `CoreSync`.
 
 ```sh
 sudo docker compose build api-bancaire api-bancaire-migrations
@@ -132,6 +132,11 @@ sudo docker compose up -d --build api-bancaire intranet-rh-app
 
 Ne touche pas à la base : l'ancienne version sait travailler avec la nouvelle. La sauvegarde du bloc 1 ne sert que si des
 données sont abîmées, et on la remet ensemble.
+
+## Ensuite : l'espace client
+
+Quand tout est vérifié et que le site est en HTTPS, la suite est dans [PORTAIL.md](PORTAIL.md) : le portail des clients et sa base.
+Rien ne presse, le reste marche sans lui.
 
 ## Plus tard, sans urgence
 

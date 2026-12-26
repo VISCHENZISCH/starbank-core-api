@@ -196,6 +196,7 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
         var corps = new NouveauClientRequete
         {
             Nom = demande.Nom,
+            Civilite = demande.Civilite?.ToString(),
             Prenom = Vide(demande.Prenom),
             Email = Vide(demande.Email),
             Telephone = Vide(demande.Telephone),
@@ -207,6 +208,7 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
             NumeroPiece = demande.Piece is null ? null : Vide(demande.NumeroPiece),
             TypeComptePrincipal = demande.ComptePrincipal.ToString(),
             Devise = demande.Devise,
+            DemandeId = demande.DemandeId?.ToString(),
         };
         try
         {
@@ -217,7 +219,7 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
         {
             return Doublon(e);
         }
-        catch (ApiCoreException e) when (EstRefus(e))
+        catch (ApiCoreException e) when (EstRefus(e) || demande.DemandeId is not null && (e.Statut == HttpStatusCode.NotFound || Code(e) == "DemandeDejaTraitee"))
         {
             return new ResultatCreationClient(IssueCreationClient.Refuse, Refus: RaisonRefus(e, "L'API Core a refusé la création du client."));
         }

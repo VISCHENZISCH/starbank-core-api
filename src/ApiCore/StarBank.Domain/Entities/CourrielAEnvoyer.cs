@@ -23,7 +23,7 @@ public class CourrielAEnvoyer
     public Guid Id { get; set; } = Guid.NewGuid();
     public TypeCourriel Type { get; set; }
 
-    /// <summary>Destinataire : un client ou un employé, jamais les deux.</summary>
+    /// <summary>Destinataire : un client ou un employé, jamais les deux ; aucun des deux pour le refus d'une demande d'ouverture.</summary>
     public Guid? ClientId { get; set; }
     public Client? Client { get; set; }
     public Guid? EmployeId { get; set; }

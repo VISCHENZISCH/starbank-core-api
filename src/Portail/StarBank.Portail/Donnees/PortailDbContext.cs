@@ -14,6 +14,7 @@ public class PortailDbContext(DbContextOptions<PortailDbContext> options) : Iden
     public DbSet<ClientProjete> Clients => Set<ClientProjete>();
     public DbSet<CompteProjete> Comptes => Set<CompteProjete>();
     public DbSet<OperationProjetee> Operations => Set<OperationProjetee>();
+    public DbSet<Releve> Releves => Set<Releve>();
     public DbSet<SessionClient> Sessions => Set<SessionClient>();
     public DbSet<DemandeOuverture> Demandes => Set<DemandeOuverture>();
     public DbSet<EssaisActivation> EssaisActivation => Set<EssaisActivation>();
@@ -47,8 +48,10 @@ public class PortailDbContext(DbContextOptions<PortailDbContext> options) : Iden
             e.ToTable("Ouvertures", "demandes");
             e.HasIndex(d => d.Cle).IsUnique();
             e.HasIndex(d => d.Reference).IsUnique();
+            e.HasIndex(d => d.ReleveeLe);
             e.Property(d => d.Reference).HasMaxLength(20);
             e.Property(d => d.Pays).HasMaxLength(2);
+            e.Property(d => d.Civilite).HasConversion<string>().HasMaxLength(10);
             e.Property(d => d.Prenom).HasMaxLength(100);
             e.Property(d => d.Nom).HasMaxLength(100);
             e.Property(d => d.Courriel).HasMaxLength(254);
@@ -62,6 +65,7 @@ public class PortailDbContext(DbContextOptions<PortailDbContext> options) : Iden
             e.ToTable("Clients", "projection");
             e.HasIndex(c => c.NumeroClient).IsUnique();
             e.Property(c => c.NumeroClient).HasMaxLength(20);
+            e.Property(c => c.Civilite).HasConversion<string>().HasMaxLength(10);
             e.Property(c => c.Prenom).HasMaxLength(100);
             e.Property(c => c.Nom).HasMaxLength(100);
             e.Property(c => c.Acces).HasConversion<string>().HasMaxLength(20);
@@ -71,11 +75,16 @@ public class PortailDbContext(DbContextOptions<PortailDbContext> options) : Iden
         {
             e.ToTable("Comptes", "projection");
             e.HasIndex(c => c.ClientId);
-            e.Property(c => c.Numero).HasMaxLength(20);
+            e.Property(c => c.Numero).HasMaxLength(34);
             e.Property(c => c.Intitule).HasMaxLength(60);
             e.Property(c => c.Type).HasConversion<string>().HasMaxLength(20);
             e.Property(c => c.Solde).HasPrecision(18, 2);
             e.Property(c => c.Devise).HasMaxLength(3);
+        });
+        b.Entity<Releve>(e =>
+        {
+            e.ToTable("Releve", "projection");
+            e.Property(r => r.Id).ValueGeneratedNever();
         });
         b.Entity<OperationProjetee>(e =>
         {

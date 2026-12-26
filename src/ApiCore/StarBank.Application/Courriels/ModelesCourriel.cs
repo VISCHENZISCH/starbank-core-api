@@ -1,6 +1,6 @@
 namespace StarBank.Application.Courriels;
 
-/// <summary>Textes des e-mails envoyés aux clients et aux employés.</summary>
+/// <summary>Textes des e-mails envoyés aux clients, aux demandeurs et aux employés.</summary>
 public static class ModelesCourriel
 {
     public const string SujetCode = "StarBank : votre code d'activation";
@@ -21,5 +21,17 @@ public static class ModelesCourriel
         $"Il ne sert qu'une fois et expire dans {minutes} minutes. Passé ce délai, demandez-en un autre aux ressources humaines.\n\n" +
         "Si vous n'attendiez pas cet e-mail, n'ouvrez pas le lien et prévenez les ressources humaines.";
 
-    public static string MessageCode(string code) => $"StarBank : votre code d'activation est {code}. Ne le communiquez à personne.";
+    /// <summary>Aucun lien : le site apprend aux clients à ne jamais en suivre un dans un e-mail de la banque.</summary>
+    public static string MessageCode(string numeroClient, string code, int heures) =>
+        "Bonjour,\n\nVotre accès à l'espace client StarBank est prêt.\n\n" +
+        $"Numéro de client : {numeroClient}\nCode d'activation : {code}\n\n" +
+        "Ouvrez le site StarBank en tapant vous-même son adresse, puis « Espace client » et « Activer mon accès ». Vous choisirez votre mot de passe.\n\n" +
+        $"Le code ne sert qu'une fois et expire dans {heures} heures. Passé ce délai, demandez-en un autre à votre conseiller.\n\n" +
+        "Ne communiquez ce code à personne : StarBank ne vous le demandera jamais.";
+
+    public const string SujetRefusOuverture = "StarBank : votre demande d'ouverture de compte";
+
+    public const string MessageRefusOuverture =
+        "Bonjour,\n\nVotre demande d'ouverture de compte n'a pas pu être acceptée. Vos informations ont été effacées de cette demande.\n\n" +
+        "Pour en connaître la raison, ou si vous êtes déjà client StarBank, adressez-vous à votre agence avec une pièce d'identité.";
 }

@@ -8,7 +8,9 @@ public class CourrielAEnvoyerConfiguration : IEntityTypeConfiguration<CourrielAE
 {
     public void Configure(EntityTypeBuilder<CourrielAEnvoyer> builder)
     {
-        builder.ToTable("Courriels", t => t.HasCheckConstraint("CK_Courriels_UnDestinataire", "num_nonnulls(\"ClientId\", \"EmployeId\") = 1"));
+        // Un client ou un employé ; ni l'un ni l'autre pour un demandeur, qui n'a pas de fiche.
+        builder.ToTable("Courriels", t => t.HasCheckConstraint("CK_Courriels_UnDestinataire",
+            "num_nonnulls(\"ClientId\", \"EmployeId\") = CASE WHEN \"Type\" = 'RefusOuverture' THEN 0 ELSE 1 END"));
         builder.HasKey(c => c.Id);
 
         builder.Property(c => c.Type).HasConversion<string>().HasMaxLength(40);

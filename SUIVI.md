@@ -14,9 +14,9 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 | 1 | Créer `svc-portail` (.NET) avec des données de démonstration | **Fait** |
 | 2 | Activation et connexion du client, lecture de ses comptes, côté portail | **Fait** |
 | 3 | Brancher le site vitrine sur le portail | **Fait**, à essayer avec le portail lancé |
-| 4 | CoreSync : l'API copie le nécessaire dans `db-portail` et relève les demandes d'ouverture | Développement |
+| 4 | CoreSync : l'API copie le nécessaire dans `db-portail` et relève les demandes d'ouverture | **Fait**, à essayer sur un vrai PostgreSQL |
 | 5 | Facturation GitHub, copie des clés, fichiers de réglages | felix, avec les étapes données |
-| 6 | Mise à jour du serveur | Jules, dès qu'il est disponible |
+| 6 | Mise à jour du serveur (`POUR-JULES.md`), puis espace client (`PORTAIL.md`) | Jules, dès qu'il est disponible |
 
 **Décidé :** portail en .NET, un seul programme en trois parties, JSON entre le portail et le navigateur. L'API reste en XML.
 
@@ -55,7 +55,7 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 | E6 | Alertes en cas de panne | 2 | À faire | Jules |
 | P1 | Corriger le site vitrine | 2 | À faire | Développement |
 | P2 | Proxy Ferrox : filtrage, volume, vitesse et carte des connexions | 3 | À faire | Développement, Jules |
-| P3 | Espace client et CoreSync | 3 | En cours (portail écrit, à brancher) | Développement |
+| P3 | Espace client et CoreSync | 3 | En cours (code écrit, à installer) | Développement |
 
 ## Déjà fait
 
@@ -154,7 +154,7 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **À faire sur le serveur :** ajouter les lignes `Courriel__…` à `api-bancaire.env` **avant** la mise à jour (sans elles, l'API refuse de démarrer), créer `mailpit.env`, lancer `mailpit`, appliquer la migration `Courriels`. Voir `deploy/starlab/README.md`, partie 7.
 
-**Reste possible :** un code d'activation n'expire pas encore ; à prévoir avec l'espace client (P3). Un e-mail abandonné se voit seulement dans le journal de l'API.
+**Reste possible :** un e-mail abandonné se voit seulement dans le journal de l'API.
 
 ### C5. Enregistrer l'action et son audit ensemble
 
@@ -424,7 +424,7 @@ Sources : [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status.
 
 ### P3. Espace client et CoreSync
 
-**Dépend de :** P1, E1 et C4. Le portail n'est pas branché à l'API pour l'instant.
+**Dépend de :** P1, E1 et C4. Le code est écrit ; il reste à l'installer sur le serveur.
 
 | Option pour relier le portail | Avantage | Inconvénient |
 |---|---|---|
@@ -453,11 +453,19 @@ Query (lecture des comptes) et BFF (sessions et réponses au site).
 
 **Site :** si le portail répond, il montre la demande de compte et l'espace client. Sinon, il garde la page « Service non disponible ».
 
-**Reste à faire :** écrire CoreSync, créer les tables de `db-portail`, préparer l'image Docker.
-Les demandes d'ouverture doivent arriver dans le back-office, et l'e-mail au client doit contenir son numéro de client
-(aujourd'hui, il ne contient que le code). Il faut aussi effacer du portail les demandes déjà relevées.
-CoreSync doit envoyer une empreinte du code calculée avec la clé du portail (`Portail__CleCodes`) et sa date de fin.
-L'API doit aussi relire les connexions des clients dans `db-portail`.
+**CoreSync (dans l'API, toutes les 10 secondes) :**
+
+- copie les clients qui ont un accès en ligne, leurs comptes et leurs opérations ; n'écrit que les différences ;
+- envoie l'empreinte du code d'activation (48 heures, un seul usage), jamais le code ;
+- relève les demandes d'ouverture, les fait contrôler par l'API, puis les efface du portail après une heure ;
+- relève la dernière connexion et la double authentification des clients.
+
+**Back-office :** écran « Demandes d'ouverture », commun à tous les conseillers. « Créer le client » remplit la fiche et envoie au client
+son numéro et son code par e-mail. « Refuser » efface ses informations et le prévient.
+
+**Serveur :** image, compose, nginx, certificat, rôles de `db-portail` et guide sont dans `deploy/starlab/` (voir `PORTAIL.md`).
+
+**Jamais essayé :** CoreSync et les droits de `db-portail` sur un vrai PostgreSQL. Le test est prêt (`PortailPostgresTests`) et attend GitHub.
 
 **Étapes :**
 
@@ -525,3 +533,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 26/12/2026 | P3 : architecture du portail notée (`svc-portail`, `db-portail`, CoreSync), portail en .NET |
 | 26/12/2026 | P3 : portail client `svc-portail` écrit avec des données de démonstration (activation, connexion, double authentification, comptes). Pas encore branché au site ni à `db-portail` |
 | 26/12/2026 | P3 : site branché au portail : demande de compte, activation, connexion et consultation. Page « Service non disponible » gardée si le portail ne répond pas |
+| 26/12/2026 | P3 : CoreSync, écran des demandes d'ouverture et préparation du serveur (`PORTAIL.md`). Le code d'activation expire après 48 heures |

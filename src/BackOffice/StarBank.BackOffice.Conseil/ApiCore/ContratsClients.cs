@@ -242,6 +242,8 @@ public sealed class NouveauClientRequete
 {
     public string Nom { get; set; } = string.Empty;
 
+    public string? Civilite { get; set; }
+
     /// <summary>Absent pour un professionnel.</summary>
     public string? Prenom { get; set; }
     public string? Email { get; set; }
@@ -259,6 +261,9 @@ public sealed class NouveauClientRequete
     public string? NumeroPiece { get; set; }
     public string TypeComptePrincipal { get; set; } = string.Empty;
     public string Devise { get; set; } = string.Empty;
+
+    /// <summary>Demande d'ouverture du site acceptée par cette création.</summary>
+    public string? DemandeId { get; set; }
 }
 
 [XmlRoot("OuvertureCompte")]

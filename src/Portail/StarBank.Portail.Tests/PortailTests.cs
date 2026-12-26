@@ -46,6 +46,7 @@ public class PortailTests
         Assert.Equal("Ouverte", (await Json(await Code(c, UsinePortail.Totp(installation.GetProperty("cle").GetString()!)))).GetProperty("etape").GetString());
 
         var session = await c.GetFromJsonAsync<JsonElement>("/bff/session");
+        Assert.Equal("Madame", session.GetProperty("civilite").GetString());
         Assert.Equal("Awa", session.GetProperty("prenom").GetString());
         var reponse = await c.GetAsync("/bff/comptes");
         Assert.Equal("no-store", reponse.Headers.CacheControl!.ToString());
@@ -230,9 +231,9 @@ public class PortailTests
         });
     }
 
-    private static object Demande(Guid cle, string pays = "bj", string naissance = "1998-05-14", string courriel = "koffi@exemple.bj", bool donnees = true) => new
+    private static object Demande(Guid cle, string pays = "bj", string naissance = "1998-05-14", string courriel = "koffi@exemple.bj", bool donnees = true, string? civilite = "Monsieur") => new
     {
-        cle, pays, prenom = "Koffi", nom = "Dossou", dateNaissance = naissance, courriel, telephone = "+229 01 97 00 00 00",
+        cle, pays, civilite, prenom = "Koffi", nom = "Dossou", dateNaissance = naissance, courriel, telephone = "+229 01 97 00 00 00",
         ville = "Cotonou", accepteConditions = true, accepteDonnees = donnees, certifieExact = true
     };
 
@@ -249,6 +250,11 @@ public class PortailTests
         await u.DansLaBaseAsync(async (db, _) => Assert.Equal("2290197000000", (await db.Demandes.SingleAsync()).Telephone));
 
         var acces = recue.GetProperty("demonstration");
+        await u.DansLaBaseAsync(async (db, _) =>
+        {
+            var numero = acces.GetProperty("numeroClient").GetString();
+            Assert.Equal(Civilite.Monsieur, (await db.Clients.SingleAsync(x => x.NumeroClient == numero)).Civilite);
+        });
         var r = await Activer(c, acces.GetProperty("numeroClient").GetString()!, acces.GetProperty("code").GetString()!);
         Assert.Equal("Enrolement", (await Json(r)).GetProperty("etape").GetString());
     }
@@ -265,6 +271,8 @@ public class PortailTests
             Assert.Equal(champ, Assert.Single((await Json(r)).GetProperty("champs").EnumerateObject()).Name);
         }
         await Erreur(Demande(Guid.NewGuid(), pays: "tg"), "pays");
+        await Erreur(Demande(Guid.NewGuid(), civilite: null), "civilite");
+        await Erreur(Demande(Guid.NewGuid(), civilite: "1"), "civilite");
         await Erreur(Demande(Guid.NewGuid(), naissance: DateTime.UtcNow.AddYears(-17).ToString("yyyy-MM-dd")), "dateNaissance");
         await Erreur(Demande(Guid.NewGuid(), courriel: "koffi@exemple"), "courriel");
         await Erreur(Demande(Guid.NewGuid(), donnees: false), "accords");
@@ -289,6 +297,14 @@ public class PortailTests
         await Connecter(c);
         await Connecter(c);
         await Refuse(await Connecter(c), HttpStatusCode.TooManyRequests, "TropDEssais");
+    }
+
+    /// <summary>Compare le modèle à la dernière migration, sans se connecter à une base.</summary>
+    [Fact]
+    public void Le_modele_n_a_pas_de_changement_sans_migration()
+    {
+        using var db = new FabriqueMigrations().CreateDbContext([]);
+        Assert.False(db.Database.HasPendingModelChanges());
     }
 
     [Theory]

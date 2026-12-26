@@ -22,6 +22,18 @@
 
 <div class="sb-grid2 sb-grid2--haut">
     <form method="post" asp-page-handler="Verifier" asp-route-type="@code" class="sb-col" novalidate>
+        @if (Model.DemandeId is { } demande)
+        {
+            <input type="hidden" name="demande" value="@demande">
+            <section aria-labelledby="t-demande" class="sb-carte">
+                <div class="sb-pile">
+                    <h2 id="t-demande" class="sb-titre-carte">Demande faite sur le site</h2>
+                    <p class="sb-meta">Le formulaire reprend ce que la personne a déclaré. Comparez chaque ligne avec sa pièce d'identité. À la création, elle reçoit par e-mail son numéro de client et son code d'activation.</p>
+                </div>
+            </section>
+        }
+        else
+        {
         <section aria-labelledby="t-type" class="sb-carte">
             <div class="sb-carte-tete">
                 <div class="sb-pile">
@@ -43,6 +55,7 @@
                 </nav>
             </div>
         </section>
+        }
 
         <section aria-labelledby="t-identite" class="sb-carte">
             <h2 id="t-identite" class="sb-titre-carte">Identité</h2>
@@ -55,6 +68,15 @@
             }
             else
             {
+                <fieldset class="champ champ-groupe">
+                    <legend class="champ-libelle">Civilité</legend>
+                    <div class="seg seg--nuit seg--debut">
+                        @foreach (var c in Enum.GetNames<Civilite>())
+                        {
+                            <label class="seg-btn@(Model.Civilite == c ? "" : " sg tr")"><input type="radio" name="Civilite" value="@c" checked="@(Model.Civilite == c)">@c</label>
+                        }
+                    </div>
+                </fieldset>
                 <div class="sb-grid-moitie">
                     <sb-champ for="Prenom" libelle="Prénom" maxlength="@VueNouveauClient.NomMax" autocomplete="off" />
                     <sb-champ for="Nom" libelle="Nom" maxlength="@VueNouveauClient.NomMax" autocomplete="off" />
@@ -182,6 +204,8 @@
         <p class="sb-aide">Vérifiez l'orthographe du nom et le numéro de téléphone : ils figureront sur les relevés et recevront les codes.</p>
         <form method="post" asp-page-handler="Confirmer" asp-route-type="@code" class="fenetre-pied">
             <input type="hidden" name="Prenom" value="@d.Prenom">
+            <input type="hidden" name="Civilite" value="@d.Civilite">
+            <input type="hidden" name="demande" value="@d.DemandeId">
             @if (vue.Professionnel)
             {
                 <input type="hidden" name="RaisonSociale" value="@d.Nom">
@@ -212,7 +236,7 @@
 @if (Model.Succes is { } s)
 {
     <sb-fenetre id="fenetre-succes" titre="Client créé" succes serree fermer-href="@adresse">
-        <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Numero</span>. Son @s.LibelleCompte <span class="mono c-ink">@s.Compte</span> est ouvert ; le premier dépôt se fait au guichet.</p>
+        <p class="sb-aide"><span class="c-ink">@s.Nom</span> · <span class="mono c-ink">@s.Numero</span>. Son @s.LibelleCompte <span class="mono c-ink">@s.Compte</span> est ouvert ; le premier dépôt se fait au guichet.@(s.CodeEnvoye ? " Son numéro de client et son code d'activation partent par e-mail." : "")</p>
         <div class="sb-rangee">
             <sb-bouton variante="Principal" href="@LiensConseil.FicheClient(s.Id)">Ouvrir la fiche</sb-bouton>
             <sb-bouton variante="Secondaire" href="@VueOuvertureCompte.Adresse(s.Id)">Ouvrir un compte</sb-bouton>

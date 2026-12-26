@@ -77,7 +77,7 @@ dotnet user-secrets set "Amorcage:Administrateur:MotDePasse" "..."
 
 # 2. Base de données (depuis la racine du dépôt)
 cd ../../..
-dotnet ef database update -p src/ApiCore/StarBank.Infrastructure -s src/ApiCore/StarBank.Api
+dotnet ef database update -p src/ApiCore/StarBank.Infrastructure -s src/ApiCore/StarBank.Api --context StarBankDbContext
 
 # 3. Lancement → http://localhost:5025
 dotnet run --project src/ApiCore/StarBank.Api
@@ -190,6 +190,8 @@ En développement, back-office et API tournent sur localhost : le loopback est d
 
 `src/Portail/` est le serveur de l'espace client (`svc-portail`, 10.10.60.10). Le navigateur lui parle en JSON, sous `/bff`. Il lit `db-portail` et n'appelle jamais l'API.
 
+**CoreSync**, dans l'API, relie les deux : toutes les 10 secondes, il copie dans `db-portail` les clients qui ont un accès en ligne, leurs comptes et leurs opérations, puis relève les demandes d'ouverture et les dates de connexion. Il lui faut `ConnectionStrings:Portail` et `Portail:CleCodes` ; sans ces deux réglages, l'API marche sans espace client. Mise en ligne : [`PORTAIL.md`](deploy/starlab/PORTAIL.md).
+
 | Partie | Rôle |
 |---|---|
 | `Identite` | Activation, mot de passe, double authentification, sessions |
@@ -214,4 +216,4 @@ dotnet test src/Portail/StarBank.Portail.Tests
 dotnet test src/StarBank.Contrats.Tests
 ```
 
-`StarBank.Contrats.Tests` branche le vrai back-office sur la vraie API, en mémoire : routes, rôles, format XML, connexion et chaque écran. Il échoue si l'un des deux change sans l'autre.
+`StarBank.Contrats.Tests` branche le vrai back-office sur la vraie API, en mémoire : routes, rôles, format XML, connexion et chaque écran. Il compare aussi les tables de `db-portail` vues par l'API et par le portail. Il échoue si l'un change sans l'autre.

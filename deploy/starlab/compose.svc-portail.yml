@@ -1,0 +1,105 @@
+# Proposition pour /opt/starlab/docker-compose.yml : espace client StarBank, « svc-portail » en 10.10.60.10:8443.
+# REMPLACE les blocs « svc-portail: » (nginx seul) et « db-portail: » actuels. Ordre et commandes : PORTAIL.md.
+
+x-starbank-portail: &starbank-portail-build
+  # Dépôt public, commit épinglé : remplacer COMMIT_A_DEPLOYER par le sha complet donné par felix.
+  context: https://github.com/VISCHENZISCH/starbank-core-api.git#COMMIT_A_DEPLOYER
+  dockerfile: src/Portail/Dockerfile
+
+services:
+  # ---------- db-portail : volume nommé et routes de retour ----------
+  db-portail:
+    image: postgres:16-alpine
+    container_name: db-portail
+    restart: unless-stopped
+    env_file:
+      - ./db/portail.env
+    cap_add:
+      - NET_ADMIN   # les deux routes ci-dessous ; PostgreSQL tourne ensuite sans cette capacité
+    entrypoint:
+      - sh
+      - -c
+      - ip route replace 10.10.20.0/24 via 10.10.40.254 && ip route replace 10.10.60.0/24 via 10.10.40.254 && exec docker-entrypoint.sh "$$@"
+      - --
+    command:
+      - postgres
+      - -c
+      - listen_addresses=*
+    volumes:
+      - db-portail-data:/var/lib/postgresql/data
+    networks:
+      data-net:
+        ipv4_address: 10.10.40.20
+
+  # ---------- nginx : TLS sur 8443, adresse 10.10.60.10, route vers db-portail par fw-banque ----------
+  # S'il est recréé ou redémarré, relancer ensuite svc-portail-app (son réseau disparaît avec lui).
+  svc-portail:
+    image: nginx:1.28-alpine
+    container_name: svc-portail
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+      - /tmp
+    cap_drop: [ALL]
+    cap_add:
+      - NET_ADMIN      # les deux routes ci-dessous, au démarrage
+      - SETUID         # le maître nginx passe les workers sous l'utilisateur nginx
+      - SETGID
+      - CHOWN          # dossiers temporaires de /var/cache/nginx
+      - DAC_OVERRIDE   # lire le certificat et la config, qui appartiennent à felix (mode 600)
+    security_opt:
+      - no-new-privileges:true
+    command: >
+      sh -c "ip route replace 10.10.10.0/24 via 10.10.60.254 &&
+      ip route replace 10.10.40.0/24 via 10.10.60.254 &&
+      exec nginx -g 'daemon off;'"
+    volumes:
+      - ./db/starbank/portail/nginx-svc-portail.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./db/starbank/portail/tls:/etc/nginx/tls:ro
+    networks:
+      svc-net:
+        ipv4_address: 10.10.60.10
+
+  # ---------- Migrations : se lance, met db-portail à jour, s'arrête ----------
+  svc-portail-migrations:
+    build:
+      <<: *starbank-portail-build
+      target: migrations
+    image: starbank-portail-migrations:local
+    restart: "no"
+    profiles: [migrations]   # jamais lancé par un simple « up » : seulement par « run »
+    env_file: ./db/starbank/portail/migrations.env   # connexion avec portail_proprietaire
+    network_mode: "service:svc-portail"   # sort en 10.10.60.10 : flux 6 vers db-portail
+    depends_on: [svc-portail]
+
+  # ---------- Portail (ASP.NET Core) ----------
+  svc-portail-app:
+    build:
+      <<: *starbank-portail-build
+      target: portail
+    image: starbank-portail:local
+    container_name: svc-portail-app
+    restart: unless-stopped
+    env_file: ./db/starbank/portail/portail.env   # connexion portail_app et clé des codes
+    environment:
+      # Loopback seulement : joignable par le nginx d'à côté, pas depuis le réseau.
+      ASPNETCORE_URLS: http://127.0.0.1:8080
+    volumes:
+      - svc-portail-donnees:/donnees   # clés de la double authentification : les perdre oblige chaque client à se réactiver
+    network_mode: "service:svc-portail"
+    depends_on: [svc-portail, db-portail]
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Aucun « ports: » : seul server-web joint le portail, par fw-banque (flux 2).
+
+# En bas du fichier, avec les autres volumes.
+volumes:
+  db-portail-data:
+  svc-portail-donnees:

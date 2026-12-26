@@ -17,6 +17,7 @@ public interface IStarBankDbContext
     DbSet<SessionEmploye> Sessions { get; }
     DbSet<AccesEnLigne> AccesEnLigne { get; }
     DbSet<DemandeAccesEnLigne> DemandesAcces { get; }
+    DbSet<DemandeOuverture> DemandesOuverture { get; }
     DbSet<AvatarEmploye> Avatars { get; }
     DbSet<CourrielAEnvoyer> Courriels { get; }
 

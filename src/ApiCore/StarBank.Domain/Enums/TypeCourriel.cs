@@ -10,5 +10,8 @@ public enum TypeCourriel
     AlerteChangementAdresse,
 
     /// <summary>Lien à usage unique : un employé choisit son mot de passe.</summary>
-    LienMotDePasse
+    LienMotDePasse,
+
+    /// <summary>Demande d'ouverture de compte refusée. Le demandeur n'est ni un client ni un employé.</summary>
+    RefusOuverture
 }

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StarBank.Api.Controle;
 using StarBank.Api.Courriels;
+using StarBank.Api.Portail;
 using StarBank.Api.Tests.Auth;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Auth;
@@ -17,6 +18,7 @@ using StarBank.Infrastructure.Securite;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Infrastructure.Persistence;
+using StarBank.Infrastructure.Portail;
 
 namespace StarBank.Api.Tests.Infrastructure;
 
@@ -31,6 +33,9 @@ public class UsineApi : WebApplicationFactory<Program>
 
     /// <summary>Clé HMAC des exports du journal d'audit dans les tests.</summary>
     public static readonly byte[] CleEmpreinteAudit = Enumerable.Range(141, 32).Select(i => (byte)i).ToArray();
+
+    /// <summary>Clé des codes d'activation, partagée avec le portail.</summary>
+    public static readonly byte[] CleCodesPortail = Enumerable.Range(181, 32).Select(i => (byte)i).ToArray();
 
     private readonly string _base = "starbank-tests-" + Guid.NewGuid();
 
@@ -55,6 +60,8 @@ public class UsineApi : WebApplicationFactory<Program>
             ["Audit:CleEmpreinte"] = Convert.ToBase64String(CleEmpreinteAudit),
             ["BackOffice:Adresse"] = "https://back-office.test/",
             ["Courriel:Simulation"] = "true",
+            ["ConnectionStrings:Portail"] = "Host=inutilise",
+            ["Portail:CleCodes"] = Convert.ToBase64String(CleCodesPortail),
             ["Logging:LogLevel:Default"] = "Warning",
         };
         foreach (var (cle, valeur) in Configuration) reglages[cle] = valeur;
@@ -64,8 +71,8 @@ public class UsineApi : WebApplicationFactory<Program>
         {
             ConfigurerBase(services);
             // Pas de tâche de fond : un test vide lui-même la file des e-mails ou lance le contrôle, au moment qu'il choisit.
-            foreach (var tache in new[] { typeof(EnvoiCourrielsEnFond), typeof(ControleEnFond) })
-                services.Remove(services.Single(d => d.ImplementationType == tache));
+            foreach (var tache in new[] { typeof(EnvoiCourrielsEnFond), typeof(ControleEnFond), typeof(CoreSyncEnFond) })
+                if (services.SingleOrDefault(d => d.ImplementationType == tache) is { } service) services.Remove(service);
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Horloge);
             // Jetons d'accès validés avec la même horloge que celle qui les émet : un test qui avance l'horloge
@@ -88,6 +95,10 @@ public class UsineApi : WebApplicationFactory<Program>
         services.RemoveAll<DbContextOptions>();
         services.RemoveAll(typeof(IDbContextOptionsConfiguration<StarBankDbContext>));
         services.AddDbContext<StarBankDbContext>(o => o.UseInMemoryDatabase(_base));
+        if (services.All(d => d.ServiceType != typeof(PortailDbContext))) return; // espace client non relié
+        services.RemoveAll<DbContextOptions<PortailDbContext>>();
+        services.RemoveAll(typeof(IDbContextOptionsConfiguration<PortailDbContext>));
+        services.AddDbContext<PortailDbContext>(o => o.UseInMemoryDatabase(_base + "-portail"));
     }
 
     /// <summary>Ajoute un employé actif avec <see cref="MotDePasse"/>.</summary>

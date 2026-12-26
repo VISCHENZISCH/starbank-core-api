@@ -9,6 +9,9 @@ public class Client
     public string NumeroClient { get; set; } = string.Empty;
     public string Nom { get; set; } = string.Empty;
     public string Prenom { get; set; } = string.Empty;
+
+    /// <summary>Vide pour un professionnel, et pour un client dont elle n'a pas été demandée.</summary>
+    public Civilite? Civilite { get; set; }
     public string Email { get; set; } = string.Empty;
     public string Telephone { get; set; } = string.Empty;
     public DateTime DateCreation { get; set; } = DateTime.UtcNow;

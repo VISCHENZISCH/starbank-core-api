@@ -184,12 +184,16 @@ public sealed record PortefeuilleAcces(
     int Page,
     int Taille);
 
+public enum Civilite { Monsieur, Madame }
+
 public enum PieceIdentite { CarteIdentite, Passeport, Cip, CarteSejour, CarteConsulaire }
 
 /// <param name="Prenom">Vide pour un professionnel.</param>
 /// <param name="Nom">Nom de famille, ou raison sociale pour un professionnel.</param>
 /// <param name="Telephone">Normalisé : « +229 01 97 45 45 12 ».</param>
 /// <param name="Cle">Clé d'idempotence choisie par le back-office.</param>
+/// <param name="Civilite">Particulier seulement ; null si elle n'a pas été demandée.</param>
+/// <param name="DemandeId">Demande d'ouverture du site que cette création accepte : l'accès en ligne est ouvert et le code envoyé.</param>
 public sealed record DemandeClient(
     Guid Cle,
     TypeClient Type,
@@ -203,7 +207,9 @@ public sealed record DemandeClient(
     string? Email,
     string Adresse,
     TypeCompte ComptePrincipal,
-    string Devise);
+    string Devise,
+    Civilite? Civilite = null,
+    Guid? DemandeId = null);
 
 public enum IssueCreationClient { Cree, Doublon, Refuse }
 

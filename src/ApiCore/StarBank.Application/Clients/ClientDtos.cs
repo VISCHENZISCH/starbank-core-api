@@ -59,6 +59,9 @@ public class NouveauClientRequest : IValidatableObject
     /// <summary>Nom de famille, ou raison sociale d'un client professionnel.</summary>
     [Required, StringLength(100)] public string Nom { get; set; } = string.Empty;
 
+    /// <summary>Facultative ; ignorée pour un professionnel.</summary>
+    public Civilite? Civilite { get; set; }
+
     /// <summary>Obligatoire pour un particulier, facultatif (vide) pour un professionnel.</summary>
     [StringLength(100)] public string? Prenom { get; set; }
     [EmailAddress, StringLength(255)] public string? Email { get; set; }
@@ -82,6 +85,12 @@ public class NouveauClientRequest : IValidatableObject
     /// <summary>Un client possède au moins un compte (1..*) : il est ouvert à la création. Professionnel si et seulement si le client est professionnel.</summary>
     public TypeCompte TypeComptePrincipal { get; set; } = TypeCompte.Courant;
     [Required, RegularExpression("^[A-Z]{3}$")] public string Devise { get; set; } = "XOF";
+
+    /// <summary>
+    /// Demande d'ouverture venue du site : elle est acceptée avec la création, l'accès en ligne est ouvert et le client reçoit
+    /// par e-mail son numéro et son code d'activation. Particulier avec adresse e-mail seulement.
+    /// </summary>
+    public Guid? DemandeId { get; set; }
 
     public DateOnly? DateNaissanceLue() =>
         DateOnly.TryParseExact(DateNaissance?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;

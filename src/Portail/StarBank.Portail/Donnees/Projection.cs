@@ -8,10 +8,15 @@ public enum TypeCompte { Courant, Epargne, Professionnel }
 
 public enum TypeOperation { Depot, Retrait, Virement }
 
+public enum Civilite { Monsieur, Madame }
+
 public class ClientProjete
 {
     public Guid Id { get; set; }
     public string NumeroClient { get; set; } = string.Empty;
+
+    /// <summary>Vide pour un professionnel, ou tant que la banque ne la connaît pas.</summary>
+    public Civilite? Civilite { get; set; }
     public string Prenom { get; set; } = string.Empty;
     public string Nom { get; set; } = string.Empty;
     public EtatAcces Acces { get; set; }
@@ -31,9 +36,15 @@ public class CompteProjete
     public decimal Solde { get; set; }
     public string Devise { get; set; } = "XOF";
     public bool Bloque { get; set; }
+}
 
-    /// <summary>Moment où l'API a lu ce solde.</summary>
-    public DateTime ArreteLe { get; set; }
+/// <summary>Une seule ligne : moment où l'API a lu les soldes. Si CoreSync s'arrête, le client voit une date ancienne, pas un solde trompeur.</summary>
+public class Releve
+{
+    public const int Unique = 1;
+
+    public int Id { get; set; } = Unique;
+    public DateTime Le { get; set; }
 }
 
 /// <summary>Opération exécutée, vue d'un compte : un virement entre deux comptes donne deux lignes.</summary>

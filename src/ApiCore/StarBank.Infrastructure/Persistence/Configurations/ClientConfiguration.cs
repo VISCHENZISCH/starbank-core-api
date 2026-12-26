@@ -14,6 +14,7 @@ public class ClientConfiguration : IEntityTypeConfiguration<Client>
         builder.Property(c => c.NumeroClient).HasMaxLength(20).IsRequired();
         builder.Property(c => c.Nom).HasMaxLength(100).IsRequired();
         builder.Property(c => c.Prenom).HasMaxLength(100).IsRequired();
+        builder.Property(c => c.Civilite).HasConversion<string>().HasMaxLength(10);
         builder.Property(c => c.Email).HasMaxLength(255);
         builder.Property(c => c.Telephone).HasMaxLength(20);
 
