@@ -2,14 +2,14 @@
 
 Ce fichier dit où placer Ferrox dans StarLab, ce qu'il fait déjà, ce qu'il faut lui ajouter, et comment l'ouvrir plus tard au grand public.
 
-Basé sur la lecture du code de [Ferrox](https://github.com/VISCHENZISCH/Ferrox), commit `cc7d728`, le 26 décembre 2026. Les tests n'ont pas été relancés pour l'écrire. Tâche P2 du [suivi](SUIVI.md).
+Basé sur la lecture du code de [Ferrox](https://github.com/VISCHENZISCH/Ferrox), commit `cc7d728`, le 26 décembre 2026. Les points marqués « corrigé » l'ont été le même jour, après ce commit. Tâche P2 du [suivi](SUIVI.md).
 
 ## En bref
 
 - **Rôle dans StarLab :** la porte de sortie des postes de l'agence vers Internet. Il filtre, note et alerte.
 - **Ce n'est pas** un proxy d'entrée : le site, le back-office et l'API gardent leur nginx.
 - **Bonne nouvelle :** le moteur est très avancé. Tout ce que le cahier des charges prévoyait jusqu'à la 1.0 est codé, sauf ce qui avait été écarté (QUIC).
-- **Avant StarLab, il manque 8 choses** (lot 1). Les plus importantes : tout bloquer sauf une liste, interdire les adresses internes, et protéger la console.
+- **Avant StarLab, il manque 7 choses** (lot 1). Les plus importantes : tout bloquer sauf une liste et protéger la console. L'interdiction des adresses internes est faite.
 - **Grand public :** même moteur, avec une installation simple et des réglages prêts à l'emploi (lot 4).
 - **Pas urgent :** les postes de l'agence n'existent pas encore (tâche E4). Sans eux, Ferrox n'aurait rien à surveiller.
 
@@ -88,9 +88,9 @@ Ferrox sait déchiffrer le HTTPS (`[tls] mitm`), mais on le laisse éteint. Il v
 
 | N° | Constat | Risque | Réglé par |
 |---|---|---|---|
-| 1 | Aucune adresse de destination n'est interdite. En HTTP simple, même le port n'est pas contrôlé | Un poste pourrait joindre une zone interne en passant par Ferrox | F2 |
-| 2 | `config.toml` est créé sans droits restreints (lisible par tous sur ce PC), avec le mot de passe du proxy et le jeton en clair | Un autre compte de la machine peut les lire | F4 |
-| 3 | La console renvoie ces mêmes secrets au navigateur, en HTTP, et marche sans jeton si on n'en met pas | Fuite des secrets, réglages modifiables par n'importe quel programme local | F4, F5 |
+| 1 | Aucune adresse de destination n'est interdite. En HTTP simple, même le port n'est pas contrôlé | Un poste pourrait joindre une zone interne en passant par Ferrox | **Corrigé** (F2) |
+| 2 | `config.toml` est créé sans droits restreints (lisible par tous sur ce PC), avec le mot de passe du proxy et le jeton en clair | Un autre compte de la machine peut les lire | **Corrigé** : droits `600`. Le mot de passe reste à hacher (F4) |
+| 3 | La console renvoie ces mêmes secrets au navigateur, en HTTP, et marche sans jeton si on n'en met pas | Fuite des secrets, réglages modifiables par n'importe quel programme local | Secrets masqués : **corrigé**. Console sans jeton ni HTTPS : F5 |
 | 4 | Le fichier PAC envoie aussi le back-office dans Ferrox | L'adresse du poste serait perdue dans l'audit | F3 |
 | 5 | La liste « autorisé » passe avant les listes de sites dangereux | Un site autorisé puis piraté ne serait plus bloqué | F1 |
 | 6 | Un tunnel n'est noté qu'à sa fermeture, et un client refusé n'est pas noté du tout | Une longue connexion reste invisible, une intrusion aussi | F7, F10 |
@@ -111,15 +111,15 @@ La taille est une estimation : **S** petite, **M** moyenne, **L** grande.
 | N° | Fonctionnalité | Taille | Terminé quand |
 |---|---|---|---|
 | F1 | **Tout bloquer sauf une liste.** Les sites dangereux restent bloqués même s'ils sont dans la liste | M | Un site absent de la liste est refusé, en proxy et en DNS ; un site autorisé mais dangereux aussi |
-| F2 | **Interdire les adresses internes** (10.x, 192.168.x, 127.x, IPv6 locale), vérifiées **après** la résolution du nom, et limiter aussi les ports en HTTP simple | M | `http://10.10.20.20` et un nom public qui pointe vers cette adresse sont refusés et notés |
+| F2 ✅ | **Interdire les adresses internes** (10.x, 192.168.x, 127.x, IPv6 locale), vérifiées **après** la résolution du nom, et limiter aussi les ports en HTTP simple | M | `http://10.10.20.20` et un nom public qui pointe vers cette adresse sont refusés et notés |
 | F3 | **Exceptions dans le PAC** : adresses à joindre sans Ferrox | S | Le poste ouvre le back-office en direct, et l'audit garde l'adresse du poste |
-| F4 | **Protéger les secrets** : fichier en lecture pour Ferrox seul, mot de passe haché, secrets jamais renvoyés par la console | S | Le fichier est en `600`, et l'API affiche `***` |
+| F4 | **Protéger les secrets.** Fait : fichier pour Ferrox seul, secrets jamais renvoyés par la console. Reste : hacher le mot de passe | S | Aucun mot de passe en clair dans le fichier |
 | F5 | **Console protégée** : HTTPS, jeton obligatoire hors de la machine, deux rôles (lecture, administration) | M | Impossible d'ouvrir la console à distance sans jeton ; un lecteur ne peut rien changer |
 | F6 | **Journal des changements** : qui a modifié quoi, avec l'ancienne et la nouvelle valeur | S | Chaque changement de réglage laisse une ligne, sans secret |
 | F7 | **Noter les refus d'accès** : client non autorisé, plafond atteint, connexion sans nom de site | S | Un poste inconnu qui essaie apparaît dans les journaux, sans les noyer |
 | F8 | **Image Docker** : sans root, lecture seule, sonde de santé | M | `docker compose up` suffit, et les réglages survivent à un redémarrage |
 
-**Ordre conseillé :** F2 et F4 (les failles), puis F1, F3, F5, F6, F7, et F8 pour finir.
+**Ordre conseillé :** F1, F3, F5, F6, F7, la fin de F4, et F8 pour finir.
 
 ## 5. Lot 2 : surveiller au quotidien
 
