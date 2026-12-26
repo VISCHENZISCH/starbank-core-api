@@ -233,7 +233,8 @@ public class ClientService(
             ?? throw new NotFoundException("Client", id);
         if (!portee.ToutLeMonde && req.ConseillerId != portee.ConseillerId)
             throw new AccesRefuseException("Un conseiller ne confie pas un client à un autre portefeuille.");
-        await VerifierConseillerAsync(req.ConseillerId, ct);
+        // Un client resté chez un conseiller désactivé doit pouvoir être modifié sans être d'abord réaffecté.
+        if (req.ConseillerId != client.ConseillerId) await VerifierConseillerAsync(req.ConseillerId, ct);
 
         var prenom = req.Prenom?.Trim() ?? string.Empty;
         if (client.Type == TypeClient.Particulier && prenom.Length == 0)
@@ -295,7 +296,9 @@ public class ClientService(
         var client = await DansPortee(db.Clients, portee).FirstOrDefaultAsync(c => c.Id == id, ct)
             ?? throw new NotFoundException("Client", id);
         var numero = Texte.NumeroPiece(req.Numero);
-        client.DefinirPiece(req.Type!.Value, numero, empreintes.Calculer(numero), horloge.GetUtcNow().UtcDateTime); // Type validé (400 s'il manque)
+        var empreinte = empreintes.Calculer(numero);
+        await VerifierDoublonsAsync(string.Empty, string.Empty, empreinte, portee, client.Id, ct);
+        client.DefinirPiece(req.Type!.Value, numero, empreinte, horloge.GetUtcNow().UtcDateTime); // Type validé (400 s'il manque)
         await db.SaveChangesAsync(ct);
     }
 

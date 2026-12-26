@@ -1,3 +1,4 @@
+using StarBank.Domain.Common;
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -210,7 +211,7 @@ public partial class CoreSync(
 
     private static bool Acceptable(OuvertureDeposee o, DateTime maintenant)
     {
-        static bool Court(string texte, int max) => !string.IsNullOrWhiteSpace(texte) && texte.Length <= max && !texte.Any(char.IsControl);
+        static bool Court(string texte, int max) => !string.IsNullOrWhiteSpace(texte) && texte.Length <= max && Texte.EstAffichable(texte);
         var jour = DateOnly.FromDateTime(maintenant);
         return Court(o.Reference, 20) && Court(o.Pays, 2) && Court(o.Prenom, 100) && Court(o.Nom, 100) && Court(o.Ville, 100)
             && Court(o.VersionAccords, 20) && Court(o.Courriel, 254) && o.Courriel.Contains('@')

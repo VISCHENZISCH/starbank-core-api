@@ -40,13 +40,13 @@ public class ResumeurClients(IStarBankDbContext db)
             .Where(t => (t.Statut == StatutTransaction.Executee || t.Statut == StatutTransaction.Validee)
                         && ids.Contains(t.CompteSource!.ClientId))
             .GroupBy(t => t.CompteSource!.ClientId)
-            .Select(g => new { Id = g.Key, Date = g.Max(t => t.DateOperation) })
+            .Select(g => new { Id = g.Key, Date = g.Max(t => t.DecideLe ?? t.DateOperation) })
             .ToListAsync(ct);
         var entrees = await db.Transactions.AsNoTracking()
             .Where(t => (t.Statut == StatutTransaction.Executee || t.Statut == StatutTransaction.Validee)
                         && t.CompteDestination != null && ids.Contains(t.CompteDestination.ClientId))
             .GroupBy(t => t.CompteDestination!.ClientId)
-            .Select(g => new { Id = g.Key, Date = g.Max(t => t.DateOperation) })
+            .Select(g => new { Id = g.Key, Date = g.Max(t => t.DecideLe ?? t.DateOperation) })
             .ToListAsync(ct);
 
         var resultat = new Dictionary<Guid, DateTime>();

@@ -197,7 +197,7 @@ public partial class ConseilService(
             .Where(t => (t.Statut == StatutTransaction.Executee || t.Statut == StatutTransaction.Validee)
                         && (comptesIds.Contains(t.CompteSourceId)
                             || (t.CompteDestinationId != null && comptesIds.Contains(t.CompteDestinationId.Value))))
-            .OrderByDescending(t => t.DateOperation).Take(limite)
+            .OrderByDescending(t => t.DecideLe ?? t.DateOperation).Take(limite)
             .Select(t => new
             {
                 t.Libelle, t.Type, t.Montant, t.Statut, t.DateOperation, t.DecideLe, t.CompteSourceId, t.CompteDestinationId,
@@ -331,10 +331,10 @@ public partial class ConseilService(
         // Statuts comparés un à un (pas de tableau d'énumérations converties en texte en paramètre SQL).
         var sorties = await db.Transactions.AsNoTracking()
             .Where(t => (t.Statut == StatutTransaction.Executee || t.Statut == StatutTransaction.Validee) && ids.Contains(t.CompteSourceId))
-            .GroupBy(t => t.CompteSourceId).Select(g => new { Id = g.Key, Date = g.Max(t => t.DateOperation) }).ToListAsync(ct);
+            .GroupBy(t => t.CompteSourceId).Select(g => new { Id = g.Key, Date = g.Max(t => t.DecideLe ?? t.DateOperation) }).ToListAsync(ct);
         var entrees = await db.Transactions.AsNoTracking()
             .Where(t => (t.Statut == StatutTransaction.Executee || t.Statut == StatutTransaction.Validee) && t.CompteDestinationId != null && ids.Contains(t.CompteDestinationId.Value))
-            .GroupBy(t => t.CompteDestinationId!.Value).Select(g => new { Id = g.Key, Date = g.Max(t => t.DateOperation) }).ToListAsync(ct);
+            .GroupBy(t => t.CompteDestinationId!.Value).Select(g => new { Id = g.Key, Date = g.Max(t => t.DecideLe ?? t.DateOperation) }).ToListAsync(ct);
         var derniere = sorties.Concat(entrees).GroupBy(x => x.Id).ToDictionary(g => g.Key, g => Utc(g.Max(x => x.Date)));
 
         return lignes.Select(l => new CompteResumeDto

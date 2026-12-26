@@ -34,7 +34,9 @@ public class ServiceIdentite(PortailDbContext db, UserManager<Utilisateur> utili
     /// </summary>
     public async Task<Resultat> ActiverAsync(string numeroClient, string code, string motDePasse, CancellationToken ct)
     {
-        numeroClient = numeroClient.Trim();
+        numeroClient = numeroClient.Trim().ToUpperInvariant();
+        code = code.Replace(" ", "");
+        if (!NumeroPlausible(numeroClient)) return new(Issue.Refuse);
         // Avant de toucher au code : un mot de passe trop faible ne doit pas consommer un essai.
         var candidat = new Utilisateur { UserName = numeroClient };
         foreach (var regle in utilisateurs.PasswordValidators)
@@ -44,7 +46,7 @@ public class ServiceIdentite(PortailDbContext db, UserManager<Utilisateur> utili
         var client = await db.Clients.AsNoTracking().FirstOrDefaultAsync(c => c.NumeroClient == numeroClient, ct);
         if (client is not { Acces: EtatAcces.Actif, CodeEmpreinte: { } empreinte } || client.CodeExpireLe is not { } fin || fin <= Maintenant)
             return new(Issue.Refuse);
-        if (await CompterEssaiAsync(client.Id, empreinte, ct) is not { } essais || !empreintes.Correspond(client.Id, code.Trim(), empreinte))
+        if (await CompterEssaiAsync(client.Id, empreinte, ct) is not { } essais || !empreintes.Correspond(client.Id, code, empreinte))
             return new(Issue.Refuse);
 
         essais.Utilise = true;
@@ -64,7 +66,7 @@ public class ServiceIdentite(PortailDbContext db, UserManager<Utilisateur> utili
             // Même contexte de base : le code consommé, le mot de passe et les sessions partent dans le même enregistrement.
             var r = nouveau ? await utilisateurs.CreateAsync(utilisateur) : await utilisateurs.UpdateSecurityStampAsync(utilisateur);
             if (!r.Succeeded) return new(Issue.Refuse);
-            await utilisateurs.ResetAuthenticatorKeyAsync(utilisateur);
+            if (!(await utilisateurs.ResetAuthenticatorKeyAsync(utilisateur)).Succeeded) return new(Issue.Refuse);
         }
         catch (DbUpdateException) { return new(Issue.Refuse); } // code utilisé au même instant
         return new(Issue.Accepte, utilisateur, EtapeSession.Enrolement);
@@ -72,7 +74,7 @@ public class ServiceIdentite(PortailDbContext db, UserManager<Utilisateur> utili
 
     public async Task<Resultat> VerifierMotDePasseAsync(string numeroClient, string motDePasse, CancellationToken ct)
     {
-        var utilisateur = await utilisateurs.FindByNameAsync(numeroClient.Trim());
+        var utilisateur = NumeroPlausible(numeroClient.Trim()) ? await utilisateurs.FindByNameAsync(numeroClient.Trim()) : null;
         var essaisAvant = utilisateur?.AccessFailedCount ?? 0;
         if (utilisateur is null || !await CompterEssaiAsync(utilisateur))
         {
@@ -110,6 +112,8 @@ public class ServiceIdentite(PortailDbContext db, UserManager<Utilisateur> utili
     public async Task<Resultat> VerifierCodeAsync(SessionClient session, string code)
     {
         code = code.Replace(" ", "");
+        // Identity lit le code comme un nombre : « +12345 » ou « 0123456 » contourneraient l'anti-rejeu, qui compare du texte.
+        if (code.Length != 6 || !code.All(char.IsAsciiDigit)) code = "";
         var utilisateur = await utilisateurs.FindByIdAsync(session.UtilisateurId.ToString());
         if (utilisateur is null || session.Etape == EtapeSession.Ouverte || !await CompterEssaiAsync(utilisateur)) return new(Issue.Refuse);
         if (utilisateur.DernierCode == code && Maintenant - utilisateur.DernierCodeLe < MemoireCode) return new(Issue.Refuse);
@@ -125,6 +129,10 @@ public class ServiceIdentite(PortailDbContext db, UserManager<Utilisateur> utili
             ? new(Issue.Accepte, utilisateur, EtapeSession.Ouverte)
             : new(Issue.Refuse); // même code envoyé deux fois au même instant
     }
+
+    /// <summary>PostgreSQL refuse par exemple l'octet nul : rien d'autre qu'un numéro n'arrive jusqu'à la base.</summary>
+    private static bool NumeroPlausible(string numero) =>
+        numero.Length <= 20 && numero.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
 
     /// <summary>Compte un essai de mot de passe ou de code ; false si le client est bloqué ou si un autre essai passait au même instant.</summary>
     private async Task<bool> CompterEssaiAsync(Utilisateur utilisateur) =>

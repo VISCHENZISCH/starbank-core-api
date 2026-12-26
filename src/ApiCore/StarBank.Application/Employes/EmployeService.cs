@@ -173,6 +173,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Fil
     public async Task<EmployeDto> ReactiverAsync(Guid id, Guid acteurId, CancellationToken ct)
     {
         var cible = await ChargerCibleAsync(id, acteurId, "réactiver", ct);
+        VerifierRoleAttribuable(cible.Role, await ChargerAsync(acteurId, ct));
         cible.Actif = true;
         await db.SaveChangesAsync(ct);
         return EmployeDto.PourGestion(cible);
@@ -243,6 +244,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Fil
     {
         var cible = await ChargerCibleAsync(id, acteurId, "envoyer un lien de mot de passe à", ct);
         await VerifierPeutEcrireAsync(cible, acteurId, "envoyer un lien de mot de passe à ce compte", ct);
+        VerifierRoleAttribuable(cible.Role, await ChargerAsync(acteurId, ct));
         if (!cible.Actif) throw new DomainException("Ce compte est désactivé : réactivez-le avant d'envoyer un lien.");
         if (cible.Email is null) throw new DomainException("Cet employé n'a pas d'adresse e-mail.", CodeCourrielManquant);
 
@@ -261,6 +263,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Fil
     {
         var cible = await ChargerCibleAsync(id, acteurId, "modifier l'adresse e-mail de", ct);
         await VerifierPeutEcrireAsync(cible, acteurId, "modifier l'adresse e-mail de ce compte", ct);
+        VerifierRoleAttribuable(cible.Role, await ChargerAsync(acteurId, ct));
         var nouvelle = Adresse(req.Email);
         if (Texte.MemeCourriel(cible.Email, nouvelle))
             throw new ConflitMetierException(CodeCourrielInchange, "L'adresse e-mail est identique : rien à modifier.");

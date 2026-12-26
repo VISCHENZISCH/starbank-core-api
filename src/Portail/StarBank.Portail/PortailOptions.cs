@@ -19,6 +19,9 @@ public class PortailOptions
     /// <summary>Connexions, activations et codes acceptés par minute et par adresse.</summary>
     public int EssaisParMinute { get; set; } = 10;
 
+    /// <summary>Demandes d'ouverture acceptées par heure et par adresse.</summary>
+    public int DemandesParHeure { get; set; } = 10;
+
     public byte[]? CleOctets()
     {
         var tampon = new byte[64];

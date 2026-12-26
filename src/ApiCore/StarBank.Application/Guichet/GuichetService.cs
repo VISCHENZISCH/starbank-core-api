@@ -53,6 +53,8 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
     public IReadOnlyList<(string Champ, string Message)> ValiderCloture(ClotureCaisseRequest req)
     {
         var erreurs = new List<(string, string)>();
+        if (DecimalesEnTrop(req.EspecesComptees))
+            erreurs.Add((nameof(req.EspecesComptees), "Deux décimales au plus."));
         if (JourDemande(req) is not { } jour)
             erreurs.Add((nameof(req.Jour), "Le jour de la caisse doit être au format aaaa-mm-jj."));
         else if (jour < Aujourdhui() && !Motif.Valide(req.Motif))

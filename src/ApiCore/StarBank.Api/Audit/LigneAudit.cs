@@ -22,9 +22,9 @@ internal static class LigneAudit
         if (ctx.Items[AuditMiddleware.CleComplement] is string complement)
             ressource += $" ({complement})";
 
-        var action = Tronquer($"{ctx.Request.Method} {route}", 100);
+        var action = Tronquer(Texte.Nettoyer($"{ctx.Request.Method} {route}"), 100);
         var libelle = Tronquer(ClassementAudit.Libelle(action), 200);
-        var ressourceRetenue = Tronquer(ressource, 200);
+        var ressourceRetenue = Tronquer(Texte.Nettoyer(ressource), 200);
         var adresseIp = Tronquer(ctx.Connection.RemoteIpAddress?.ToString() ?? "inconnue", 45);
         var loginAuteur = ctx.Items[AuditMiddleware.CleLogin] as string ?? ctx.User.FindFirst(Revendications.Login)?.Value;
 
@@ -42,7 +42,7 @@ internal static class LigneAudit
                 string.Join(' ', new[] { loginAuteur, action, libelle, ressourceRetenue, adresseIp }
                     .Where(v => !string.IsNullOrEmpty(v)))), 700),
             ClientId = ctx.Items[AuditMiddleware.CleClientId] as Guid?,
-            Motif = ctx.Items[AuditMiddleware.CleMotif] is string motif ? Tronquer(motif, 500) : null
+            Motif = ctx.Items[AuditMiddleware.CleMotif] is string motif ? Tronquer(Texte.Nettoyer(motif), 500) : null
         };
     }
 

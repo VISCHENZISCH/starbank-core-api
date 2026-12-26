@@ -84,7 +84,7 @@ public class NouveauClientRequest : IValidatableObject
 
     /// <summary>Un client possède au moins un compte (1..*) : il est ouvert à la création. Professionnel si et seulement si le client est professionnel.</summary>
     public TypeCompte TypeComptePrincipal { get; set; } = TypeCompte.Courant;
-    [Required, RegularExpression("^[A-Z]{3}$")] public string Devise { get; set; } = "XOF";
+    [Required, RegularExpression("^XOF$", ErrorMessage = "Seul le franc CFA (XOF) est géré.")] public string Devise { get; set; } = "XOF";
 
     /// <summary>
     /// Demande d'ouverture venue du site : elle est acceptée avec la création, l'accès en ligne est ouvert et le client reçoit

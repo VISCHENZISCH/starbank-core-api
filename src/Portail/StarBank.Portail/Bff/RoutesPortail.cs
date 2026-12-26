@@ -26,7 +26,12 @@ public static class RoutesPortail
 
         bff.MapGet("/session", async (HttpContext http, PortailDbContext db, CancellationToken ct) =>
         {
-            if (http.Features.Get<SessionClient>() is not { } session) return new EtatSession(null);
+            if (http.Features.Get<SessionClient>() is not { } session)
+            {
+                // Le site s'appuie sur cette réponse pour savoir si l'espace client marche : une base arrêtée doit se voir.
+                await db.Clients.AsNoTracking().AnyAsync(ct);
+                return new EtatSession(null);
+            }
             if (session.Etape != EtapeSession.Ouverte) return new EtatSession(session.Etape);
             var client = await db.Clients.AsNoTracking().FirstAsync(c => c.Id == session.ClientId, ct);
             return new EtatSession(session.Etape, client.Civilite, client.Prenom, client.Nom, (int)ServiceSessions.Inactivite.TotalSeconds);
@@ -36,7 +41,7 @@ public static class RoutesPortail
         {
             var (recue, erreurs) = await demandes.DeposerAsync(saisie, ct);
             return recue is null ? Reponses.ChampsInvalides(erreurs) : Results.Ok(recue);
-        }).AllowAnonymous().RequireRateLimiting(Protections.LimiteEssais);
+        }).AllowAnonymous().RequireRateLimiting(Protections.LimiteDemandes);
 
         bff.MapPost("/activation", async ([FromBody] DemandeActivation d, HttpContext http, ServiceIdentite identite, ServiceSessions sessions, CancellationToken ct) =>
         {

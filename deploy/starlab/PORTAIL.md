@@ -90,6 +90,7 @@ Remplace le bloc `svc-portail` par les trois services `svc-portail`, `svc-portai
 à la place de `COMMIT_A_DEPLOYER`.
 
 ```sh
+cd /opt/starlab
 sudo docker compose config --quiet && echo "compose correct"
 sudo docker compose up -d svc-portail
 sudo docker compose build svc-portail-migrations svc-portail-app
@@ -114,6 +115,7 @@ felix ajoute à `api-bancaire.env` les deux lignes `ConnectionStrings__Portail` 
 `api-bancaire.env.exemple`). Les deux vont ensemble : avec une seule, l'API refuse de démarrer. Puis Jules :
 
 ```sh
+cd /opt/starlab
 sudo docker compose up -d api-bancaire
 sleep 30; sudo docker logs --since 1m api-bancaire 2>&1 | grep -i "espace client"
 sudo docker exec db-portail sh -c 'psql -U "$POSTGRES_USER" -d starbank_portail -c "select * from projection.\"Releve\""'
@@ -140,7 +142,7 @@ Puis ce bloc dans la configuration nginx du site, dans le `server` en HTTPS :
         proxy_pass https://10.10.60.10:8443;
         proxy_ssl_verify on;
         proxy_ssl_trusted_certificate /etc/nginx/starlab-ca.crt;
-        proxy_ssl_name svc-portail;    # nginx vérifie un nom, pas une adresse IP
+        proxy_ssl_name svc-portail;    # nginx vérifie un nom, pas une adresse IP   
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;    # remplace ce que le navigateur aurait écrit
         proxy_set_header X-Forwarded-Proto $scheme;

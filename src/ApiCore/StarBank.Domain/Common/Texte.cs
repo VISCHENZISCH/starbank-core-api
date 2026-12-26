@@ -6,12 +6,36 @@ namespace StarBank.Domain.Common;
 /// <summary>Normalisations de texte communes (recherche, numéros de pièce).</summary>
 public static class Texte
 {
+    /// <summary>
+    /// Faux pour un caractère de contrôle, invisible (U+202E inverse le sens du texte) ou interdit en XML : PostgreSQL
+    /// accepte ces derniers, mais une réponse XML qui les contient est illisible.
+    /// </summary>
+    private static bool Affichable(Rune r) =>
+        Rune.GetUnicodeCategory(r) is not (UnicodeCategory.Control or UnicodeCategory.Format) && (r.Value & 0xFFFE) != 0xFFFE;
+
+    public static bool EstAffichable(string texte)
+    {
+        foreach (var r in texte.EnumerateRunes())
+            if (!Affichable(r)) return false;
+        return true;
+    }
+
+    /// <summary>Remplace chaque caractère non affichable.</summary>
+    public static string Nettoyer(string texte, string remplacement = "?")
+    {
+        if (EstAffichable(texte)) return texte;
+        var sb = new StringBuilder();
+        foreach (var r in texte.EnumerateRunes())
+            sb.Append(Affichable(r) ? r.ToString() : remplacement);
+        return sb.ToString();
+    }
+
     /// <summary>Minuscules sans accents, espaces de bord supprimés : « Élodie » devient « elodie ».</summary>
     public static string PourRecherche(string? texte)
     {
         if (string.IsNullOrWhiteSpace(texte)) return string.Empty;
         var sb = new StringBuilder();
-        foreach (var c in texte.Trim().Normalize(NormalizationForm.FormD))
+        foreach (var c in Nettoyer(texte.Trim(), " ").Normalize(NormalizationForm.FormD))
             if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
                 sb.Append(char.ToLowerInvariant(c));
         return sb.ToString().Normalize(NormalizationForm.FormC);

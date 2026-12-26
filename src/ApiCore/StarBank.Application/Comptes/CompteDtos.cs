@@ -55,7 +55,7 @@ public class OuvrirCompteRequest : IValidatableObject
     [Required] public Guid ClientId { get; set; }
     /// <summary>Nullable : un type absent est refusé (400) au lieu de valoir Courant par défaut.</summary>
     [Required] public TypeCompte? Type { get; set; }
-    [Required, RegularExpression("^[A-Z]{3}$", ErrorMessage = "Code devise ISO 4217 attendu (ex. XOF).")]
+    [Required, RegularExpression("^XOF$", ErrorMessage = "Seul le franc CFA (XOF) est géré.")]
     public string Devise { get; set; } = "XOF";
 
     [Required(AllowEmptyStrings = false), StringLength(60)] public string Intitule { get; set; } = string.Empty;

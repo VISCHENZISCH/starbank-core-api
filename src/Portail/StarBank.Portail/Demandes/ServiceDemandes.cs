@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net.Mail;
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using StarBank.Portail.Demo;
@@ -59,7 +61,7 @@ public class ServiceDemandes(PortailDbContext db, EmpreinteCode empreintes, IOpt
         void Texte(string champ, string? valeur, string message, int max)
         {
             if (string.IsNullOrWhiteSpace(valeur)) e[champ] = message;
-            else if (valeur.Trim().Length > max || valeur.Any(char.IsControl)) e[champ] = $"{max} caractères au plus, sur une seule ligne.";
+            else if (valeur.Trim().Length > max || !Affichable(valeur.Trim())) e[champ] = $"{max} caractères au plus, sur une seule ligne.";
         }
 
         if (s.Cle is null || s.Cle == Guid.Empty) e["cle"] = "Rechargez la page et recommencez.";
@@ -80,6 +82,14 @@ public class ServiceDemandes(PortailDbContext db, EmpreinteCode empreintes, IOpt
         if (Chiffres(s.Telephone).Length is < 8 or > 15) e["telephone"] = "Saisissez un numéro de téléphone complet.";
         if (!s.AccepteConditions || !s.AccepteDonnees || !s.CertifieExact) e["accords"] = "Cochez les trois cases pour envoyer votre demande.";
         return e;
+    }
+
+    /// <summary>Ni contrôle, ni caractère invisible, ni caractère interdit en XML (même règle que l'API).</summary>
+    private static bool Affichable(string texte)
+    {
+        foreach (var r in texte.EnumerateRunes())
+            if (Rune.GetUnicodeCategory(r) is UnicodeCategory.Control or UnicodeCategory.Format || (r.Value & 0xFFFE) == 0xFFFE) return false;
+        return true;
     }
 
     private static string Chiffres(string? telephone) => string.Concat((telephone ?? "").Where(char.IsAsciiDigit));

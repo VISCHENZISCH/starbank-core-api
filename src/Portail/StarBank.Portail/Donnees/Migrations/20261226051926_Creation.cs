@@ -303,6 +303,9 @@ namespace StarBank.Portail.Donnees.Migrations
                 table: "Operations",
                 columns: new[] { "CompteId", "Date" });
 
+            // Une civilité inconnue écrite dans la base bloquerait tout le relevé de l'API, qui la lit comme une énumération.
+            migrationBuilder.Sql("""ALTER TABLE demandes."Ouvertures" ADD CONSTRAINT "CK_Ouvertures_Civilite" CHECK ("Civilite" IN ('Monsieur', 'Madame'));""");
+
             migrationBuilder.CreateIndex(
                 name: "IX_Ouvertures_Cle",
                 schema: "demandes",

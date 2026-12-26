@@ -12,6 +12,8 @@ internal static class EspecesAttendues
     /// <summary>Jour J = [J 00:00 UTC+1, J+1 00:00 UTC+1[, exprimé en UTC.</summary>
     public static (DateTime Debut, DateTime Fin) Bornes(DateOnly jour)
     {
+        // Date venue de l'adresse : « 0001-01-01 » ou « 9999-12-31 » dépasseraient les bornes du calcul.
+        jour = jour.Year < 2000 ? new DateOnly(2000, 1, 1) : jour.Year > 2100 ? new DateOnly(2100, 1, 1) : jour;
         var debut = DateTime.SpecifyKind(jour.ToDateTime(TimeOnly.MinValue) - Agence.DecalageUtc, DateTimeKind.Utc);
         return (debut, debut.AddDays(1));
     }

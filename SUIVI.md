@@ -534,3 +534,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 26/12/2026 | P3 : portail client `svc-portail` écrit avec des données de démonstration (activation, connexion, double authentification, comptes). Pas encore branché au site ni à `db-portail` |
 | 26/12/2026 | P3 : site branché au portail : demande de compte, activation, connexion et consultation. Page « Service non disponible » gardée si le portail ne répond pas |
 | 26/12/2026 | P3 : CoreSync, écran des demandes d'ouverture et préparation du serveur (`PORTAIL.md`). Le code d'activation expire après 48 heures |
+| 26/12/2026 | Relecture avant installation : droits de la RH sur les comptes, textes illisibles en XML, pièce en double, XOF seul, limite des demandes en ligne, sonde du portail sur sa base. 1522 tests passent, PostgreSQL non essayé. Restent à décider : espèces attendues quand une opération est réglée un autre jour, changement de pièce puis retrait, client désactivé encore servi au guichet |

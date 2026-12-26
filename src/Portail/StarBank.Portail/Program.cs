@@ -67,7 +67,7 @@ AuthentificationClient.Enregistrer(builder.Services);
 // ---------- Web ----------
 builder.Services.AjouterLimites();
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<SanteBase>("db-portail");
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
