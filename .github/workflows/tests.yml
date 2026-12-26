@@ -76,6 +76,10 @@ jobs:
       - run: dotnet test src/StarBank.Contrats.Tests --configuration Release --filter "FullyQualifiedName~PortailPostgresTests"
         env:
           STARBANK_TEST_POSTGRES: Host=localhost;Username=postgres;Password=jetable
+      # Le parcours du client (activation, connexion, comptes), avec le rôle du serveur.
+      - run: dotnet test src/Portail/StarBank.Portail.Tests --configuration Release
+        env:
+          STARBANK_TEST_POSTGRES: Host=localhost;Username=postgres;Password=jetable
 
   redis:
     name: Cache du back-office sur Redis

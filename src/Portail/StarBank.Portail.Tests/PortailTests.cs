@@ -238,9 +238,21 @@ public class PortailTests
     };
 
     [Fact]
-    public async Task Une_demande_d_ouverture_mene_jusqu_au_compte()
+    public async Task Une_demande_deposee_est_enregistree_une_seule_fois()
     {
         await using var u = new UsinePortail();
+        var c = u.Navigateur();
+        var cle = Guid.NewGuid();
+        var recue = await Json(await c.PostAsJsonAsync("/bff/demandes", Demande(cle)));
+        var encore = await Json(await c.PostAsJsonAsync("/bff/demandes", Demande(cle)));
+        Assert.Equal(recue.GetProperty("reference").GetString(), encore.GetProperty("reference").GetString());
+        await u.DansLaBaseAsync(async (db, _) => Assert.Equal("2290197000000", (await db.Demandes.SingleAsync()).Telephone));
+    }
+
+    [Fact]
+    public async Task Une_demande_d_ouverture_mene_jusqu_au_compte()
+    {
+        await using var u = new UsinePortail { EnMemoire = true };
         var c = u.Navigateur();
         var cle = Guid.NewGuid();
         var recue = await Json(await c.PostAsJsonAsync("/bff/demandes", Demande(cle)));
@@ -282,7 +294,7 @@ public class PortailTests
     [Fact]
     public async Task Sans_https_seule_la_demonstration_accepte_un_cookie_simple()
     {
-        await using var u = new UsinePortail();
+        await using var u = new UsinePortail { EnMemoire = true };
         var c = u.CreateClient(new() { BaseAddress = new Uri("http://localhost") });
         c.DefaultRequestHeaders.Add("X-StarBank-Portail", "1");
         await u.ActiverAsync(c);
@@ -312,7 +324,7 @@ public class PortailTests
     [InlineData("Production", "false", "ConnectionStrings:Portail est obligatoire")]
     public void Un_mauvais_reglage_empeche_le_demarrage(string environnement, string demo, string message)
     {
-        using var u = new UsinePortail { Environnement = environnement, Configuration = { ["Portail:Demo"] = demo } };
+        using var u = new UsinePortail { EnMemoire = true, Environnement = environnement, Configuration = { ["Portail:Demo"] = demo } };
         Assert.Contains(message, Assert.Throws<OptionsValidationException>(() => u.CreateClient()).Message);
     }
 }

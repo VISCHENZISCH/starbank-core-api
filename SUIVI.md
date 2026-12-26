@@ -14,7 +14,7 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 | 1 | Créer `svc-portail` (.NET) avec des données de démonstration | **Fait** |
 | 2 | Activation et connexion du client, lecture de ses comptes, côté portail | **Fait** |
 | 3 | Brancher le site vitrine sur le portail | **Fait**, à essayer avec le portail lancé |
-| 4 | CoreSync : l'API copie le nécessaire dans `db-portail` et relève les demandes d'ouverture | **Fait**, à essayer sur un vrai PostgreSQL |
+| 4 | CoreSync : l'API copie le nécessaire dans `db-portail` et relève les demandes d'ouverture | **Fait**, essayé sur PostgreSQL 16 |
 | 5 | Facturation GitHub, copie des clés, fichiers de réglages | felix, avec les étapes données |
 | 6 | Mise à jour du serveur (`POUR-JULES.md`), puis espace client (`PORTAIL.md`) | Jules, dès qu'il est disponible |
 
@@ -465,7 +465,7 @@ son numéro et son code par e-mail. « Refuser » efface ses informations et le 
 
 **Serveur :** image, compose, nginx, certificat, rôles de `db-portail` et guide sont dans `deploy/starlab/` (voir `PORTAIL.md`).
 
-**Jamais essayé :** CoreSync et les droits de `db-portail` sur un vrai PostgreSQL. Le test est prêt (`PortailPostgresTests`) et attend GitHub.
+**Essayé le 26/12/2026 :** CoreSync, les migrations et les droits de `db-portail` sur PostgreSQL 16 (`PortailPostgresTests`). Activation, connexion et consultation par le client y passent aussi, avec le rôle `portail_app` (`PortailTests` avec `STARBANK_TEST_POSTGRES`).
 
 **Étapes :**
 
@@ -534,4 +534,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 26/12/2026 | P3 : portail client `svc-portail` écrit avec des données de démonstration (activation, connexion, double authentification, comptes). Pas encore branché au site ni à `db-portail` |
 | 26/12/2026 | P3 : site branché au portail : demande de compte, activation, connexion et consultation. Page « Service non disponible » gardée si le portail ne répond pas |
 | 26/12/2026 | P3 : CoreSync, écran des demandes d'ouverture et préparation du serveur (`PORTAIL.md`). Le code d'activation expire après 48 heures |
-| 26/12/2026 | Relecture avant installation : droits de la RH sur les comptes, textes illisibles en XML, pièce en double, XOF seul, limite des demandes en ligne, sonde du portail sur sa base. 1522 tests passent, PostgreSQL non essayé. Restent à décider : espèces attendues quand une opération est réglée un autre jour, changement de pièce puis retrait, client désactivé encore servi au guichet |
+| 26/12/2026 | Relecture avant installation : droits de la RH sur les comptes, textes illisibles en XML, pièce en double, XOF seul, limite des demandes en ligne, sonde du portail sur sa base. 1522 tests passent, plus les tests PostgreSQL et Redis lancés sur le PC. Restent à décider : espèces attendues quand une opération est réglée un autre jour, changement de pièce puis retrait, client désactivé encore servi au guichet |
