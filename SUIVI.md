@@ -426,6 +426,8 @@ A évite aussi de dépendre d'un service extérieur pour le nom actuel de l'appl
 
 **But.** Surveiller et filtrer les sorties Internet des postes. Ferrox ne se place pas entre le back-office et l'API.
 
+**Détail :** place dans StarLab, état du code, fonctionnalités à développer et version grand public sont dans [FERROX.md](FERROX.md).
+
 | Option | Avantage | Inconvénient |
 |---|---|---|
 | **A. Proxy déclaré dans le navigateur, sorties directes bloquées par le pare-feu (conseillé)** | Simple, sans lire le contenu | Un réglage par poste |
@@ -436,7 +438,7 @@ A évite aussi de dépendre d'un service extérieur pour le nom actuel de l'appl
 
 - [ ] mode « tout bloquer sauf une liste » ;
 - [ ] refus des adresses internes comme destination ;
-- [ ] purge des journaux et masquage des paramètres d'adresse.
+- [x] purge des journaux et masquage des paramètres d'adresse (déjà dans le code).
 
 **Ensuite :**
 
@@ -594,3 +596,4 @@ son numéro et son code par e-mail. « Refuser » efface ses informations et le 
 | 26/12/2026 | Relecture avant installation : droits de la RH sur les comptes, textes illisibles en XML, pièce en double, XOF seul, limite des demandes en ligne, sonde du portail sur sa base. 1522 tests passent, plus les tests PostgreSQL et Redis lancés sur le PC. Restent à décider : changement de pièce puis retrait, client désactivé encore servi au guichet |
 | 26/12/2026 | Caisse : une opération validée ou rejetée après la clôture (ou un autre jour) se règle dans la caisse suivante du même guichetier. L'écran de la caisse montre ces règlements |
 | 26/12/2026 | Analyse des deux projets : ce fichier est remis à jour, C6 terminé, C16 et C17 ajoutés, P1 réécrit. GitHub reste bloqué par la facturation |
+| 26/12/2026 | P2 : code de Ferrox relu, fonctionnalités à développer pour StarLab et pour le grand public notées dans `FERROX.md` |
