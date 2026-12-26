@@ -3,7 +3,24 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 26 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C8, C9, C10 et C11 sont écrits et attendent la mise en ligne.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C8 à C15 sont écrits et attendent la mise en ligne.
+
+## Où on s'est arrêtés (26 décembre 2026)
+
+Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On passe au portail client, puis au site.
+
+| Ordre | Suite | Qui |
+|---|---|---|
+| 1 | Créer `svc-portail` (.NET) avec des données de démonstration | **Fait** |
+| 2 | Activation et connexion du client, lecture de ses comptes, côté portail | **Fait** |
+| 3 | Brancher le site vitrine sur le portail | **Fait**, à essayer avec le portail lancé |
+| 4 | CoreSync : l'API copie le nécessaire dans `db-portail` et relève les demandes d'ouverture | Développement |
+| 5 | Facturation GitHub, copie des clés, fichiers de réglages | felix, avec les étapes données |
+| 6 | Mise à jour du serveur | Jules, dès qu'il est disponible |
+
+**Décidé :** portail en .NET, un seul programme en trois parties, JSON entre le portail et le navigateur. L'API reste en XML.
+
+**Avant d'ouvrir le portail au public :** sauvegarde automatique de la base (E1), HTTPS et mise en ligne de ce qui attend.
 
 ## Comment s'en servir
 
@@ -28,13 +45,17 @@ Dernière mise à jour : 26 décembre 2026.
 | C9 | Graphique des connexions des employés | 3 | Fait, à mettre en ligne | Développement |
 | C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | En cours (code écrit, à mettre en ligne) | Développement |
 | C11 | Cache du back-office dans Redis | 2 | En cours (code écrit, conteneur à installer) | Développement, Jules |
+| C12 | Refuser le changement de rôle d'un employé dont la caisse est ouverte | 2 | Fait, à mettre en ligne | Développement |
+| C13 | Clôturer la caisse d'un guichetier absent | 2 | Fait, à mettre en ligne | Développement |
+| C14 | Donner les clients d'un conseiller à un autre | 2 | Fait, à mettre en ligne | Développement |
+| C15 | Faire un virement entre deux comptes | 2 | Fait, à mettre en ligne | Développement |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
 | E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
 | E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
 | E6 | Alertes en cas de panne | 2 | À faire | Jules |
 | P1 | Corriger le site vitrine | 2 | À faire | Développement |
 | P2 | Proxy Ferrox : filtrage, volume, vitesse et carte des connexions | 3 | À faire | Développement, Jules |
-| P3 | Espace client et CoreSync | 3 | À faire | Développement |
+| P3 | Espace client et CoreSync | 3 | En cours (portail écrit, à brancher) | Développement |
 
 ## Déjà fait
 
@@ -70,7 +91,7 @@ Dernière mise à jour : 26 décembre 2026.
 - [x] l'écart est calculé sur les opérations du bon jour ;
 - [x] la clôture tardive demande un motif, visible dans l'audit.
 
-**Fait (option A).** Reste l'option C, pour clôturer la caisse d'un guichetier absent.
+**Fait (option A).** L'option C est faite aussi : voir C13.
 
 ### C2. Afficher le motif dans le journal d'audit
 
@@ -255,6 +276,13 @@ Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 - [ ] les tests sur un vrai Redis passent sur GitHub ;
 - [ ] `/health/redis` répond `Healthy` sur le serveur (guide : `deploy/starlab/REDIS.md`).
 
+### C12 à C15. Caisses, portefeuilles et virements
+
+- **C12 :** le changement de rôle est refusé tant que l'employé a une caisse ouverte. La désactivation reste possible.
+- **C13 :** un comptable compte et clôture la caisse d'un absent, à partir du lendemain, jamais la sienne. Celui qui a compté ne peut pas expliquer l'écart.
+- **C14 :** un administrateur donne tous les clients d'un conseiller à un autre, d'un coup. On ne peut pas les répartir entre plusieurs conseillers.
+- **C15 :** un conseiller fait un virement avec le numéro du compte et le nom du titulaire. Un comptable le valide. Un virement en attente n'est pas déduit du solde affiché : le solde est revérifié à la validation.
+
 ## Serveur et exploitation
 
 ### E1. Sauvegarder la base et les secrets
@@ -403,6 +431,34 @@ Sources : [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status.
 | **A. CoreSync copie le nécessaire dans une base séparée (conseillé)** | L'API reste invisible depuis Internet | Données en léger décalage |
 | B. Le portail appelle l'API directement | Données immédiates | Expose le cœur bancaire |
 
+**Architecture retenue : option A.** Le BFF est dans `svc-portail`, dans la zone DIGITAL.
+
+| Flux | De | Vers | Rôle |
+|---|---|---|---|
+| 1 | Internet | `server-web` 10.10.10.10:443 | Seule porte d'entrée (le port 80 redirige vers HTTPS) |
+| 2 | `server-web` | `svc-portail` 10.10.60.10:8443 | Espace client |
+| 5 | `api-bancaire` 10.10.20.20 | `db-portail` 10.10.40.20:5432 | CoreSync : copie poussée par l'API, en sens unique |
+| 6 | `svc-portail` | `db-portail` | Lecture de la copie et identités web |
+
+Aucun flux de `svc-portail` vers `api-bancaire`. `svc-portail` contient trois parties : Identity (connexion),
+Query (lecture des comptes) et BFF (sessions et réponses au site).
+
+**Écrit (`src/Portail/`) :**
+
+- activation avec le code reçu par e-mail : 5 essais, un seul usage, date de fin ;
+- mot de passe de 12 caractères au moins, puis double authentification obligatoire ;
+- session fermée après 5 minutes sans activité, ou 1 heure au plus ;
+- comptes et opérations en lecture seule, limités au client connecté ;
+- demande d'ouverture de compte (pays, identité, coordonnées, trois accords), 18 ans au moins, Bénin seulement.
+
+**Site :** si le portail répond, il montre la demande de compte et l'espace client. Sinon, il garde la page « Service non disponible ».
+
+**Reste à faire :** écrire CoreSync, créer les tables de `db-portail`, préparer l'image Docker.
+Les demandes d'ouverture doivent arriver dans le back-office, et l'e-mail au client doit contenir son numéro de client
+(aujourd'hui, il ne contient que le code). Il faut aussi effacer du portail les demandes déjà relevées.
+CoreSync doit envoyer une empreinte du code calculée avec la clé du portail (`Portail__CleCodes`) et sa date de fin.
+L'API doit aussi relire les connexions des clients dans `db-portail`.
+
 **Étapes :**
 
 1. Connexion du client, avec sa propre double authentification
@@ -465,3 +521,7 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 26/12/2026 | C10 : lien à usage unique (15 minutes) pour choisir son mot de passe, adresse e-mail des employés, page « Choisir votre mot de passe ». Migration `LienMotDePasse` et réglage `BackOffice__Adresse` à passer avant la mise en ligne |
 | 26/12/2026 | C8 redéfini en contrôle interne : soldes recalculés, contrôle automatique quotidien, écarts de caisse expliqués, caisses oubliées. Migration `ControleInterne` à passer avant la mise en ligne |
 | 26/12/2026 | C9 : écran « Connexions » de l'administration, 7 jours de connexions réussies et refusées, comptes les plus visés. Sans migration |
+| 26/12/2026 | C12 à C15 : changement de rôle bloqué si une caisse est ouverte, clôture pour un absent, transfert de clients, virement entre deux comptes. Migration `ClotureParComptable` à passer avant la mise en ligne |
+| 26/12/2026 | P3 : architecture du portail notée (`svc-portail`, `db-portail`, CoreSync), portail en .NET |
+| 26/12/2026 | P3 : portail client `svc-portail` écrit avec des données de démonstration (activation, connexion, double authentification, comptes). Pas encore branché au site ni à `db-portail` |
+| 26/12/2026 | P3 : site branché au portail : demande de compte, activation, connexion et consultation. Page « Service non disponible » gardée si le portail ne répond pas |

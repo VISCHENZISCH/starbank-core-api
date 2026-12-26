@@ -186,6 +186,23 @@ En développement, back-office et API tournent sur localhost : le loopback est d
 
 `ApiCore:Factices:<Nom>` remplace, écran par écran, l'API par des données de démonstration ; `appsettings.Development.json` les active toutes, sauf la connexion. L'écran Rapprochements n'existe qu'en démonstration : l'API n'a pas encore ces routes, et sans ce réglage il disparaît du menu. En production, `ApiCore:Factices` empêche le démarrage. Pour voir les autres états du tableau de bord : `--ApiCore:Demo:EtatTableauDeBord=vide` (ou `erreur`) au lancement.
 
+## Portail client
+
+`src/Portail/` est le serveur de l'espace client (`svc-portail`, 10.10.60.10). Le navigateur lui parle en JSON, sous `/bff`. Il lit `db-portail` et n'appelle jamais l'API.
+
+| Partie | Rôle |
+|---|---|
+| `Identite` | Activation, mot de passe, double authentification, sessions |
+| `Consultation` | Comptes et opérations, limités au client connecté |
+| `Bff` | Adresses appelées par le site, limites d'essais, messages d'erreur |
+
+```bash
+# Données inventées, en mémoire → http://localhost:5090
+dotnet run --project src/Portail/StarBank.Portail --launch-profile demo
+```
+
+Pour l'essai : client `CLI-100001`, code d'activation `246810`. Ce mode est interdit en production.
+
 ## Tests
 
 Sans base de données ni serveur :
@@ -193,6 +210,7 @@ Sans base de données ni serveur :
 ```bash
 dotnet test src/ApiCore/StarBank.Api.Tests
 dotnet test src/BackOffice/StarBank.BackOffice.Tests
+dotnet test src/Portail/StarBank.Portail.Tests
 dotnet test src/StarBank.Contrats.Tests
 ```
 

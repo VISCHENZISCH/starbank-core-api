@@ -19,4 +19,8 @@
     <Project Path="src/BackOffice/StarBank.BackOffice.Administration/StarBank.BackOffice.Administration.csproj" />
     <Project Path="src/BackOffice/StarBank.BackOffice.Tests/StarBank.BackOffice.Tests.csproj" />
   </Folder>
+  <Folder Name="/src/Portail/">
+    <Project Path="src/Portail/StarBank.Portail/StarBank.Portail.csproj" />
+    <Project Path="src/Portail/StarBank.Portail.Tests/StarBank.Portail.Tests.csproj" />
+  </Folder>
 </Solution>
