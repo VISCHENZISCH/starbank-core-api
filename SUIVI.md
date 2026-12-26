@@ -416,7 +416,7 @@ A évite aussi de dépendre d'un service extérieur pour le nom actuel de l'appl
 - [ ] **activer HTTPS** : `deploy/nginx/starbank.conf` n'écoute que sur le port 80, le bloc 443 et la redirection restent à écrire. Sans HTTPS, personne ne peut se connecter à l'espace client
 - [ ] activer les en-têtes de sécurité déjà écrits (`starbank-headers.conf`), puis HSTS une fois en HTTPS
 - [ ] **remplacer l'adresse e-mail et le téléphone personnels** affichés sur le site (`src/content/site.ts`) par des coordonnées réservées au projet
-- [ ] corriger la date de secours du compte à rebours, déjà passée (22/12/2026), dans `src/lib/env.ts` et `.env.example`. La vraie date, le 15/01/2027, n'est que sur le PC : une construction par GitHub afficherait l'ancienne
+- [x] date de secours du compte à rebours corrigée (15/01/2027), dans `src/lib/env.ts` et `.env.example`
 - [ ] vérifier que le portail sera prêt pour cette date, ou la repousser
 - [ ] brancher les formulaires de contact et de candidature : ils n'envoient rien et le disent au visiteur
 - [ ] écrire des tests : le site n'en a aucun
