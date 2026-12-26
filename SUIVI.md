@@ -3,24 +3,29 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 26 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C8 à C15 sont écrits et attendent la mise en ligne.
+**En bref :** tout le code prévu est écrit et poussé, API, back-office, portail et site. Tous les tests passent sur le PC, y compris sur un vrai PostgreSQL et un vrai Redis. Il reste surtout à installer et à sauvegarder.
+
+**GitHub ne lance aucun test :** le compte est bloqué pour un problème de facturation, sur les deux dépôts. Tant que c'est le cas, lancer tous les tests sur le PC avant chaque livraison.
 
 ## Où on s'est arrêtés (26 décembre 2026)
 
-Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On passe au portail client, puis au site.
+Jules n'est pas disponible : felix prévoit de faire l'installation lui-même.
 
-| Ordre | Suite | Qui |
+| Ordre | Suite | État |
 |---|---|---|
-| 1 | Créer `svc-portail` (.NET) avec des données de démonstration | **Fait** |
-| 2 | Activation et connexion du client, lecture de ses comptes, côté portail | **Fait** |
-| 3 | Brancher le site vitrine sur le portail | **Fait**, à essayer avec le portail lancé |
-| 4 | CoreSync : l'API copie le nécessaire dans `db-portail` et relève les demandes d'ouverture | **Fait**, essayé sur PostgreSQL 16 |
-| 5 | Facturation GitHub, copie des clés, fichiers de réglages | felix, avec les étapes données |
-| 6 | Mise à jour du serveur (`POUR-JULES.md`), puis espace client (`PORTAIL.md`) | Jules, dès qu'il est disponible |
+| 1 | Vérifier que felix a les droits `sudo` nécessaires sur le serveur (blocs marqués « Jules » dans les guides) | À faire |
+| 2 | Préparer les fichiers de réglages : `api-bancaire.env`, `mailpit.env`, `redis.env` | À faire |
+| 3 | Sauvegarder la base et copier les clés hors du serveur (E1, `POUR-JULES.md` bloc 1) | À faire |
+| 4 | Mettre à jour l'API **et** le back-office ensemble (`POUR-JULES.md`) | À faire |
+| 5 | Faire le parcours bancaire complet (E2) | À faire |
+| 6 | Passer le site en HTTPS (P1, E3) | À faire, **bloque la fin de l'étape 7** |
+| 7 | Installer l'espace client (`PORTAIL.md`) | Blocs 1 à 5 possibles avant le HTTPS, pas le bloc 6 |
+
+**Version à installer :** le dernier commit de `main` (`git rev-parse HEAD`), le même pour l'API, le back-office et le portail.
+
+**Avant d'ouvrir le portail au public :** sauvegarde automatique (E1), HTTPS, et adresse réelle des visiteurs visible par le site (`PORTAIL.md`, bloc 6).
 
 **Décidé :** portail en .NET, un seul programme en trois parties, JSON entre le portail et le navigateur. L'API reste en XML.
-
-**Avant d'ouvrir le portail au public :** sauvegarde automatique de la base (E1), HTTPS et mise en ligne de ce qui attend.
 
 ## Comment s'en servir
 
@@ -36,10 +41,10 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 | E2 | Tester un parcours bancaire complet | 1 | À faire | felix |
 | C1 | Clôturer une caisse oubliée la veille | 1 | Fait | Développement |
 | C2 | Afficher le motif dans le journal d'audit | 1 | Fait | Développement |
-| C3 | Lancer les tests automatiquement sur GitHub | 1 | En cours | Développement |
+| C3 | Lancer les tests automatiquement sur GitHub | 1 | Bloqué (facturation GitHub) | felix |
 | C4 | Envoyer de vrais e-mails | 2 | En cours (code écrit, Mailpit à installer) | Développement, Jules |
 | C5 | Enregistrer l'action et son audit ensemble | 2 | Fait | Développement |
-| C6 | Garantir qu'il reste toujours un administrateur | 2 | En cours | Développement |
+| C6 | Garantir qu'il reste toujours un administrateur | 2 | Fait, à mettre en ligne | Développement |
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Contrôle interne (soldes et caisses) | 3 | Fait, à mettre en ligne | Développement |
 | C9 | Graphique des connexions des employés | 3 | Fait, à mettre en ligne | Développement |
@@ -49,11 +54,13 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 | C13 | Clôturer la caisse d'un guichetier absent | 2 | Fait, à mettre en ligne | Développement |
 | C14 | Donner les clients d'un conseiller à un autre | 2 | Fait, à mettre en ligne | Développement |
 | C15 | Faire un virement entre deux comptes | 2 | Fait, à mettre en ligne | Développement |
+| C16 | Espèces attendues quand une opération est réglée un autre jour | 1 | Fait, à mettre en ligne | Développement |
+| C17 | Suites de la relecture du 26/12 | 2 | En cours (2 règles à décider) | felix, Développement |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
 | E4 | Postes guichet et conseiller | 2 | À faire | Jules, felix |
 | E5 | Administration réservée au bastion | 2 | À décider | Jules, felix |
 | E6 | Alertes en cas de panne | 2 | À faire | Jules |
-| P1 | Corriger le site vitrine | 2 | À faire | Développement |
+| P1 | Finir le site vitrine | 2 | En cours (HTTPS et coordonnées) | felix, Jules, Développement |
 | P2 | Proxy Ferrox : filtrage, volume, vitesse et carte des connexions | 3 | À faire | Développement, Jules |
 | P3 | Espace client et CoreSync | 3 | En cours (code écrit, à installer) | Développement |
 
@@ -64,7 +71,7 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 - [x] Double authentification avec QR code, testée sur le compte `admin`
 - [x] Second compte administrateur créé
 - [x] Mot de passe provisoire désactivé dans la configuration de l'API
-- [x] Appels du back-office vérifiés contre la vraie API, en mémoire (78 tests)
+- [x] Appels du back-office vérifiés contre la vraie API, en mémoire (118 tests)
 - [ ] API relancée après ce changement (à confirmer par Jules)
 - [ ] Un compte créé pour chaque rôle
 
@@ -126,6 +133,10 @@ Les tâches 4, 5, 6 et 8 du lot « 1 à 8 » sont écrites (C12 à C15). On pass
 - [ ] les bibliothèques vulnérables sont signalées.
 
 **Écrit :** `.github/workflows/tests.yml`. Les cases se cochent après le premier passage réussi sur GitHub.
+
+**Bloqué :** GitHub répond « account is locked due to a billing issue » et arrête chaque passage en quelques secondes. Une croix rouge sur un commit ne veut donc pas dire qu'un test échoue. Régler la facturation du compte, puis relancer.
+
+**En attendant :** le 26/12/2026, tout a été lancé sur le PC : API 493, back-office 904, contrats 119, portail 22, y compris PostgreSQL 16 et Redis 8.2. Aucune faille connue dans les bibliothèques.
 
 On n'envoie à Jules que des commits dont les tests sont verts.
 
@@ -191,12 +202,12 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **Terminé quand :**
 
-- [ ] sur deux demandes simultanées, une seule réussit ;
+- [x] sur deux demandes simultanées, une seule réussit ;
 - [x] la même protection couvre le changement de rôle.
 
 **Codé le 25/12/2026.** La désactivation et le changement de rôle utilisent une transaction sérialisable. La demande devancée reçoit une réponse 409 : « La ressource a été modifiée par une autre opération. Réessayez. »
 
-**Preuve sur PostgreSQL :** écrite dans `TransactionsPostgresTests` et lancée par GitHub à chaque envoi (tâche « Transactions sur PostgreSQL »), sur une base temporaire. Elle couvre aussi l'annulation réelle de C5. C6 passe à « Fait » après le premier passage vert. Sur un poste, ces tests sont ignorés.
+**Preuve sur PostgreSQL :** écrite dans `TransactionsPostgresTests` et lancée par GitHub à chaque envoi (tâche « Transactions sur PostgreSQL »), sur une base temporaire. Elle couvre aussi l'annulation réelle de C5. Passée le 26/12/2026 sur PostgreSQL 16, sur le PC. Sans la variable `STARBANK_TEST_POSTGRES`, ces tests sont ignorés.
 
 ### C7. Fil d'Ariane du tableau de bord
 
@@ -273,7 +284,7 @@ Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 
 - [x] une panne de Redis ne bloque pas la connexion ;
 - [x] aucun jeton ni identifiant de cookie n'est lisible dans Redis ;
-- [ ] les tests sur un vrai Redis passent sur GitHub ;
+- [x] les tests passent sur un vrai Redis (sur le PC le 26/12/2026) ;
 - [ ] `/health/redis` répond `Healthy` sur le serveur (guide : `deploy/starlab/REDIS.md`).
 
 ### C12 à C15. Caisses, portefeuilles et virements
@@ -282,6 +293,39 @@ Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 - **C13 :** un comptable compte et clôture la caisse d'un absent, à partir du lendemain, jamais la sienne. Celui qui a compté ne peut pas expliquer l'écart.
 - **C14 :** un administrateur donne tous les clients d'un conseiller à un autre, d'un coup. On ne peut pas les répartir entre plusieurs conseillers.
 - **C15 :** un conseiller fait un virement avec le numéro du compte et le nom du titulaire. Un comptable le valide. Un virement en attente n'est pas déduit du solde affiché : le solde est revérifié à la validation.
+
+### C16. Espèces attendues quand une opération est réglée un autre jour
+
+**Constat.** Un gros retrait saisi un jour et validé le lendemain créait un faux manque dans la caisse.
+
+**Règle de felix (26/12/2026) :** l'argent est remis le lendemain, par le même guichetier.
+
+**Fait :** un retrait validé ou un dépôt rejeté après la clôture, ou un autre jour, sort de la caisse suivante du même guichetier. L'écran de la caisse montre ces règlements et leurs références. Sans migration. Les caisses déjà clôturées gardent leur écart.
+
+**Limite.** Si le client revient plus tard, la caisse montre un excédent ce jour-là, puis un manque le jour du paiement.
+
+### C17. Suites de la relecture du 26/12/2026
+
+**Corrigé :** la RH ne peut plus prendre la main sur un compte Comptable, un texte illisible en XML ne bloque plus l'audit ni les demandes, une pièce déjà connue est refusée, seul le XOF est accepté, les demandes en ligne sont limitées à 10 par heure et par adresse, `/health` du portail lit sa base.
+
+**À décider :**
+
+| Question | Conseil |
+|---|---|
+| Après un changement de pièce d'identité, faut-il faire valider tous les retraits pendant 24 h ? | Oui : un conseiller et un complice pourraient sinon vider un compte jusqu'au seuil |
+| Un client désactivé peut encore déposer, retirer et virer. Est-ce voulu ? | Non : refuser les retraits et les virements, garder les dépôts |
+
+**Reste à corriger, sans urgence :**
+
+- [ ] écrire un test pour chacune des corrections ci-dessus (seule la caisse en a) ;
+- [ ] doublon de téléphone manqué quand l'indicatif +229 est absent ;
+- [ ] refuser plusieurs demandes d'ouverture d'un coup, sans e-mail, et plafonner celles en attente ;
+- [ ] message de compte verrouillé, qui révèle qu'un identifiant existe ;
+- [ ] ouverture de compte renvoyée avec la même clé mais un autre dépôt : l'ancien compte est rendu sans erreur ;
+- [ ] virement déjà enregistré puis renvoyé : il peut être refusé si le client a changé de conseiller entre-temps ;
+- [ ] CoreSync : l'échec d'une étape ralentit toutes les autres à une minute ;
+- [ ] second facteur du portail : l'avant-dernier code reste accepté pendant sa courte durée ;
+- [ ] relire le back-office en entier : seuls les droits des pages et l'écran des demandes l'ont été.
 
 ## Serveur et exploitation
 
@@ -357,12 +401,26 @@ A évite aussi de dépendre d'un service extérieur pour le nom actuel de l'appl
 
 ## Autres projets
 
-### P1. Corriger le site vitrine (`starbank-web`)
+### P1. Finir le site vitrine (`starbank-web`)
 
-- [ ] Activer HTTPS
-- [ ] Activer les en-têtes de sécurité déjà écrits dans le dépôt
-- [ ] Remplacer « d'ici 24 heures » par « Bientôt disponible »
-- [ ] Utiliser des coordonnées réservées au projet
+**État au 26/12/2026.** Le site est un export statique. Chaque `git push` crée une Release, que le serveur installe tout seul dans les minutes qui suivent (`starbank-sync`). Le blocage de GitHub ne l'arrête pas : la Release part du PC. Dernière version publiée : `a209ff5`. Types, lint et construction passent, aucune faille connue dans les bibliothèques.
+
+**Fait :**
+
+- [x] parcours « Ouvrir un compte » et « Espace client » branchés sur le portail
+- [x] services non ouverts marqués « Bientôt disponible », « d'ici 24 heures » retiré
+- [x] 12 points de la relecture corrigés : numéro de client, session perdue, opérations du mauvais compte, demande corrigée puis renvoyée, configuration nginx du portail
+
+**Reste à faire :**
+
+- [ ] **activer HTTPS** : `deploy/nginx/starbank.conf` n'écoute que sur le port 80, le bloc 443 et la redirection restent à écrire. Sans HTTPS, personne ne peut se connecter à l'espace client
+- [ ] activer les en-têtes de sécurité déjà écrits (`starbank-headers.conf`), puis HSTS une fois en HTTPS
+- [ ] **remplacer l'adresse e-mail et le téléphone personnels** affichés sur le site (`src/content/site.ts`) par des coordonnées réservées au projet
+- [ ] corriger la date de secours du compte à rebours, déjà passée (22/12/2026), dans `src/lib/env.ts` et `.env.example`. La vraie date, le 15/01/2027, n'est que sur le PC : une construction par GitHub afficherait l'ancienne
+- [ ] vérifier que le portail sera prêt pour cette date, ou la repousser
+- [ ] brancher les formulaires de contact et de candidature : ils n'envoient rien et le disent au visiteur
+- [ ] écrire des tests : le site n'en a aucun
+- [ ] remplacer les photos provisoires
 
 ### P2. Proxy Ferrox pour les postes
 
@@ -477,13 +535,12 @@ son numéro et son code par e-mail. « Refuser » efface ses informations et le 
 
 ## Ordre conseillé
 
-1. **Sécuriser l'existant :** E1, puis E2.
-2. **Première mise à jour :** C3, C1, C2 et C7, en une seule livraison pour Jules.
-3. **Fiabiliser :** C5, C6, C4, E3 et E6.
-4. **Ouvrir l'agence :** E4, E5, puis P2.
-5. **Compléter :** P1, puis P3.
-
-P1 est indépendant du reste : il peut se faire à tout moment.
+1. **Sécuriser l'existant :** E1, avant toute mise à jour.
+2. **Mise à jour :** toutes les corrections C1 à C16, en une seule livraison, puis E2.
+3. **Débloquer GitHub :** C3, pour ne plus dépendre du PC.
+4. **Ouvrir l'espace client :** E3 et P1 (HTTPS), puis P3.
+5. **Fiabiliser :** C17 et E6.
+6. **Ouvrir l'agence :** E4, E5, puis P2.
 
 ## Avant chaque livraison
 
@@ -536,3 +593,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 26/12/2026 | P3 : CoreSync, écran des demandes d'ouverture et préparation du serveur (`PORTAIL.md`). Le code d'activation expire après 48 heures |
 | 26/12/2026 | Relecture avant installation : droits de la RH sur les comptes, textes illisibles en XML, pièce en double, XOF seul, limite des demandes en ligne, sonde du portail sur sa base. 1522 tests passent, plus les tests PostgreSQL et Redis lancés sur le PC. Restent à décider : changement de pièce puis retrait, client désactivé encore servi au guichet |
 | 26/12/2026 | Caisse : une opération validée ou rejetée après la clôture (ou un autre jour) se règle dans la caisse suivante du même guichetier. L'écran de la caisse montre ces règlements |
+| 26/12/2026 | Analyse des deux projets : ce fichier est remis à jour, C6 terminé, C16 et C17 ajoutés, P1 réécrit. GitHub reste bloqué par la facturation |

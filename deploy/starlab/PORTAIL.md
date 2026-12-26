@@ -153,8 +153,8 @@ Puis ce bloc dans la configuration nginx du site, dans le `server` en HTTPS :
 N'ajoute jamais de bloc vers `10.10.20.20` : l'API ne doit pas être joignable depuis Internet.
 
 **L'adresse des visiteurs.** Aujourd'hui, `fw-banque` cache l'adresse des visiteurs (`MASQUERADE` vers `10.10.10.10`) : le site les voit
-tous venir de `10.10.10.254`. Le portail accepte 10 essais de connexion par minute **et par adresse** : une seule personne pourrait donc
-bloquer tout le monde. Pour le port 443, n'ajoute pas ce `MASQUERADE`. Donne plutôt à `server-web` une route de retour :
+tous venir de `10.10.10.254`. Le portail accepte 10 essais de connexion par minute et 10 demandes de compte par heure, **par
+adresse** : une seule personne pourrait donc bloquer tout le monde. Pour le port 443, n'ajoute pas ce `MASQUERADE`. Donne plutôt à `server-web` une route de retour :
 `ip route replace default via 10.10.10.254`.
 
 ```sh
