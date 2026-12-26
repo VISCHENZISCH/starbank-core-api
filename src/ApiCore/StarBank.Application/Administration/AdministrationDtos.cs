@@ -171,6 +171,44 @@ public class EchecAdresseIpDto
     public DateTime DerniereTentative { get; set; }
 }
 
+// ---------- 4 bis. Connexions des sept derniers jours ----------
+
+[XmlRoot("Connexions")]
+public class ConnexionsDto
+{
+    /// <summary>Sept jours de l'agence, du plus ancien à aujourd'hui ; un jour sans connexion est présent, à zéro.</summary>
+    [XmlArray("Jours"), XmlArrayItem("Jour")]
+    public List<ConnexionsJourDto> Jours { get; set; } = [];
+
+    /// <summary>Identifiants les plus refusés d'abord, dix au plus.</summary>
+    [XmlArray("ComptesVises"), XmlArrayItem("Compte")]
+    public List<CompteViseDto> ComptesVises { get; set; } = [];
+}
+
+public class ConnexionsJourDto
+{
+    /// <summary>Jour de l'agence, « 2026-12-24 ».</summary>
+    public string Date { get; set; } = string.Empty;
+
+    /// <summary>Mot de passe et second facteur acceptés.</summary>
+    public int Reussies { get; set; }
+
+    /// <summary>Mot de passe ou code refusé, compte verrouillé, limite de débit atteinte.</summary>
+    public int Refusees { get; set; }
+
+    /// <summary>Parmi les refusées, celles que la limite de débit a arrêtées : l'identifiant tenté n'est pas connu.</summary>
+    public int Bloquees { get; set; }
+}
+
+public class CompteViseDto
+{
+    public string Login { get; set; } = string.Empty;
+    /// <summary>Faux = login inexistant.</summary>
+    public bool LoginExistant { get; set; }
+    public int Refus { get; set; }
+    public DateTime DernierRefus { get; set; }
+}
+
 // ---------- 6 bis. Vérification d'un export ----------
 
 [XmlRoot("VerificationExport")]

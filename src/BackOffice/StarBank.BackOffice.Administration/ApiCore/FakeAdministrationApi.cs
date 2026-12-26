@@ -147,6 +147,26 @@ public sealed class FakeAdministrationApi : IAdministrationApi
         return Task.FromResult(new EchecsConnexion(refus.Count, echecs.Count - refus.Count, parLogin, parAdresse));
     }
 
+    /// <summary>Le journal de démonstration ne note que le mot de passe : une connexion acceptée y vaut une connexion réussie.</summary>
+    public Task<ConnexionsEmployes> LireConnexionsAsync(CancellationToken ct)
+    {
+        SimulerPanne();
+        var maintenant = _horloge.GetUtcNow();
+        static DateOnly Jour(DateTimeOffset d) => DateOnly.FromDateTime(Format.EnAgence(d).DateTime);
+        var premier = Jour(maintenant).AddDays(-6);
+        var connexions = Journal.Where(e => e.Action == "POST api/auth/connexion" && e.Horodatage <= maintenant && Jour(e.Horodatage) >= premier).ToList();
+        var logins = Employes.Select(e => e.Login).ToHashSet();
+        return Task.FromResult(new ConnexionsEmployes(
+            Enumerable.Range(0, 7).Select(premier.AddDays).Select(j =>
+            {
+                var duJour = connexions.Where(e => Jour(e.Horodatage) == j).ToList();
+                return new ConnexionsJour(j, duJour.Count(e => e.Resultat == "200"), duJour.Count(e => e.Resultat != "200"), duJour.Count(e => e.Resultat == "429"));
+            }).ToList(),
+            connexions.Where(e => e.Resultat is "401" or "403").GroupBy(LoginTente)
+                .Select(g => new EchecParLogin(g.Key, logins.Contains(g.Key), g.Count(), g.Max(e => e.Horodatage)))
+                .OrderByDescending(e => e.Echecs).ThenByDescending(e => e.Dernier).Take(10).ToList()));
+    }
+
     /// <summary>« /api/auth/connexion (login=conseiller.05) » → « conseiller.05 ».</summary>
     private static string LoginTente(EntreeAudit e)
     {
@@ -365,6 +385,11 @@ public sealed class FakeAdministrationApi : IAdministrationApi
             }
             quand = quand.AddMinutes(-alea.Next(4, 41));
         }
+
+        // Refus des jours précédents : quelques oublis, puis une série sur un même compte il y a trois jours.
+        foreach (var (jours, login, ip, essais) in new[] { (1, "rh.01", "10.10.30.51", 1), (2, "guichet.01", "10.10.30.31", 2), (3, "compta.02", "192.168.1.77", 9), (5, "conseiller.05", "10.10.30.22", 1) })
+            for (var i = 0; i < essais; i++)
+                liste.Add(Entree(demarrage.AddDays(-jours).AddSeconds(-20 * i), null, "POST api/auth/connexion", $"/api/auth/connexion (login={login})", ip, i < 5 ? "401" : "403"));
         return liste.OrderByDescending(e => e.Horodatage).ToList();
     }
 }

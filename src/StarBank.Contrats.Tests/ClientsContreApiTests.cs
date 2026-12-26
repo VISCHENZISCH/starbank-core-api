@@ -356,6 +356,11 @@ public class ClientsContreApiTests
         var echecs = await admin.ListerEchecsConnexionAsync(api.Horloge.GetUtcNow().AddHours(-24), Ct);
         Assert.Contains(echecs.ParLogin, l => l is { Login: "inconnu", LoginExistant: false });
 
+        var connexions = await admin.LireConnexionsAsync(Ct);
+        Assert.Equal(7, connexions.Jours.Count);
+        Assert.Equal((3, 1), (connexions.Jours[^1].Reussies, connexions.Jours[^1].Refusees));
+        Assert.Contains(connexions.ComptesVises, c => c is { Login: "inconnu", LoginExistant: false, Echecs: 1 });
+
         var sessions = await admin.ListerSessionsAsync(Ct);
         var courante = sessions.Single(s => s.Courante);
         Assert.Equal(IssueFermetureSession.SessionCourante, await admin.FermerSessionAsync(courante.Id, Ct));

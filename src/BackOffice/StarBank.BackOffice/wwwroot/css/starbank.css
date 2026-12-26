@@ -652,6 +652,14 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .hg--barres .hg-col:is(:hover, :focus) .hg-barre, .hg--barres .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre { background: linear-gradient(200deg, #FFA071 0%, #FF6A1F 42%, #D44A0C 100%); }
 .hg--barres .hg-col:is(:hover, :focus) .hg-barre::before, .hg--barres .hg-cols:not(:hover, :focus-within) .hg-col--active .hg-barre::before { background: #fff; }
 
+/* Deux séries côte à côte (connexions réussies et refusées) : les chiffres sont écrits sous chaque jour */
+.hg--double .hg-barre { width: 26%; max-width: 34px; border-radius: 2px 2px 0 0; }
+.hg--double .hg-barre:not(.h-0) { min-height: 2px; }
+.hg--double .hg-barre.s-2 { left: auto; right: calc(50% + 2px); } .hg--double .hg-barre.s-1 { left: calc(50% + 2px); }
+.hg--double .hg-valeur { display: flex; justify-content: center; gap: 14px; } .hg--double .hg-refus { color: var(--sb-accent-texte); }
+.hg-legende { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--sb-t2); color: var(--sb-ink-2); }
+.hg-legende span { display: inline-flex; align-items: center; gap: 8px; }
+
 /* Squelette du graphique */
 .histo--squelette { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; align-items: end; height: 250px; }
 

@@ -98,6 +98,33 @@ public sealed class SessionXml
     public bool Courante { get; set; }
 }
 
+[XmlRoot("Connexions")]
+public sealed class ConnexionsXml
+{
+    [XmlArray("Jours"), XmlArrayItem("Jour")]
+    public List<ConnexionsJourXml> Jours { get; set; } = [];
+
+    [XmlArray("ComptesVises"), XmlArrayItem("Compte")]
+    public List<CompteViseXml> ComptesVises { get; set; } = [];
+}
+
+public sealed class ConnexionsJourXml
+{
+    /// <summary>« 2026-12-24 ».</summary>
+    public string Date { get; set; } = string.Empty;
+    public int Reussies { get; set; }
+    public int Refusees { get; set; }
+    public int Bloquees { get; set; }
+}
+
+public sealed class CompteViseXml
+{
+    public string Login { get; set; } = string.Empty;
+    public bool LoginExistant { get; set; }
+    public int Refus { get; set; }
+    public DateTime DernierRefus { get; set; }
+}
+
 [XmlRoot("EchecsConnexion")]
 public sealed class EchecsConnexionXml
 {

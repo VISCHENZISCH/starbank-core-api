@@ -471,6 +471,10 @@ Authorization: Bearer {{jeton}}
 GET {{host}}/api/admin/securite/echecs-connexion?seuil=3
 Authorization: Bearer {{jeton}}
 
+### Connexions réussies et refusées par jour (7 jours), identifiants les plus refusés
+GET {{host}}/api/admin/securite/connexions
+Authorization: Bearer {{jeton}}
+
 ### Sessions ouvertes
 GET {{host}}/api/admin/sessions
 Authorization: Bearer {{jeton}}

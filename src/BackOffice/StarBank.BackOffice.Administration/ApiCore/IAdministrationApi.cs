@@ -6,7 +6,7 @@ namespace StarBank.BackOffice.Administration.ApiCore;
 /// Routes de l'API Core (policy Administration, ou Audit pour le journal) :
 /// GET /api/admin/statistiques, GET /api/admin/sessions, POST /api/admin/sessions/{id}/fermer,
 /// POST /api/admin/employes/{id}/revoquer-sessions,
-/// GET /api/admin/securite/echecs-connexion?depuis=, GET /api/audit?depuis=&amp;jusqua=&amp;q=&amp;sensible=&amp;famille=&amp;page=&amp;taille=
+/// GET /api/admin/securite/echecs-connexion?depuis=, GET /api/admin/securite/connexions, GET /api/audit?depuis=&amp;jusqua=&amp;q=&amp;sensible=&amp;famille=&amp;page=&amp;taille=
 /// (libellé, caractère sensible et résumé de la période fournis par l'API) et GET /api/admin/parametres.
 /// Implémentation HTTP : <see cref="HttpAdministrationApi"/> ; implémentation factice (ApiCore:Factices:Administration) : <see cref="FakeAdministrationApi"/>.
 /// </summary>
@@ -37,6 +37,10 @@ public interface IAdministrationApi
     /// <summary>GET /api/admin/securite/echecs-connexion : échecs par identifiant et par adresse IP depuis cette date, les plus nombreux d'abord.</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<EchecsConnexion> ListerEchecsConnexionAsync(DateTimeOffset depuis, CancellationToken ct);
+
+    /// <summary>GET /api/admin/securite/connexions : connexions par jour sur sept jours et identifiants les plus refusés.</summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<ConnexionsEmployes> LireConnexionsAsync(CancellationToken ct);
 
     /// <summary>Journal d'audit, du plus récent au plus ancien (GET /api/audit).</summary>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
@@ -115,6 +119,14 @@ public sealed record SessionOuverte(Guid Id, Guid EmployeId, string Login, strin
 
 /// <param name="LoginExistant">Faux : identifiant inconnu, signe typique d'un balayage d'identifiants.</param>
 public sealed record EchecParLogin(string Login, bool LoginExistant, int Echecs, DateTimeOffset Dernier);
+
+/// <param name="Jours">Sept jours de l'agence, du plus ancien à aujourd'hui.</param>
+/// <param name="ComptesVises">Les plus refusés d'abord, dix au plus.</param>
+public sealed record ConnexionsEmployes(IReadOnlyList<ConnexionsJour> Jours, IReadOnlyList<EchecParLogin> ComptesVises);
+
+/// <param name="Reussies">Mot de passe et second facteur acceptés.</param>
+/// <param name="Bloquees">Parmi les refusées, celles que la limite de débit de l'API a arrêtées.</param>
+public sealed record ConnexionsJour(DateOnly Jour, int Reussies, int Refusees, int Bloquees);
 
 /// <param name="Bloquees">Tentatives stoppées par la limite de débit (429).</param>
 public sealed record EchecParAdresse(string AdresseIp, int Echecs, int Bloquees, int LoginsDistincts, DateTimeOffset Dernier);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ using StarBank.Application.Employes;
 using StarBank.Application.Sessions;
 using StarBank.Application.Transactions;
 using StarBank.Domain.Common;
+using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
 using StarBank.Domain.Exceptions;
 
@@ -22,6 +24,8 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
     // Valeurs écrites par le middleware d'audit pour la route de connexion.
     private const string ActionConnexion = "POST api/auth/connexion";
     private const string PrefixeLogin = "/api/auth/connexion (login=";
+    private const string ActionSecondFacteur = "POST api/auth/second-facteur";
+    private const string PrefixeLoginSecondFacteur = "/api/auth/second-facteur (login=";
 
     // ---------- 1. Statistiques ----------
 
@@ -193,6 +197,76 @@ public class AdministrationService(IStarBankDbContext db, TimeProvider horloge, 
             TotalBloquees = await tentatives.CountAsync(j => j.Resultat == "429", ct),
             ParLogin = parLogin,
             ParAdresseIp = parIp
+        };
+    }
+
+    // ---------- 4 bis. Connexions des sept derniers jours ----------
+
+    public const int ConnexionsJours = 7;
+    public const int ComptesVisesMax = 10;
+
+    /// <summary>Les deux étapes de la connexion, refusées : 401, 403 (compte verrouillé) ou 429 (limite de débit).</summary>
+    private static IQueryable<JournalAudit> ConnexionsRefusees(IStarBankDbContext db, DateTime debut) =>
+        db.JournauxAudit.AsNoTracking().Where(j => j.Horodatage >= debut
+            && (j.Action == ActionConnexion || j.Action == ActionSecondFacteur)
+            && (j.Resultat == "401" || j.Resultat == "403" || j.Resultat == "429"));
+
+    public class CompteurConnexions
+    {
+        public DateTime Jour { get; set; }
+        public string Resultat { get; set; } = string.Empty;
+        public int Nombre { get; set; }
+    }
+
+    /// <summary>
+    /// Connexions par jour de l'agence et par résultat. Réussie : le second facteur est accepté ; un mot de passe juste
+    /// suivi d'un code faux n'est pas une connexion.
+    /// </summary>
+    public static IQueryable<CompteurConnexions> ConnexionsParJour(IStarBankDbContext db, DateTime debut)
+    {
+        var decalage = Agence.DecalageUtc.TotalHours;
+        return db.JournauxAudit.AsNoTracking()
+            .Where(j => j.Horodatage >= debut && j.Action == ActionSecondFacteur && j.Resultat == "200")
+            .Concat(ConnexionsRefusees(db, debut))
+            .GroupBy(j => new { Jour = j.Horodatage.AddHours(decalage).Date, j.Resultat })
+            .Select(g => new CompteurConnexions { Jour = g.Key.Jour, Resultat = g.Key.Resultat, Nombre = g.Count() });
+    }
+
+    public async Task<ConnexionsDto> ConnexionsAsync(CancellationToken ct)
+    {
+        var premier = Agence.Jour(horloge.GetUtcNow().UtcDateTime).AddDays(1 - ConnexionsJours);
+        var debut = DateTime.SpecifyKind(premier.ToDateTime(TimeOnly.MinValue) - Agence.DecalageUtc, DateTimeKind.Utc);
+
+        var compteurs = await ConnexionsParJour(db, debut).ToListAsync(ct);
+        int Compter(DateOnly jour, Func<string, bool> resultat) =>
+            compteurs.Where(c => DateOnly.FromDateTime(c.Jour) == jour && resultat(c.Resultat)).Sum(c => c.Nombre);
+
+        // Le login tenté est dans la ressource ; il manque pour un essai arrêté par la limite de débit ou un défi expiré.
+        var ressources = await ConnexionsRefusees(db, debut)
+            .Where(j => j.Ressource.StartsWith(PrefixeLogin) || j.Ressource.StartsWith(PrefixeLoginSecondFacteur))
+            .GroupBy(j => j.Ressource)
+            .Select(g => new { Ressource = g.Key, Refus = g.Count(), Dernier = g.Max(j => j.Horodatage) })
+            .OrderByDescending(x => x.Refus).ThenByDescending(x => x.Dernier).Take(100)
+            .ToListAsync(ct);
+        var vises = ressources.Where(x => x.Ressource.EndsWith(')'))
+            .GroupBy(x => x.Ressource[(x.Ressource.IndexOf('=') + 1)..^1])
+            .Select(g => new CompteViseDto { Login = g.Key, Refus = g.Sum(x => x.Refus), DernierRefus = g.Max(x => x.Dernier) })
+            .OrderByDescending(c => c.Refus).ThenByDescending(c => c.DernierRefus).Take(ComptesVisesMax)
+            .ToList();
+        var logins = vises.Select(c => c.Login).ToList();
+        var existants = (await db.Employes.Where(e => logins.Contains(e.Login)).Select(e => e.Login).ToListAsync(ct)).ToHashSet();
+        vises.ForEach(c => c.LoginExistant = existants.Contains(c.Login));
+
+        return new ConnexionsDto
+        {
+            Jours = Enumerable.Range(0, ConnexionsJours).Select(premier.AddDays).Select(jour => new ConnexionsJourDto
+            {
+                Date = jour.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Reussies = Compter(jour, r => r == "200"),
+                Refusees = Compter(jour, r => r != "200"),
+                Bloquees = Compter(jour, r => r == "429")
+            }).ToList(),
+            ComptesVises = vises
         };
     }
 

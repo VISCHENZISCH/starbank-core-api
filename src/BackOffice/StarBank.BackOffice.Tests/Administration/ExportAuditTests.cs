@@ -442,6 +442,7 @@ public class PagesExportAuditTests
         public Task<IssueFermetureSession> FermerSessionAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
         public Task<IssueRevocationSessions> RevoquerSessionsAsync(Guid employeId, CancellationToken ct) => throw new NotSupportedException();
         public Task<EchecsConnexion> ListerEchecsConnexionAsync(DateTimeOffset depuis, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ConnexionsEmployes> LireConnexionsAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<PageAudit> RechercherAuditAsync(RechercheAudit recherche, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<ParametreBanque>> LireParametresAsync(CancellationToken ct) => throw new NotSupportedException();
     }

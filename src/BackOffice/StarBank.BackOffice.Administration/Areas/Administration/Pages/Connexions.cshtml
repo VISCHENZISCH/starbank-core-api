@@ -1,0 +1,117 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.ConnexionsModel
+@using StarBank.BackOffice.Administration.Supervision
+@{
+    ViewData["Title"] = "Connexions";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Connexions</h1>
+    <p class="sb-texte-2">Connexions des employés sur les 7 derniers jours. Une connexion est réussie quand le mot de passe et le code sont acceptés.</p>
+</div>
+
+<sb-kpis libelle-aria="Chiffres clés des connexions">
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de lire les connexions" reference="@vue.ReferenceIncident" reessayer-href="@LiensAdministration.Connexions">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-jours" class="sb-carte">
+    <div class="sb-carte-tete sb-carte-tete--haut">
+        <h2 id="t-jours" class="sb-titre-carte">Par jour</h2>
+        <p class="hg-legende"><span><span class="cle s-2" aria-hidden="true"></span>Réussies</span><span><span class="cle s-1" aria-hidden="true"></span>Refusées</span></p>
+    </div>
+    @if (vue.AucuneConnexion)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucune connexion</p>
+            <p class="vide-texte">Aucun employé n'a essayé de se connecter ces 7 derniers jours.</p>
+        </div>
+    }
+    else
+    {
+        <div class="hg-defil">
+            <div class="hg hg--double">
+                <div class="hg-echelle" aria-hidden="true">
+                    @foreach (var g in vue.Graduations)
+                    {
+                        <span>@g</span>
+                    }
+                </div>
+                <div class="hg-zone">
+                    <div class="hg-cols" role="list" aria-label="Connexions par jour">
+                        @foreach (var j in vue.Jours)
+                        {
+                            <div class="hg-col" role="listitem" aria-label="@j.Description" title="@j.Description">
+                                <div class="hg-fosse" aria-hidden="true">
+                                    <div class="hg-barre s-2 h-@j.NiveauReussies"></div>
+                                    <div class="hg-barre s-1 h-@j.NiveauRefusees"></div>
+                                </div>
+                                <p class="hg-libelle" aria-hidden="true">@j.Libelle</p>
+                                <p class="hg-valeur" aria-hidden="true"><span>@j.Reussies</span><span class="hg-refus">@j.Refusees</span></p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</section>
+
+<section aria-labelledby="t-vises" class="sb-carte">
+    <div class="sb-titre-bloc">
+        <h2 id="t-vises" class="sb-titre-carte">Comptes les plus visés</h2>
+        <p class="sb-meta">Mots de passe ou codes refusés, comptes verrouillés. Un essai arrêté par la limite ne donne pas d'identifiant.</p>
+    </div>
+    @if (vue.Comptes.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucun compte visé</p>
+            <p class="vide-texte">Aucun identifiant n'a été refusé ces 7 derniers jours.</p>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--etroit">
+                <thead>
+                    <tr>
+                        <th scope="col">Identifiant</th>
+                        <th scope="col">Refus</th>
+                        <th scope="col">Dernier</th>
+                        <th scope="col"><span class="sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in vue.Comptes)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-500">@c.Login</span>
+                                @if (c.Inexistant)
+                                {
+                                    <sb-pastille statut="Attente">Identifiant inconnu</sb-pastille>
+                                }
+                            </td>
+                            <td>@c.Refus</td>
+                            <td>@c.Dernier</td>
+                            <td class="droite">
+                                @if (c.HrefJournal is { } href)
+                                {
+                                    <a class="bg tr" href="@href" aria-label="Voir les refus de @c.Login dans le journal d'audit">Voir le journal</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

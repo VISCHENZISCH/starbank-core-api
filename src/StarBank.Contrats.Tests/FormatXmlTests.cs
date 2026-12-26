@@ -59,6 +59,7 @@ public class FormatXmlTests
     [InlineData(typeof(RH.JournalXml), typeof(JournalEmployeDto))]
     [InlineData(typeof(Admin.StatistiquesXml), typeof(StatistiquesDto))]
     [InlineData(typeof(Admin.SessionsXml), typeof(SessionListeDto))]
+    [InlineData(typeof(Admin.ConnexionsXml), typeof(ConnexionsDto))]
     [InlineData(typeof(Admin.EchecsConnexionXml), typeof(EchecsConnexionDto))]
     [InlineData(typeof(Admin.JournalAuditXml), typeof(JournalAuditListeDto))]
     [InlineData(typeof(Admin.ParametresXml), typeof(ParametresDto))]

@@ -97,6 +97,7 @@ public static class ClassementAudit
         ["GET api/admin/transactions"] = ("Recherche des transactions (administration)", false),
         ["GET api/admin/comptes"] = ("Recherche des comptes (administration)", false),
         ["GET api/admin/securite/echecs-connexion"] = ("Consultation des échecs de connexion", false),
+        ["GET api/admin/securite/connexions"] = ("Consultation des connexions des employés", false),
         ["POST api/admin/employes/{id:guid}/revoquer-sessions"] = ("Révocation des sessions d'un employé", true),
         ["GET api/admin/sessions"] = ("Liste des sessions ouvertes", false),
         ["POST api/admin/sessions/{id:guid}/fermer"] = ("Fermeture d'une session", true),

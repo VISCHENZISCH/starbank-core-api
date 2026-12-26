@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 26 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C8, C10 et C11 sont écrits et attendent la mise en ligne. Suite prévue : C9.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C8, C9, C10 et C11 sont écrits et attendent la mise en ligne.
 
 ## Comment s'en servir
 
@@ -25,7 +25,7 @@ Dernière mise à jour : 26 décembre 2026.
 | C6 | Garantir qu'il reste toujours un administrateur | 2 | En cours | Développement |
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
 | C8 | Contrôle interne (soldes et caisses) | 3 | Fait, à mettre en ligne | Développement |
-| C9 | Graphique des connexions des employés | 3 | À faire | Développement |
+| C9 | Graphique des connexions des employés | 3 | Fait, à mettre en ligne | Développement |
 | C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | En cours (code écrit, à mettre en ligne) | Développement |
 | C11 | Cache du back-office dans Redis | 2 | En cours (code écrit, conteneur à installer) | Développement, Jules |
 | E3 | Certificat reconnu par les navigateurs | 2 | À faire | Jules |
@@ -208,7 +208,15 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 ### C9. Graphique des connexions des employés
 
-**But.** Montrer dans le back-office, espace Administration, les connexions réussies et refusées par jour, et les comptes les plus visés. Le journal d'audit note déjà chaque connexion : aucune nouvelle collecte n'est nécessaire.
+**But.** Voir d'un coup d'œil, dans l'espace Administration, qui se connecte et qui n'y arrive pas. Le journal d'audit note déjà chaque connexion : aucune nouvelle collecte, aucune migration.
+
+**Fait, à mettre en ligne :**
+
+- [x] écran « Connexions » : réussies et refusées par jour, sur 7 jours ;
+- [x] les dix comptes les plus refusés, avec un lien vers leurs lignes du journal d'audit ;
+- [x] réussie = mot de passe et code acceptés ; refusée = mot de passe ou code refusé, compte verrouillé ou limite d'essais atteinte.
+
+**Limite.** Les essais arrêtés par le back-office lui-même (10 par minute) n'arrivent pas jusqu'à l'API : ils ne sont pas comptés.
 
 Le volume, la vitesse et la carte des connexions réseau sont dans Ferrox (P2).
 
@@ -409,7 +417,7 @@ Sources : [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status.
 2. **Première mise à jour :** C3, C1, C2 et C7, en une seule livraison pour Jules.
 3. **Fiabiliser :** C5, C6, C4, E3 et E6.
 4. **Ouvrir l'agence :** E4, E5, puis P2.
-5. **Compléter :** C9, P1, puis P3.
+5. **Compléter :** P1, puis P3.
 
 P1 est indépendant du reste : il peut se faire à tout moment.
 
@@ -456,3 +464,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | C11 : cache du back-office dans Redis, avec secours en mémoire ; guide d'installation pour Jules (`deploy/starlab/REDIS.md`) |
 | 26/12/2026 | C10 : lien à usage unique (15 minutes) pour choisir son mot de passe, adresse e-mail des employés, page « Choisir votre mot de passe ». Migration `LienMotDePasse` et réglage `BackOffice__Adresse` à passer avant la mise en ligne |
 | 26/12/2026 | C8 redéfini en contrôle interne : soldes recalculés, contrôle automatique quotidien, écarts de caisse expliqués, caisses oubliées. Migration `ControleInterne` à passer avant la mise en ligne |
+| 26/12/2026 | C9 : écran « Connexions » de l'administration, 7 jours de connexions réussies et refusées, comptes les plus visés. Sans migration |

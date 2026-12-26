@@ -21,7 +21,7 @@ public sealed record ColonneVue(string Libelle, string LibelleComplet, string Va
 /// <param name="Pentes">Pentes du haut d'une barre au haut de la suivante ; nul pour une courbe.</param>
 public sealed record HistogrammeVue(string Titre, string Unite, IReadOnlyList<ColonneVue> Colonnes, IReadOnlyList<string> Graduations, string? Ligne, string? Pentes)
 {
-    private const int Intervalles = 4;
+    public const int Intervalles = 4;
     /// <summary>Part de la colonne occupée par la barre ; la pente vers la suivante occupe le reste (même valeur que .hg--barres .hg-barre).</summary>
     private const int LargeurBarre = 88;
 
@@ -78,7 +78,7 @@ public sealed record HistogrammeVue(string Titre, string Unite, IReadOnlyList<Co
     }
 
     /// <summary>Départ et pas de l'échelle : le plus petit pas de 1, 2, 2,5 ou 5 × 10ⁿ dont quatre intervalles contiennent la série.</summary>
-    private static (decimal Bas, decimal Pas) Echelle(decimal min, decimal max, decimal plusPetitPas)
+    public static (decimal Bas, decimal Pas) Echelle(decimal min, decimal max, decimal plusPetitPas)
     {
         for (var puissance = plusPetitPas; ; puissance *= 10)
             foreach (var m in new[] { 1m, 2m, 2.5m, 5m })

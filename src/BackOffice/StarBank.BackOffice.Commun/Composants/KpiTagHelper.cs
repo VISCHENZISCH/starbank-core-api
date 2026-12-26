@@ -50,6 +50,7 @@ public sealed class KpiTagHelper : TagHelper
         ["ÉVÉNEMENTS"] = "liste", ["ACTIONS SENSIBLES"] = "bouclier", ["REFUS ET ERREURS"] = "alerte",
         ["EMPLOYÉS"] = "employe", ["EMPLOYÉS ACTIFS"] = "employe", ["DÉSACTIVÉS"] = "compte-coupe", ["MOTS DE PASSE PROVISOIRES"] = "mdp-provisoire",
         ["CONNECTÉS AUJOURD'HUI"] = "employe", ["SESSIONS OUVERTES"] = "ecran", ["CONNEXIONS 24 H"] = "cle", ["INCIDENTS 24 H"] = "alerte",
+        ["CONNEXIONS RÉUSSIES"] = "valide", ["CONNEXIONS REFUSÉES"] = "rejete", ["REFUS AUJOURD'HUI"] = "alerte", ["ESSAIS BLOQUÉS"] = "verrouiller",
     };
 
     public override void Process(TagHelperContext context, TagHelperOutput output)

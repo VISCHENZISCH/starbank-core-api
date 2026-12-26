@@ -44,6 +44,10 @@ public class AdministrationController(
         [FromQuery] DateTimeOffset? depuis, [FromQuery] int seuil = 1, CancellationToken ct = default) =>
         service.EchecsConnexionAsync(depuis, seuil, ct);
 
+    /// <summary>Connexions réussies et refusées par jour, sur sept jours, et identifiants les plus refusés.</summary>
+    [HttpGet("securite/connexions")]
+    public Task<ConnexionsDto> Connexions(CancellationToken ct) => service.ConnexionsAsync(ct);
+
     /// <summary>Invalide tous les jetons déjà émis pour cet employé, sans le désactiver : il doit se reconnecter.</summary>
     [HttpPost("employes/{id:guid}/revoquer-sessions")]
     [AuditTransactionnel]

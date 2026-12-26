@@ -85,6 +85,14 @@ public sealed class HttpAdministrationApi(HttpClient http, TimeProvider horloge)
             x.ParAdresseIp.Select(a => new EchecParAdresse(a.AdresseIp, a.Echecs, a.Bloquees, a.LoginsDistincts, Instant(a.DerniereTentative))).ToList());
     }
 
+    public async Task<ConnexionsEmployes> LireConnexionsAsync(CancellationToken ct)
+    {
+        var x = await GetAsync<ConnexionsXml>("api/admin/securite/connexions", ct);
+        return new ConnexionsEmployes(
+            x.Jours.Select(j => new ConnexionsJour(DateOnly.ParseExact(j.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture), j.Reussies, j.Refusees, j.Bloquees)).ToList(),
+            x.ComptesVises.Select(c => new EchecParLogin(c.Login, c.LoginExistant, c.Refus, Instant(c.DernierRefus))).ToList());
+    }
+
     public async Task<PageAudit> RechercherAuditAsync(RechercheAudit recherche, CancellationToken ct)
     {
         var maintenant = horloge.GetUtcNow();

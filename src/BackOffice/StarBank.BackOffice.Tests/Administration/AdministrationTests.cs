@@ -26,6 +26,7 @@ public class AdministrationTests
     [InlineData("/Administration/Journal")]
     [InlineData("/Administration/Journal?periode=30j&filtre=sensibles&q=valid")]
     [InlineData("/Administration/Postes")]
+    [InlineData("/Administration/Connexions")]
     [InlineData("/Administration/Parametres")]
     public async Task Pages_affichees_sans_style_en_ligne(string url)
     {
@@ -457,6 +458,7 @@ public class AdministrationTests
         public Task<IssueFermetureSession> FermerSessionAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
         public Task<IssueRevocationSessions> RevoquerSessionsAsync(Guid employeId, CancellationToken ct) => throw new NotSupportedException();
         public Task<EchecsConnexion> ListerEchecsConnexionAsync(DateTimeOffset depuis, CancellationToken ct) => throw new NotSupportedException();
+        public Task<ConnexionsEmployes> LireConnexionsAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<PageAudit> RechercherAuditAsync(RechercheAudit recherche, CancellationToken ct) => throw new NotSupportedException();
         public Task<ExportAudit> ExporterAuditAsync(RechercheAudit recherche, CancellationToken ct) => throw new NotSupportedException();
         public Task<VerificationExport> VerifierExportAsync(byte[] fichier, CancellationToken ct) => throw new NotSupportedException();

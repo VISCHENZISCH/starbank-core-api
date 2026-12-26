@@ -8,7 +8,7 @@ using StarBank.BackOffice.Commun.Securite;
 
 namespace StarBank.BackOffice.Administration;
 
-/// <summary>Module Administration : tableau de bord, journal d'audit, sessions ouvertes (fermeture), postes autorisés et paramètres (lecture seule).</summary>
+/// <summary>Module Administration : tableau de bord, journal d'audit, connexions, sessions ouvertes (fermeture), postes autorisés et paramètres (lecture seule).</summary>
 public sealed class ModuleAdministration : IModuleBackOffice
 {
     public string Nom => "Administration";
@@ -21,6 +21,7 @@ public sealed class ModuleAdministration : IModuleBackOffice
     [
         new("Tableau de bord", LiensAdministration.TableauDeBord, "accueil"),
         new("Journal d'audit", LiensAdministration.Journal, "bouclier"),
+        new("Connexions", LiensAdministration.Connexions, "cle"),
         new("Postes autorisés", LiensAdministration.Postes, "ecran"),
         new("Paramètres", LiensAdministration.Parametres, "reglages"),
     ];
@@ -31,6 +32,8 @@ public sealed class ModuleAdministration : IModuleBackOffice
             "Ouvrez sa fiche dans Ressources humaines et réinitialisez son second facteur. Ses sessions sont fermées et il a 72 heures pour enregistrer un nouvel appareil."),
         new("Comment couper une session suspecte ?",
             "Fermez-la depuis la liste des sessions ouvertes du tableau de bord. Pour bloquer la personne, désactivez son compte."),
+        new("Que montre l'écran Connexions ?",
+            "Les connexions réussies et refusées par jour sur sept jours, et les identifiants les plus refusés. Beaucoup de refus sur un même compte : appelez l'employé avant de réinitialiser quoi que ce soit."),
         new("Un export du journal d'audit est-il authentique ?",
             "Déposez le fichier dans la vérification d'export du journal. Une seule ligne modifiée suffit à le faire refuser."),
         new("Pourquoi les paramètres ne sont-ils pas modifiables ici ?",
