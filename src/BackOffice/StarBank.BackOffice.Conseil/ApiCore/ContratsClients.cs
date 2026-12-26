@@ -275,6 +275,24 @@ public sealed class OuvertureCompteRequete
     public string Motif { get; set; } = string.Empty;
 }
 
+[XmlRoot("NouvelleTransaction")]
+public sealed class NouvelleTransactionRequete
+{
+    public string Type { get; set; } = string.Empty;
+    public decimal Montant { get; set; }
+    public string Libelle { get; set; } = string.Empty;
+    public Guid CompteSourceId { get; set; }
+    public string NumeroCompteDestination { get; set; } = string.Empty;
+    public string NomBeneficiaire { get; set; } = string.Empty;
+    public Guid Cle { get; set; }
+}
+
+[XmlRoot("Transaction")]
+public sealed class TransactionCreeXml
+{
+    public string Reference { get; set; } = string.Empty;
+}
+
 [XmlRoot("ModificationCoordonnees")]
 public sealed class ModificationCoordonneesRequete
 {

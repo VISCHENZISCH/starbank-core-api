@@ -178,6 +178,18 @@ public class ClientsContreApiTests
                 Assert.All(t.SerieEncours, p => Assert.NotEqual(default, p.Date));
             }
 
+        // Virement vers le client d'un autre conseiller, désigné par son numéro de compte et son nom.
+        await api.BaseAsync(async db => { db.Comptes.Single(c => c.Id == epargne.Id).Crediter(20_000m); return await db.SaveChangesAsync(); });
+        var ailleurs = await api.AjouterCompteAsync("Koffi", "Adjovi", 0m);
+        var virement = new DemandeVirement(Guid.NewGuid(), epargne.Id, epargne.Numero, ailleurs.NumeroCompte, "Koffi Adjovi", 15_000m, "Loyer de janvier");
+        var fait = await conseil.VirerAsync(moi, virement, Ct);
+        Assert.Equal((IssueVirement.Enregistre, false), (fait.Issue, string.IsNullOrEmpty(fait.Reference)));
+        Assert.Equal(fait, await conseil.VirerAsync(moi, virement, Ct));
+        var refuse = await conseil.VirerAsync(moi, virement with { Cle = Guid.NewGuid(), Beneficiaire = "Awa Dossou" }, Ct);
+        Assert.Equal(IssueVirement.Refuse, refuse.Issue);
+        Assert.Contains("ce numéro et à ce nom", refuse.Refus);
+        Assert.Equal(IssueVirement.Introuvable, (await conseil.VirerAsync(moi, virement with { Cle = Guid.NewGuid(), CompteSourceId = ailleurs.Id }, Ct)).Issue);
+
         espion.ToutAEteAppele();
         espionTableau.ToutAEteAppele();
     }
@@ -282,6 +294,31 @@ public class ClientsContreApiTests
         Assert.Null(await controle.ExpliquerAsync(moi, caisse.Id, Motif, Ct));
         Assert.Contains("écart", await controle.ExpliquerAsync(moi, caisse.Id, Motif, Ct));
         Assert.Equal(("compta.01", Motif), (await controle.LireAsync(Ct)).Caisses.Select(c => (c.ExpliquePar, c.Motif)).Single());
+
+        var oubliee = new Caisse { GuichetierId = guichetier.Id, Jour = DateOnly.FromDateTime(hier).AddDays(-1), FondsOuverture = 5_000m, OuverteLe = hier.AddDays(-1) };
+        await api.BaseAsync(async db => { db.Caisses.Add(oubliee); return await db.SaveChangesAsync(); });
+        Assert.Null(await controle.CloturerAsync(moi, oubliee.Id, 4_500m, Motif, Ct));
+        Assert.Contains("déjà clôturée", await controle.CloturerAsync(moi, oubliee.Id, 4_500m, Motif, Ct));
+        Assert.Equal(("compta.01", -500m), (await controle.LireAsync(Ct)).Caisses.Where(c => c.Id == oubliee.Id).Select(c => (c.ClotureePar, c.Ecart!.Value)).Single());
+        espion.ToutAEteAppele();
+    }
+
+    [Fact]
+    public async Task Portefeuilles_des_conseillers()
+    {
+        await using var api = new UsineApi();
+        await api.AjouterCompteAsync("Koffi", "Adjovi", 5_000m); // client sans conseiller
+        var conseiller = await api.AjouterEmployeAsync("conseil.01", Role.Conseiller);
+        var autre = await api.AjouterEmployeAsync("conseil.02", Role.Conseiller);
+        var (_, http) = await ConnecterAsync(api, "admin.01", Role.Administrateur);
+        var (portefeuilles, espion) = Espion<IPortefeuillesApi>.Autour(new HttpPortefeuillesApi(http));
+
+        Assert.Equal((1, 2), ((await portefeuilles.LireAsync(Ct)) is var r ? (r.SansConseiller, r.Portefeuilles.Count) : default));
+        Assert.Equal(new ResultatTransfert(1), await portefeuilles.TransfererAsync(null, conseiller.Id, Motif, Ct));
+        Assert.Equal(new ResultatTransfert(1), await portefeuilles.TransfererAsync(conseiller.Id, autre.Id, Motif, Ct));
+        Assert.Contains("vide", (await portefeuilles.TransfererAsync(conseiller.Id, autre.Id, Motif, Ct)).Refus);
+        var recu = (await portefeuilles.LireAsync(Ct)).Portefeuilles.Single(p => p.Clients == 1);
+        Assert.Equal((autre.Id, true), (recu.EmployeId, recu.ConseillerActif));
         espion.ToutAEteAppele();
     }
 

@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<FileCourriels>();
         services.AddScoped<TableauDeBordService>();
         services.AddScoped<ClientService>();
+        services.AddScoped<PortefeuilleService>();
         services.AddScoped<CompteService>();
         services.AddScoped<TransactionService>();
         services.AddScoped<GuichetService>();

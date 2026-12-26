@@ -223,6 +223,32 @@ public sealed class HttpClientsApi(HttpClient http, TimeProvider horloge) : XmlA
         }
     }
 
+    public async Task<ResultatVirement> VirerAsync(Acteur conseiller, DemandeVirement demande, CancellationToken ct)
+    {
+        try
+        {
+            var x = await PostAsync<NouvelleTransactionRequete, TransactionCreeXml>("api/transactions", new NouvelleTransactionRequete
+            {
+                Type = "Virement",
+                Montant = demande.Montant,
+                Libelle = demande.Libelle,
+                CompteSourceId = demande.CompteSourceId,
+                NumeroCompteDestination = demande.NumeroDestination,
+                NomBeneficiaire = demande.Beneficiaire,
+                Cle = demande.Cle,
+            }, ct);
+            return new ResultatVirement(IssueVirement.Enregistre, x.Reference);
+        }
+        catch (ApiCoreException e) when (e.Statut == HttpStatusCode.NotFound)
+        {
+            return new ResultatVirement(IssueVirement.Introuvable);
+        }
+        catch (ApiCoreException e) when (EstRefus(e))
+        {
+            return new ResultatVirement(IssueVirement.Refuse, Refus: RaisonRefus(e, "L'API Core a refusé le virement."));
+        }
+    }
+
     // ---------- Erreurs ----------
 
     private static string? Code(ApiCoreException e) => e.Probleme?.Extensions.GetValueOrDefault("code");

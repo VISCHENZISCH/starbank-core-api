@@ -348,6 +348,7 @@ public class PagesBlocageEtDemandeTests
         public Task<ResultatOuverture> OuvrirCompteAsync(Acteur a, DemandeOuverture d, CancellationToken ct) => _donnees.OuvrirCompteAsync(a, d, ct);
         public Task<ResultatCreationClient> CreerClientAsync(Acteur a, DemandeClient d, CancellationToken ct) => _donnees.CreerClientAsync(a, d, ct);
         public Task<PortefeuilleComptes> ListerComptesAsync(Guid c, RechercheComptes r, CancellationToken ct) => _donnees.ListerComptesAsync(c, r, ct);
+        public Task<ResultatVirement> VirerAsync(Acteur conseiller, DemandeVirement demande, CancellationToken ct) => throw new NotSupportedException();
         public Task<DetailCompte?> LireCompteAsync(Acteur a, string n, CancellationToken ct) => _donnees.LireCompteAsync(a, n, ct);
         public Task<PortefeuilleAcces> ListerAccesAsync(Guid c, RechercheAcces r, CancellationToken ct) => _donnees.ListerAccesAsync(c, r, ct);
         public Task<ResultatAcces> TraiterDemandeAccesAsync(Acteur a, Guid id, DecisionDemande d, string m, CancellationToken ct) => _donnees.TraiterDemandeAccesAsync(a, id, d, m, ct);

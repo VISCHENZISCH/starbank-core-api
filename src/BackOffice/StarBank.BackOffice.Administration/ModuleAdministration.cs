@@ -8,7 +8,7 @@ using StarBank.BackOffice.Commun.Securite;
 
 namespace StarBank.BackOffice.Administration;
 
-/// <summary>Module Administration : tableau de bord, journal d'audit, connexions, sessions ouvertes (fermeture), postes autorisés et paramètres (lecture seule).</summary>
+/// <summary>Module Administration : tableau de bord, journal d'audit, connexions, portefeuilles des conseillers, sessions ouvertes (fermeture), postes autorisés et paramètres (lecture seule).</summary>
 public sealed class ModuleAdministration : IModuleBackOffice
 {
     public string Nom => "Administration";
@@ -22,6 +22,7 @@ public sealed class ModuleAdministration : IModuleBackOffice
         new("Tableau de bord", LiensAdministration.TableauDeBord, "accueil"),
         new("Journal d'audit", LiensAdministration.Journal, "bouclier"),
         new("Connexions", LiensAdministration.Connexions, "cle"),
+        new("Portefeuilles", LiensAdministration.Portefeuilles, "clients"),
         new("Postes autorisés", LiensAdministration.Postes, "ecran"),
         new("Paramètres", LiensAdministration.Parametres, "reglages"),
     ];
@@ -30,6 +31,8 @@ public sealed class ModuleAdministration : IModuleBackOffice
     [
         new("Un employé a perdu son téléphone.",
             "Ouvrez sa fiche dans Ressources humaines et réinitialisez son second facteur. Ses sessions sont fermées et il a 72 heures pour enregistrer un nouvel appareil."),
+        new("Un conseiller s'en va : que deviennent ses clients ?",
+            "Ouvrez Portefeuilles et donnez-les à un autre conseiller. Tant que ce n'est pas fait, aucun conseiller ne les voit."),
         new("Comment couper une session suspecte ?",
             "Fermez-la depuis la liste des sessions ouvertes du tableau de bord. Pour bloquer la personne, désactivez son compte."),
         new("Que montre l'écran Connexions ?",
@@ -44,5 +47,6 @@ public sealed class ModuleAdministration : IModuleBackOffice
     {
         services.AjouterConfigurationPostes(configuration);
         services.AjouterClientApi<IAdministrationApi, HttpAdministrationApi, FakeAdministrationApi>(configuration, "Administration");
+        services.AjouterClientApi<IPortefeuillesApi, HttpPortefeuillesApi, FakePortefeuillesApi>(configuration, "Administration");
     }
 }

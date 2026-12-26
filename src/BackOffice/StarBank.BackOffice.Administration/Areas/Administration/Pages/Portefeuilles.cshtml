@@ -1,0 +1,120 @@
+@page
+@model StarBank.BackOffice.Administration.Areas.Administration.Pages.PortefeuillesModel
+@using StarBank.BackOffice.Administration.Supervision
+@{
+    ViewData["Title"] = "Portefeuilles";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Portefeuilles</h1>
+    <p class="sb-texte-2">Un conseiller ne voit que ses clients. Quand il part ou change de rôle, donnez-les ici à un autre.</p>
+</div>
+
+<sb-kpis libelle-aria="Chiffres clés des portefeuilles">
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de charger les portefeuilles" reference="@vue.ReferenceIncident" reessayer-href="@VuePortefeuilles.UrlBase">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-repartition" class="sb-carte">
+    <h2 id="t-repartition" class="sb-titre-carte">Qui suit les clients</h2>
+    @if (vue.Lignes.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucun conseiller</p>
+            <p class="vide-texte">Créez un employé avec le rôle Conseiller dans Ressources humaines.</p>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--attente">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-28">Employé</th>
+                        <th scope="col" class="col-25">Statut</th>
+                        <th scope="col" class="col-14 droite">Clients</th>
+                        <th scope="col" class="col-20 droite"><span class="sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in vue.Lignes)
+                    {
+                        <tr>
+                            <td><span class="ell fw-500">@l.Nom</span><span class="ell t-14 c-ink-3">@l.Detail</span></td>
+                            <td><sb-pastille statut="@l.Pastille">@l.Statut</sb-pastille></td>
+                            <td class="montant">@l.ClientsAffiches</td>
+                            <td class="droite">
+                                @if (l.HrefDonner is { } href)
+                                {
+                                    <sb-bouton variante="Secondaire" compact href="@href" aria-label="@($"Donner les clients : {l.Nom}")">Donner les clients</sb-bouton>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.Fenetre is { } f)
+{
+    var erreurVers = ViewData.ModelState.TryGetValue("Vers", out var ev) && ev.Errors.Count > 0 ? ev.Errors[0].ErrorMessage : null;
+    <sb-fenetre id="fenetre-transfert" titre="Donner les clients" sur-titre="Action sensible · journalisée" ton="Accent" fermer-href="@VuePortefeuilles.UrlBase">
+        <div class="sb-bloc">
+            <p class="compte-nom">@f.Nom · @VuePortefeuilles.Nombre(f.Clients)</p>
+            <p class="sb-meta">Tous ces clients passent d'un coup au nouveau conseiller, avec leurs comptes et leurs demandes en attente.</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" action="@(VuePortefeuilles.Adresse(f.Code) + "&handler=Transferer")" asp-antiforgery="true" class="sb-pile-16" novalidate>
+            <fieldset class="choix-groupe choix-groupe--noms" aria-describedby="@(erreurVers is null ? null : "vers-err")">
+                <legend class="champ-libelle">Nouveau conseiller</legend>
+                @foreach (var d in Model.Destinataires)
+                {
+                    <label class="tc tr">
+                        <input type="radio" name="Vers" value="@d.Id" checked="@(d.Id == Model.Vers)">
+                        <span class="tc-rond"></span>
+                        <span class="tc-corps">
+                            <span class="tc-titre">@d.Nom</span>
+                            <span class="tc-desc">@d.Clients</span>
+                        </span>
+                    </label>
+                }
+            </fieldset>
+            @if (erreurVers is not null)
+            {
+                <p id="vers-err" class="champ-erreur" role="alert">@erreurVers</p>
+            }
+            <sb-champ for="Motif" libelle="Motif (obligatoire)" type="textarea" lignes="3" maxlength="@VuePortefeuilles.MotifMax"
+                      aide="@($"Entre {VuePortefeuilles.MotifMin} et {VuePortefeuilles.MotifMax} caractères.")"
+                      placeholder="Ex. départ du conseiller le 31 décembre, clients prévenus" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
+                Je confirme le transfert de @VuePortefeuilles.Nombre(f.Clients)
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@VuePortefeuilles.UrlBase">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Donner les clients</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

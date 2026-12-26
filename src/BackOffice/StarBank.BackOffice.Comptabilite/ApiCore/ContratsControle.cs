@@ -46,6 +46,7 @@ public sealed class CaisseControleeXml
     public string Etat { get; set; } = string.Empty;
     public decimal? EspecesAttendues { get; set; }
     public decimal? EspecesComptees { get; set; }
+    public string? ClotureePar { get; set; }
     public string? Motif { get; set; }
     public string? ExpliquePar { get; set; }
     public DateTime? ExpliqueLe { get; set; }
@@ -56,6 +57,13 @@ public sealed class PointsAControlerXml
 {
     public int SoldesFaux { get; set; }
     public int Caisses { get; set; }
+}
+
+[XmlRoot("ClotureAbsent")]
+public sealed class ClotureAbsentRequete
+{
+    public decimal EspecesComptees { get; set; }
+    public string Motif { get; set; } = string.Empty;
 }
 
 [XmlRoot("ExplicationEcart")]

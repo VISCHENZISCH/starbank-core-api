@@ -19,6 +19,10 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     public const string CodeDejaTraitee = "DejaTraitee";
     public const string CodeQuatreYeux = "QuatreYeux";
     public const string CodeVirementSeulement = "VirementSeulement";
+    public const string CodeBeneficiaireInconnu = "BeneficiaireInconnu";
+    public const string CodeCompteBloque = "CompteBloque";
+    public const string CodeSoldeInsuffisant = "SoldeInsuffisant";
+    public const string CodeCleUtilisee = "CleUtilisee";
 
     /// <summary>
     /// Lecture d'une transaction. Un conseiller (portée limitée) ne lit que celles dont le compte source ou destination
@@ -41,6 +45,8 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
     /// ici, 422 VirementSeulement. Un conseiller (portée limitée) ne saisit que depuis un compte source de son portefeuille
     /// (la destination peut être hors portefeuille : un bénéficiaire) : 404 sinon, sans révéler si le compte existe.
     /// Débiter le compte d'un autre portefeuille, même vers un client à soi, lui est donc refusé.
+    /// Le compte crédité se donne par son identifiant, ou par son numéro et le nom de son titulaire. Solde et blocage sont vérifiés
+    /// dès la saisie, puis de nouveau à la validation. Avec une clé déjà vue, le virement de la première fois est renvoyé.
     /// </summary>
     public async Task<TransactionDto> CreerAsync(NouvelleTransactionRequest req, Guid employeId, Portee portee, CancellationToken ct)
     {
@@ -54,12 +60,17 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
         if (source is null || !(portee.ToutLeMonde || source.Client?.ConseillerId == portee.ConseillerId))
             throw new NotFoundException("Compte", req.CompteSourceId);
 
-        if (req.CompteDestinationId is not { } destId)
-            throw new DomainException("Un virement exige un compte destination.");
-        if (destId == source.Id)
+        var destination = await DestinationAsync(req, ct);
+        if (destination.Id == source.Id)
             throw new DomainException("Le compte destination doit être différent du compte source.");
-        var destination = await db.Comptes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == destId, ct)
-            ?? throw new NotFoundException("Compte", destId);
+        if (req.Cle is { } cle && await TrouverParCleAsync(cle, ct) is { } existante)
+            return Rejouer(existante, req, employeId, destination.Id);
+        if (source.Bloque)
+            throw new DomainException($"Le compte {source.NumeroCompte} est bloqué.", CodeCompteBloque);
+        if (destination.Bloque)
+            throw new DomainException("Le compte du bénéficiaire est bloqué : il ne peut pas recevoir de virement.", CodeCompteBloque);
+        if (req.Montant > source.Solde)
+            throw new DomainException($"Solde insuffisant sur le compte {source.NumeroCompte}.", CodeSoldeInsuffisant);
         if (destination.Devise != source.Devise)
             throw new DomainException("Virement entre devises différentes non pris en charge.");
 
@@ -71,14 +82,59 @@ public class TransactionService(IStarBankDbContext db, TimeProvider horloge)
             Montant = req.Montant,
             Libelle = req.Libelle.Trim(),
             CompteSourceId = source.Id,
-            CompteDestinationId = destId,
+            CompteDestinationId = destination.Id,
             EmployeId = employeId,
+            CleIdempotence = req.Cle,
             DateOperation = maintenant
         };
         db.Transactions.Add(transaction);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (req.Cle is not null)
+        {
+            // Deux envois simultanés avec la même clé : l'index unique a refusé le second, qui reçoit le virement du premier.
+            db.Transactions.Entry(transaction).State = EntityState.Detached;
+            if (await TrouverParCleAsync(req.Cle.Value, ct) is { } premiere) return Rejouer(premiere, req, employeId, destination.Id);
+            throw;
+        }
         return TransactionDto.From(transaction);
     }
+
+    private async Task<Compte> DestinationAsync(NouvelleTransactionRequest req, CancellationToken ct)
+    {
+        if (req.CompteDestinationId is { } id)
+            return await db.Comptes.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct) ?? throw new NotFoundException("Compte", id);
+        if (string.IsNullOrWhiteSpace(req.NumeroCompteDestination))
+            throw new DomainException("Un virement exige un compte destination.");
+
+        var numero = req.NumeroCompteDestination.Trim().ToUpperInvariant();
+        var compte = await db.Comptes.AsNoTracking().Include(c => c.Client).FirstOrDefaultAsync(c => c.NumeroCompte == numero, ct);
+        // Même refus pour un numéro inconnu et pour un nom qui ne va pas avec : on ne révèle ni les comptes ni leurs titulaires.
+        return compte is not null && NomCorrespond(req.NomBeneficiaire, compte.Client!)
+            ? compte
+            : throw new DomainException("Aucun compte ne correspond à ce numéro et à ce nom. Vérifiez les deux avec le client.", CodeBeneficiaireInconnu);
+    }
+
+    /// <summary>Tout le nom de famille (ou la raison sociale) est exigé, les prénoms sont facultatifs ; ordre, casse et accents ne comptent pas.</summary>
+    public static bool NomCorrespond(string? saisi, Client client)
+    {
+        static HashSet<string> Mots(string? texte) =>
+            [.. Texte.PourRecherche(texte).Split([' ', '-', '\'', '’', '.', ','], StringSplitOptions.RemoveEmptyEntries)];
+        var donnes = Mots(saisi);
+        var nom = Mots(client.Nom);
+        return nom.Count > 0 && nom.IsSubsetOf(donnes) && donnes.IsSubsetOf(nom.Union(Mots(client.Prenom)));
+    }
+
+    private Task<Transaction?> TrouverParCleAsync(Guid cle, CancellationToken ct) =>
+        db.Transactions.AsNoTracking().FirstOrDefaultAsync(t => t.CleIdempotence == cle, ct);
+
+    private static TransactionDto Rejouer(Transaction existante, NouvelleTransactionRequest req, Guid employeId, Guid destinationId) =>
+        existante.EmployeId == employeId && existante.Type == TypeTransaction.Virement && existante.CompteSourceId == req.CompteSourceId
+        && existante.CompteDestinationId == destinationId && existante.Montant == req.Montant && existante.Libelle == req.Libelle.Trim()
+            ? TransactionDto.From(existante)
+            : throw new DomainException("Cette clé a déjà servi pour une autre opération.", CodeCleUtilisee);
 
     public async Task<TransactionDto> ValiderAsync(Guid id, Guid validateurId, string? motif, CancellationToken ct)
     {

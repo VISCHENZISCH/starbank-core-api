@@ -67,6 +67,9 @@ public class CaisseControleeDto
     public decimal? EspecesAttendues { get; set; }
     public decimal? EspecesComptees { get; set; }
 
+    /// <summary>Comptable qui a clôturé à la place du guichetier absent ; absent si le guichetier l'a fait.</summary>
+    public string? ClotureePar { get; set; }
+
     public string? Motif { get; set; }
     public string? ExpliquePar { get; set; }
     public DateTime? ExpliqueLe { get; set; }
@@ -85,6 +88,26 @@ public class PointsAControlerDto
 
     /// <summary>Écarts de caisse sans explication et caisses non clôturées.</summary>
     public int Caisses { get; set; }
+}
+
+/// <summary>Clôture, par un comptable, de la caisse d'un guichetier absent.</summary>
+[XmlRoot("ClotureAbsent")]
+public class CloturerPourAbsentRequest : IValidatableObject
+{
+    /// <summary>Nullable : un montant oublié est refusé (400) au lieu de valoir zéro.</summary>
+    [Required(ErrorMessage = "Les espèces comptées sont obligatoires.")]
+    [Range(typeof(decimal), "0", "999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true,
+        ErrorMessage = "Les espèces comptées doivent être positives ou nulles.")]
+    public decimal? EspecesComptees { get; set; }
+
+    public string Motif { get; set; } = string.Empty;
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
+    {
+        if (EspecesComptees is { } e && decimal.Round(e, 2) != e)
+            yield return new ValidationResult("Le montant ne peut pas avoir plus de deux décimales.", [nameof(EspecesComptees)]);
+        foreach (var erreur in Common.Motif.Verifier(Motif)) yield return erreur;
+    }
 }
 
 [XmlRoot("ExplicationEcart")]

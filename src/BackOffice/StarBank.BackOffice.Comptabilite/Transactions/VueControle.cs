@@ -9,7 +9,7 @@ public sealed record SoldeFauxVue(string Compte, string Client, string Solde, st
 
 public sealed record CaisseControleeVue(
     Guid Id, string Jour, string Guichetier, string Attendues, string Comptees, string Ecart, bool EcartNegatif,
-    string Statut, StatutPastille Pastille, string? Detail, string? HrefExpliquer);
+    string Statut, StatutPastille Pastille, string? Detail, string? HrefExpliquer, string? HrefCloturer);
 
 /// <summary>Écran « Contrôle interne » de la comptabilité, déjà mis en forme.</summary>
 public sealed class VueControle
@@ -30,8 +30,12 @@ public sealed class VueControle
 
     public static string Adresse(Guid caisse) => $"{UrlBase}?expliquer={caisse}";
 
-    public static CaisseControleeVue Caisse(CaisseControlee c, DateTimeOffset maintenant)
+    public static string AdresseCloture(Guid caisse) => $"{UrlBase}?cloturer={caisse}";
+
+    /// <param name="login">Comptable qui regarde l'écran : il n'explique pas une caisse qu'il a lui-même comptée.</param>
+    public static CaisseControleeVue Caisse(CaisseControlee c, DateTimeOffset maintenant, string? login = null)
     {
+        var comptee = c.ClotureePar is not null && c.ClotureePar == login;
         var (statut, pastille) = c.Etat switch
         {
             EtatCaisseControlee.AExpliquer => ("À expliquer", StatutPastille.Attente),
@@ -40,17 +44,20 @@ public sealed class VueControle
         };
         var detail = c.Etat switch
         {
-            EtatCaisseControlee.NonCloturee => "Le guichetier doit la clôturer depuis son écran.",
+            EtatCaisseControlee.NonCloturee => "Le guichetier peut la clôturer. S'il est absent, faites-le ici.",
             EtatCaisseControlee.Expliquee when c.ExpliqueLe is { } le => $"{c.ExpliquePar} · {Format.JourEtHeure(le, maintenant)} · {c.Motif}",
+            _ when comptee => "Vous l'avez comptée : une autre personne doit expliquer l'écart.",
+            _ when c.ClotureePar is not null => $"Comptée par {c.ClotureePar}, guichetier absent.",
             _ => null,
         };
         return new CaisseControleeVue(c.Id, VueEtatDuJour.DateLongue(c.Jour), c.Guichetier,
             c.EspecesAttendues is { } a ? Format.Francs(a) : "—", c.EspecesComptees is { } n ? Format.Francs(n) : "—",
             VueRapprochements.Signe(c.Ecart), c.Ecart < 0, statut, pastille, detail,
-            c.Etat == EtatCaisseControlee.AExpliquer ? Adresse(c.Id) : null);
+            c.Etat == EtatCaisseControlee.AExpliquer && !comptee ? Adresse(c.Id) : null,
+            c.Etat == EtatCaisseControlee.NonCloturee ? AdresseCloture(c.Id) : null);
     }
 
-    public static VueControle Depuis(ControleInterne c, DateTimeOffset maintenant)
+    public static VueControle Depuis(ControleInterne c, DateTimeOffset maintenant, string? login = null)
     {
         var ecarts = c.Caisses.Where(x => x.Etat == EtatCaisseControlee.AExpliquer).ToList();
         var oubliees = c.Caisses.Count(x => x.Etat == EtatCaisseControlee.NonCloturee);
@@ -71,7 +78,7 @@ public sealed class VueControle
                 Format.Francs(s.SoldeCalcule), VueRapprochements.Signe(s.Solde - s.SoldeCalcule))).ToList(),
             SoldesCoupes = c.NombreSoldesFaux > c.SoldesFaux.Count
                 ? $"Les {Format.Entier(c.SoldesFaux.Count)} premiers sur {Format.Entier(c.NombreSoldesFaux)}." : null,
-            Caisses = c.Caisses.Select(x => Caisse(x, maintenant)).ToList(),
+            Caisses = c.Caisses.Select(x => Caisse(x, maintenant, login)).ToList(),
             DernierControle = c.DernierControle is { } d
                 ? $"Dernier contrôle automatique : {Format.EnPhrase(Format.JourEtHeure(d.FaitLe, maintenant))}, "
                   + d.SoldesFaux switch { 0 => "aucun solde faux.", 1 => "1 solde faux.", var n => $"{Format.Entier(n)} soldes faux." }
@@ -84,7 +91,7 @@ public sealed class VueControle
         Kpis = new[] { "COMPTES VÉRIFIÉS", "SOLDES FAUX", "ÉCARTS DE CAISSE", "CAISSES NON CLÔTURÉES" }
             .Select(l => new KpiHistoriqueVue(l, "—", "", "indisponible", TendanceKpi.Vide)).ToList(),
         MessageErreur = e.EstIndisponible
-            ? $"L'API Core ne répond pas ({e.CodeAffiche}). Les explications déjà données ne sont pas perdues."
+            ? $"L'API Core ne répond pas ({e.CodeAffiche}). Ce qui a déjà été enregistré n'est pas perdu."
             : $"L'API Core a refusé la demande ({e.CodeAffiche}).",
         ReferenceIncident = reference,
     };

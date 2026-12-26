@@ -102,6 +102,9 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ClotureeLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ClotureeParId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("DerniereOperationLe")
                         .HasColumnType("timestamp with time zone");
 
@@ -143,6 +146,8 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClotureeParId");
 
                     b.HasIndex("EcartExpliqueParId");
 
@@ -784,6 +789,11 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StarBank.Domain.Entities.Caisse", b =>
                 {
+                    b.HasOne("StarBank.Domain.Entities.Employe", "ClotureePar")
+                        .WithMany()
+                        .HasForeignKey("ClotureeParId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StarBank.Domain.Entities.Employe", "EcartExpliquePar")
                         .WithMany()
                         .HasForeignKey("EcartExpliqueParId")
@@ -794,6 +804,8 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasForeignKey("GuichetierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ClotureePar");
 
                     b.Navigation("EcartExpliquePar");
 

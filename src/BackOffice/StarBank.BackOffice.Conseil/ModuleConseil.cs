@@ -32,6 +32,7 @@ public sealed class ModuleConseil : IModuleBackOffice
     [
         new("Nouveau client", LiensConseil.NouveauClient, "nouveau-client"),
         new("Ouvrir un compte", LiensConseil.OuvrirCompte, "carte"),
+        new("Faire un virement", LiensConseil.Virement, "fleche"),
     ];
 
     public EntreeMenu? ActionPrincipale => new("Nouveau client", LiensConseil.NouveauClient, "plus");
@@ -42,6 +43,8 @@ public sealed class ModuleConseil : IModuleBackOffice
             "Vous ne voyez que les clients de votre portefeuille. Un client suivi par un autre conseiller n'apparaît ni dans la liste ni dans la recherche."),
         new("La création est refusée : le client existe déjà.",
             "Le téléphone, l'e-mail ou la pièce d'identité figure déjà dans un autre dossier. Ouvrez le dossier proposé, ou voyez avec son conseiller s'il n'est pas dans votre portefeuille."),
+        new("Le virement est refusé alors que le numéro existe.",
+            "Le nom doit être celui du titulaire du compte à créditer, avec tout son nom de famille ou toute sa raison sociale. Vérifiez les deux avec le client."),
         new("Le code d'accès en ligne ne part pas.",
             "Le client doit avoir une adresse e-mail. Après un changement d'adresse, aucun code n'est envoyé pendant 24 heures, pour que le client puisse réagir s'il n'en est pas l'auteur."),
         new("Le compte ouvert reste à zéro.",

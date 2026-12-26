@@ -21,7 +21,7 @@ public class ControleController(ControleService service) : ControllerBase
     public Task<PointsAControlerDto> Compter(CancellationToken ct) => service.CompterAsync(ct);
 
     /// <summary>
-    /// Explique un écart de caisse : motif obligatoire (20 à 500 caractères). 422 QuatreYeux pour sa propre caisse ;
+    /// Explique un écart de caisse : motif obligatoire (20 à 500 caractères). 422 QuatreYeux pour sa propre caisse ou une caisse qu'on a comptée ;
     /// 422 SansEcart si la caisse n'a pas ou plus d'écart à expliquer.
     /// </summary>
     [HttpPost("caisses/{id:guid}/explication")]
@@ -32,6 +32,20 @@ public class ControleController(ControleService service) : ControllerBase
         var motif = req.Motif.Trim();
         HttpContext.Items[AuditMiddleware.CleMotif] = motif;
         await service.ExpliquerAsync(id, User.EmployeId(), motif, ct);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Clôture la caisse d'un guichetier absent, pour un jour passé : espèces comptées et motif obligatoires.
+    /// 422 QuatreYeux pour sa propre caisse, CaisseDuJour pour celle d'aujourd'hui, CaisseCloturee si c'est déjà fait.
+    /// </summary>
+    [HttpPost("caisses/{id:guid}/cloture")]
+    [AuditTransactionnel]
+    [Consumes("application/xml")]
+    public async Task<IActionResult> Cloturer(Guid id, CloturerPourAbsentRequest req, CancellationToken ct)
+    {
+        HttpContext.Items[AuditMiddleware.CleMotif] = req.Motif.Trim();
+        await service.CloturerPourAbsentAsync(id, User.EmployeId(), req.EspecesComptees!.Value, ct);
         return NoContent();
     }
 }

@@ -560,6 +560,9 @@ fieldset.seg { margin: 0; min-width: 0; }
 
 /* Cartes de choix (radio natif) : la carte choisie est pleine */
 .choix-groupe { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(184px, 100%), 1fr)); gap: 12px; border: 0; margin: 0; padding: 0; min-width: 0; }
+/* Beaucoup de choix au texte court (des noms) : cartes plus petites, trois par ligne dans une fenêtre. */
+.choix-groupe--noms { grid-template-columns: repeat(auto-fill, minmax(min(144px, 100%), 1fr)); }
+.choix-groupe > .champ-libelle { padding-bottom: 8px; }
 /* Toujours carrées, sur toutes les pages et dans les fenêtres : largeur et hauteur identiques, quel que soit le texte. */
 .tc { position: relative; width: 100%; max-width: 240px; aspect-ratio: 1; padding: 16px; border-radius: var(--sb-r); background: var(--sb-champ); border: 1px solid var(--sb-champ-bord); cursor: pointer; display: flex; flex-direction: column; gap: 14px; }
 .tc:hover { border-color: var(--sb-border-hover); background: var(--sb-surface-2); }
@@ -834,7 +837,7 @@ form.sb-col > .sb-carte:has(> :is(.sb-titre-carte, .sb-pile):first-child):has(> 
 .fenetre-pied > :last-child { margin-left: auto; }   /* boutons à droite, même passés sous la note */
 .fenetre-pied-note { flex: 1 1 170px; font-size: var(--sb-t2); line-height: 1.45; color: var(--sb-ink-3); max-width: 280px; }
 .fenetre-ok { width: 48px; height: 48px; border-radius: var(--sb-r); background: var(--sb-ok); color: var(--sb-ok-ink); display: grid; place-items: center; }
-.fenetre form { display: contents; }
+.fenetre form:not(.fenetre-pied) { display: contents; }
 .fenetre p { text-wrap: pretty; }   /* pas de mot ni d'unité seuls sur la dernière ligne */
 
 /* ---------- 18. Notification flottante (§7) ---------- */

@@ -14,6 +14,7 @@ public static class LiensAdministration
     public const string TableauDeBord = "/Administration/TableauDeBord";
     public const string Journal = "/Administration/Journal";
     public const string Connexions = "/Administration/Connexions";
+    public const string Portefeuilles = "/Administration/Portefeuilles";
     public const string VerifierExport = "/Administration/VerifierExport";
     public const string Postes = "/Administration/Postes";
     public const string Parametres = "/Administration/Parametres";

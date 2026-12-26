@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
@@ -18,13 +19,16 @@ namespace StarBank.Application.Employes;
 /// seul un administrateur réinitialise un second facteur, et la RH ne réinitialise le mot de passe que d'un compte au second
 /// facteur actif (sinon, connaissant le nouveau mot de passe, elle pourrait enrôler sa propre application à la place de l'employé) ;
 /// personne n'agit sur son propre compte (rôle, désactivation, réinitialisation) ;
-/// le dernier administrateur actif ne peut être ni désactivé ni rétrogradé.
+/// le dernier administrateur actif ne peut être ni désactivé ni rétrogradé ;
+/// un employé dont une caisse est ouverte ne change pas de rôle (il ne pourrait plus la clôturer) ; sa désactivation reste
+/// possible, pour ne jamais retarder une coupure d'accès : un comptable clôture alors sa caisse.
 /// </summary>
 public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, FileCourriels courriels, TimeProvider horloge)
 {
     public const string CodeCleUtilisee = "CleUtilisee";
     public const string CodeCourrielManquant = "CourrielManquant";
     public const string CodeCourrielInchange = "CourrielInchange";
+    public const string CodeCaisseOuverte = "CaisseOuverte";
 
     /// <summary>Rôles que seul un administrateur crée ou attribue.</summary>
     public static readonly IReadOnlySet<Role> RolesReservesAdministrateur = new HashSet<Role> { Role.Administrateur, Role.Comptable };
@@ -203,6 +207,7 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Fil
         if (role != cible.Role) VerifierRoleAttribuable(role, acteur);
         if (cible.Role == Role.Administrateur && role != Role.Administrateur)
             await VerifierPasDernierAdministrateurAsync(cible, ct);
+        if (cible.Role != role) await VerifierSansCaisseOuverteAsync(cible, ct);
 
         // Le jeton porte l'ancien rôle et est déjà refusé (contrôle du rôle à chaque requête) : ses sessions sont fermées
         // pour que la liste des sessions ouvertes ne montre pas une session morte.
@@ -299,6 +304,17 @@ public class EmployeService(IStarBankDbContext db, IMotDePasseHasher hasher, Fil
         if (cible.Role == Role.Administrateur && acteur.Role != Role.Administrateur)
             throw new AccesRefuseException("Seul un administrateur peut agir sur le compte d'un administrateur.");
         return cible;
+    }
+
+    private async Task VerifierSansCaisseOuverteAsync(Employe cible, CancellationToken ct)
+    {
+        var jour = await db.Caisses.AsNoTracking()
+            .Where(c => c.GuichetierId == cible.Id && c.ClotureeLe == null)
+            .MinAsync(c => (DateOnly?)c.Jour, ct);
+        if (jour is { } j)
+            throw new DomainException(
+                $"Sa caisse du {j.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} n'est pas clôturée : elle doit l'être avant de changer son rôle.",
+                CodeCaisseOuverte);
     }
 
     private async Task VerifierPasDernierAdministrateurAsync(Employe cible, CancellationToken ct)

@@ -28,7 +28,7 @@ public class ControleTests
         var html = await PageAsync(c);
         Assert.Contains("SB-0104-2271-88", html);
         Assert.Contains("+50 000 F", html.Replace('\u202f', ' ').Replace('\u00a0', ' '));
-        Assert.Contains("Le guichetier doit la clôturer depuis son écran.", html);
+        Assert.Contains("Le guichetier peut la clôturer. S'il est absent, faites-le ici.", html);
         Assert.Contains("4 points à contrôler", await PageAsync(c, "/Notifications"));
         Assert.DoesNotContain(" style=\"", html);
     }
@@ -71,6 +71,32 @@ public class ControleTests
 
         Assert.Equal(HttpStatusCode.Redirect, (await c.PostAsync(Action(1), Formulaires.Champs(jeton, ("Motif", Motif), ("Confirme", "true")))).StatusCode);
         Assert.Contains("n'a pas ou plus d'écart", await PageAsync(c));
+    }
+
+    /// <summary>Le comptable compte la caisse de l'absent ; l'écart trouvé doit être expliqué par quelqu'un d'autre.</summary>
+    [Fact]
+    public async Task Cloturer_pour_un_absent_puis_l_ecart_attend_une_autre_personne()
+    {
+        await using var u = new UsineBackOffice();
+        var c = u.Client(RolesApi.Comptable);
+        var url = VueControle.AdresseCloture(FakeControleApi.IdDe(3));
+        var fenetre = await PageAsync(c, url);
+        Assert.Contains("fenetre-cloture", fenetre);
+        Assert.DoesNotContain(FakeControleApi.AttenduOubliee.ToString("#,0", StarBank.BackOffice.Commun.Formatage.Format.Nombres), fenetre); // compte à l'aveugle
+        Assert.DoesNotContain("fenetre-cloture", await PageAsync(c, VueControle.AdresseCloture(FakeControleApi.IdDe(1)))); // déjà clôturée
+        var jeton = await Formulaires.JetonAsync(c, url);
+        Task<HttpResponseMessage> Envoyer(params (string, string)[] champs) => c.PostAsync(url + "&handler=Cloturer", Formulaires.Champs(jeton, champs));
+
+        Assert.Equal(HttpStatusCode.OK, (await Envoyer(("Especes", ""), ("Motif", Motif), ("Confirme", "true"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Envoyer(("Especes", "1 240 000"), ("Motif", Motif))).StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, (await Envoyer(("Especes", "1 240 000"), ("Motif", Motif), ("Confirme", "true"))).StatusCode);
+
+        var html = await PageAsync(c);
+        Assert.Contains("Caisse clôturée", html);
+        Assert.Contains("une autre personne doit expliquer l'écart", html);
+        Assert.DoesNotContain("fenetre-explication", await PageAsync(c, VueControle.Adresse(FakeControleApi.IdDe(3))));
+        Assert.Equal(HttpStatusCode.Redirect, (await Envoyer(("Especes", "0"), ("Motif", Motif), ("Confirme", "true"))).StatusCode);
+        Assert.Contains("déjà clôturée", await PageAsync(c));
     }
 
     [Fact]

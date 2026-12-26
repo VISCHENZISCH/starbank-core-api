@@ -22,23 +22,29 @@ public sealed class HttpControleApi(HttpClient http) : XmlApiClient(http), ICont
         return x.SoldesFaux + x.Caisses;
     }
 
-    public async Task<string?> ExpliquerAsync(Validateur comptable, Guid caisse, string motif, CancellationToken ct)
+    public Task<string?> ExpliquerAsync(Validateur comptable, Guid caisse, string motif, CancellationToken ct) =>
+        ActionAsync($"api/controle/caisses/{caisse}/explication", new ExplicationEcartRequete { Motif = motif }, ct);
+
+    public Task<string?> CloturerAsync(Validateur comptable, Guid caisse, decimal comptees, string motif, CancellationToken ct) =>
+        ActionAsync($"api/controle/caisses/{caisse}/cloture", new ClotureAbsentRequete { EspecesComptees = comptees, Motif = motif }, ct);
+
+    private async Task<string?> ActionAsync<T>(string chemin, T corps, CancellationToken ct) where T : class
     {
         try
         {
-            await PostSansReponseAsync($"api/controle/caisses/{caisse}/explication", new ExplicationEcartRequete { Motif = motif }, ct);
+            await PostSansReponseAsync(chemin, corps, ct);
             return null;
         }
         catch (ApiCoreException e) when (e.EstRefusMetier || e.Statut is HttpStatusCode.Conflict or HttpStatusCode.NotFound)
         {
-            return e.Probleme?.Detail ?? "L'API Core a refusé l'explication.";
+            return e.Probleme?.Detail ?? "L'API Core a refusé la demande.";
         }
     }
 
     private static CaisseControlee Convertir(CaisseControleeXml c) => new(
         c.Id, DateOnly.ParseExact(c.Jour, "yyyy-MM-dd", CultureInfo.InvariantCulture), c.Guichetier,
         Enum.Parse<EtatCaisseControlee>(c.Etat), c.EspecesAttendues, c.EspecesComptees,
-        c.Motif, c.ExpliquePar, c.ExpliqueLe is { } le ? Instant(le) : null);
+        c.Motif, c.ExpliquePar, c.ExpliqueLe is { } le ? Instant(le) : null, c.ClotureePar);
 
     private static DateTimeOffset Instant(DateTime d) =>
         new(d.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(d, DateTimeKind.Utc) : d.ToUniversalTime(), TimeSpan.Zero);

@@ -52,13 +52,22 @@ public class NouvelleTransactionRequest : IValidatableObject
     [Range(typeof(decimal), "0.01", "999999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)] public decimal Montant { get; set; }
     [StringLength(255)] public string Libelle { get; set; } = string.Empty;
     [Required] public Guid CompteSourceId { get; set; }
-    /// <summary>Compte crédité : obligatoire, puisque seul un virement se saisit ici.</summary>
+    /// <summary>Compte crédité, par son identifiant ou par son numéro (avec le nom du bénéficiaire) : l'un des deux est obligatoire.</summary>
     public Guid? CompteDestinationId { get; set; }
+    [StringLength(20)] public string? NumeroCompteDestination { get; set; }
+    /// <summary>Nom du titulaire tel que le client le donne : il doit correspondre au compte crédité.</summary>
+    [StringLength(201)] public string? NomBeneficiaire { get; set; }
+    /// <summary>Clé d'idempotence : un second envoi avec la même clé renvoie le même virement.</summary>
+    public Guid? Cle { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext contexte)
     {
         if (decimal.Round(Montant, 2) != Montant)
             yield return new ValidationResult("Le montant ne peut pas avoir plus de deux décimales.", [nameof(Montant)]);
+        if (CompteDestinationId is not null && !string.IsNullOrWhiteSpace(NumeroCompteDestination))
+            yield return new ValidationResult("Indiquez le compte à créditer par son identifiant ou par son numéro, pas les deux.", [nameof(NumeroCompteDestination)]);
+        if (!string.IsNullOrWhiteSpace(NumeroCompteDestination) && string.IsNullOrWhiteSpace(NomBeneficiaire))
+            yield return new ValidationResult("Le nom du bénéficiaire est obligatoire avec un numéro de compte.", [nameof(NomBeneficiaire)]);
     }
     // L'employé initiateur est l'utilisateur authentifié : il n'est pas lu dans la requête.
 }

@@ -28,6 +28,9 @@ public class ControleTests
     private static Task<HttpResponseMessage> ExpliquerAsync(HttpClient client, Guid caisse, string motif = Motif) =>
         client.PostAsync($"api/controle/caisses/{caisse}/explication", UsineApi.Xml($"<ExplicationEcart><Motif>{motif}</Motif></ExplicationEcart>"));
 
+    private static Task<HttpResponseMessage> CloturerAsync(HttpClient client, Guid caisse, string champs = "<EspecesComptees>5000</EspecesComptees>") =>
+        client.PostAsync($"api/controle/caisses/{caisse}/cloture", UsineApi.Xml($"<ClotureAbsent>{champs}<Motif>{Motif}</Motif></ClotureAbsent>"));
+
     private static async Task<bool> ControlerAsync(UsineApi usine)
     {
         await using var portee = usine.Services.CreateAsyncScope();
@@ -144,6 +147,71 @@ public class ControleTests
             (await OutilsGuichet.RefusAsync(await ExpliquerAsync(client, await CaisseAsync(usine, admin, 4_000m)))).Code);
     }
 
+    /// <summary>Le vrai parcours : le guichetier travaille, ne revient pas, le comptable compte sa caisse, une autre personne explique l'écart.</summary>
+    [Fact]
+    public async Task Un_comptable_cloture_la_caisse_d_un_absent_mais_n_explique_pas_l_ecart_qu_il_a_compte()
+    {
+        await using var c = await ContexteGuichet.CreerAsync();
+        await c.OuvrirEtVerifierAsync(100_000m);
+        Assert.Equal(HttpStatusCode.Created, (await c.OperationAsync(Guid.NewGuid(), "Depot", 50_000m)).StatusCode);
+        var caisse = await c.Usine.BaseAsync(db => db.Caisses.Select(x => x.Id).SingleAsync());
+        Assert.Equal(ControleService.CodeCaisseDuJour, (await OutilsGuichet.RefusAsync(await CloturerAsync(c.Comptable, caisse))).Code);
+
+        c.Usine.Horloge.Avancer(TimeSpan.FromDays(1));
+        var compta = c.Usine.ClientXml(await ConnexionTests.JetonAsync(c.Usine, "compta.01"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await CloturerAsync(compta, caisse, "")).StatusCode); // montant oublié : pas zéro
+        Assert.Equal(HttpStatusCode.BadRequest, (await CloturerAsync(compta, caisse, "<EspecesComptees>-1</EspecesComptees>")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CloturerAsync(compta, Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await CloturerAsync(compta, caisse, "<EspecesComptees>140000</EspecesComptees>")).StatusCode);
+        Assert.Equal("CaisseCloturee", (await OutilsGuichet.RefusAsync(await CloturerAsync(compta, caisse))).Code);
+
+        var ligne = Assert.Single((await LireAsync(compta)).Descendants("Caisse"));
+        Assert.Equal(("AExpliquer", "compta.01", 150_000m, 140_000m), (UsineApi.Valeur(ligne, "Etat"), UsineApi.Valeur(ligne, "ClotureePar"),
+            (decimal)ligne.Element("EspecesAttendues")!, (decimal)ligne.Element("EspecesComptees")!));
+        Assert.Contains(await c.Usine.BaseAsync(db => db.JournauxAudit.ToListAsync()),
+            j => j.Action.EndsWith("/cloture", StringComparison.Ordinal) && j.Resultat == "204" && j.Motif == Motif && j.Sensible);
+
+        Assert.Equal(ControleService.CodeQuatreYeux, (await OutilsGuichet.RefusAsync(await ExpliquerAsync(compta, caisse))).Code);
+        await c.Usine.AjouterEmployeAsync("compta.02", Role.Comptable);
+        var autre = c.Usine.ClientXml(await ConnexionTests.JetonAsync(c.Usine, "compta.02"));
+        Assert.Equal(HttpStatusCode.NoContent, (await ExpliquerAsync(autre, caisse)).StatusCode);
+
+        // De retour, le guichetier peut rouvrir une caisse.
+        var guichet = c.Usine.ClientXml(await ConnexionTests.JetonAsync(c.Usine, "guichet.01"));
+        Assert.Equal(HttpStatusCode.OK, (await guichet.PostAsync("api/guichet/caisse/ouvrir",
+            UsineApi.Xml("<OuvertureCaisse><FondsOuverture>1000</FondsOuverture></OuvertureCaisse>"))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Personne_ne_cloture_ici_sa_propre_caisse()
+    {
+        await using var usine = new UsineApi();
+        var admin = await usine.AjouterEmployeAsync("admin.01", Role.Administrateur);
+        var client = usine.ClientXml(await ConnexionTests.JetonAsync(usine, "admin.01"));
+        Assert.Equal(ControleService.CodeQuatreYeux, (await OutilsGuichet.RefusAsync(await CloturerAsync(client, await CaisseAsync(usine, admin, null)))).Code);
+    }
+
+    /// <summary>Un guichetier garde son rôle tant que sa caisse est ouverte ; désactiver son compte reste possible.</summary>
+    [Fact]
+    public async Task Le_role_ne_change_pas_tant_qu_une_caisse_est_ouverte()
+    {
+        await using var c = await ContexteGuichet.CreerAsync();
+        await c.Usine.AjouterEmployeAsync("admin.01", Role.Administrateur);
+        var admin = c.Usine.ClientXml(await ConnexionTests.JetonAsync(c.Usine, "admin.01"));
+        var caisse = await CaisseAsync(c.Usine, c.Guichetier, null);
+        Task<HttpResponseMessage> Changer(string role) => admin.PutAsync($"api/employes/{c.Guichetier.Id}/role",
+            UsineApi.Xml($"<ChangementRole><Role>{role}</Role><Motif>{Motif}</Motif></ChangementRole>"));
+
+        var refus = await OutilsGuichet.RefusAsync(await Changer("Conseiller"));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "CaisseOuverte"), (refus.Statut, refus.Code));
+        Assert.Equal(HttpStatusCode.OK, (await Changer("Guichetier")).StatusCode); // même rôle : rien ne change
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"api/employes/{c.Guichetier.Id}/desactiver",
+            UsineApi.Xml($"<ChangementEtat><Motif>{Motif}</Motif></ChangementEtat>"))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await CloturerAsync(c.Comptable, caisse)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Changer("Conseiller")).StatusCode);
+    }
+
     [Theory]
     [InlineData(Role.Guichetier)]
     [InlineData(Role.Conseiller)]
@@ -156,6 +224,7 @@ public class ControleTests
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("api/controle")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("api/controle/nombre")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await ExpliquerAsync(client, Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await CloturerAsync(client, Guid.NewGuid())).StatusCode);
     }
 
     [Fact]

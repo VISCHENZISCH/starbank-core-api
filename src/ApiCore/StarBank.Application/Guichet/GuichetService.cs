@@ -35,12 +35,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
 
     public DateOnly Aujourdhui() => Agence.Jour(Maintenant());
 
-    /// <summary>Jour J = [J 00:00 UTC+1, J+1 00:00 UTC+1[, exprimé en UTC.</summary>
-    private static (DateTime Debut, DateTime Fin) Bornes(DateOnly jour)
-    {
-        var debut = DateTime.SpecifyKind(jour.ToDateTime(TimeOnly.MinValue) - Agence.DecalageUtc, DateTimeKind.Utc);
-        return (debut, debut.AddDays(1));
-    }
+    private static (DateTime Debut, DateTime Fin) Bornes(DateOnly jour) => EspecesAttendues.Bornes(jour);
 
     private DateTime Maintenant() => horloge.GetUtcNow().UtcDateTime;
 
@@ -161,19 +156,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         if (caisse.EstCloturee) throw new DomainException("La caisse de ce jour est déjà clôturée.", CodeCaisseCloturee);
 
         // L'écart est figé à la clôture : les décisions de la comptabilité prises ensuite ne le font pas bouger.
-        var (debut, fin) = Bornes(jour);
-        var operations = await db.Transactions.AsNoTracking()
-            .Where(t => t.EmployeId == guichetierId && t.DateOperation >= debut && t.DateOperation < fin
-                        && (t.Type == TypeTransaction.Depot || t.Type == TypeTransaction.Retrait))
-            .Select(t => new { t.Type, t.Statut, t.Montant })
-            .ToListAsync(ct);
-        decimal Somme(TypeTransaction sens, Func<StatutTransaction, bool> statuts) =>
-            operations.Where(o => o.Type == sens && statuts(o.Statut)).Sum(o => o.Montant);
-        static bool Encaissee(StatutTransaction s) => s is StatutTransaction.Executee or StatutTransaction.Validee;
-        var attendues = caisse.FondsOuverture
-            + Somme(TypeTransaction.Depot, Encaissee) - Somme(TypeTransaction.Retrait, Encaissee)
-            + Somme(TypeTransaction.Depot, s => s == StatutTransaction.EnAttente);
-
+        var attendues = await EspecesAttendues.CalculerAsync(db, caisse, ct);
         caisse.Cloturer(req.EspecesComptees, attendues, Maintenant());
         await db.SaveChangesAsync(ct); // jeton xmin : une opération simultanée fait échouer l'un des deux (409)
         return await VersDtoAsync(caisse, jour, guichetierId, ct);

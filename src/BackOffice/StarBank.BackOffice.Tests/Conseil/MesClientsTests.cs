@@ -207,6 +207,7 @@ public sealed class ClientsEspion : IClientsApi
     public Task<PortefeuilleComptes> ListerComptesAsync(Guid conseillerId, RechercheComptes recherche, CancellationToken ct) =>
         _donnees.ListerComptesAsync(conseillerId, recherche, ct);
 
+    public Task<ResultatVirement> VirerAsync(Acteur conseiller, DemandeVirement demande, CancellationToken ct) => throw new NotSupportedException();
     public Task<DetailCompte?> LireCompteAsync(Acteur conseiller, string numero, CancellationToken ct) =>
         _donnees.LireCompteAsync(conseiller, numero, ct);
 

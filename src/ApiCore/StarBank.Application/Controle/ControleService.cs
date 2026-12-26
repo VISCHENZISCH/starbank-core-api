@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using StarBank.Application.Abstractions;
 using StarBank.Application.Common;
+using StarBank.Application.Guichet;
 using StarBank.Domain.Common;
 using StarBank.Domain.Entities;
 using StarBank.Domain.Enums;
@@ -19,6 +20,7 @@ public partial class ControleService(IStarBankDbContext db, ILogger<ControleServ
 {
     public const int SoldesMax = 200;
     public const string CodeQuatreYeux = "QuatreYeux";
+    public const string CodeCaisseDuJour = "CaisseDuJour";
 
     /// <summary>Durée d'affichage d'un écart une fois expliqué ; l'audit le garde ensuite.</summary>
     private const int JoursExpliques = 31;
@@ -70,7 +72,7 @@ public partial class ControleService(IStarBankDbContext db, ILogger<ControleServ
             .Select(c => new
             {
                 c.Id, c.Jour, Guichetier = c.Guichetier!.Login, c.ClotureeLe, c.EspecesAttenduesCloture, c.EspecesComptees,
-                c.EcartMotif, ExpliquePar = c.EcartExpliquePar!.Login, c.EcartExpliqueLe
+                ClotureePar = c.ClotureePar!.Login, c.EcartMotif, ExpliquePar = c.EcartExpliquePar!.Login, c.EcartExpliqueLe
             })
             .ToListAsync(ct);
         var dernier = await db.ControlesSoldes.AsNoTracking().OrderByDescending(c => c.Jour).FirstOrDefaultAsync(ct);
@@ -95,6 +97,7 @@ public partial class ControleService(IStarBankDbContext db, ILogger<ControleServ
                         : c.EcartExpliqueLe is null ? EtatCaisseControlee.AExpliquer : EtatCaisseControlee.Expliquee,
                     EspecesAttendues = c.EspecesAttenduesCloture,
                     EspecesComptees = c.EspecesComptees,
+                    ClotureePar = c.ClotureePar,
                     Motif = c.EcartMotif,
                     ExpliquePar = c.ExpliquePar,
                     ExpliqueLe = c.EcartExpliqueLe is { } le ? Utc(le) : null
@@ -116,14 +119,31 @@ public partial class ControleService(IStarBankDbContext db, ILogger<ControleServ
         };
     }
 
-    /// <summary>Explication d'un écart de caisse, une seule fois, jamais par le guichetier de cette caisse.</summary>
+    /// <summary>Explication d'un écart de caisse, une seule fois, jamais par le guichetier de cette caisse ni par le comptable qui a compté à sa place.</summary>
     public async Task ExpliquerAsync(Guid caisseId, Guid comptableId, string motif, CancellationToken ct)
     {
         var caisse = await db.Caisses.FirstOrDefaultAsync(c => c.Id == caisseId, ct) ?? throw new NotFoundException("Caisse", caisseId);
         if (caisse.GuichetierId == comptableId)
             throw new DomainException("Vous ne pouvez pas expliquer l'écart de votre propre caisse.", CodeQuatreYeux);
+        if (caisse.ClotureeParId == comptableId)
+            throw new DomainException("Vous avez compté cette caisse : son écart doit être expliqué par une autre personne.", CodeQuatreYeux);
         caisse.ExpliquerEcart(comptableId, motif, Maintenant());
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Clôture la caisse d'un jour passé, laissée ouverte par un guichetier absent. Celle du jour reste à son guichetier, qui peut
+    /// encore s'en servir. Si le compte n'est pas juste, l'écart attend l'explication d'une autre personne.
+    /// </summary>
+    public async Task CloturerPourAbsentAsync(Guid caisseId, Guid comptableId, decimal comptees, CancellationToken ct)
+    {
+        var caisse = await db.Caisses.FirstOrDefaultAsync(c => c.Id == caisseId, ct) ?? throw new NotFoundException("Caisse", caisseId);
+        if (caisse.GuichetierId == comptableId)
+            throw new DomainException("C'est votre propre caisse : clôturez-la depuis le guichet.", CodeQuatreYeux);
+        if (caisse.Jour >= Agence.Jour(Maintenant()))
+            throw new DomainException("La caisse du jour se clôture au guichet. Vous pourrez la clôturer demain si elle est restée ouverte.", CodeCaisseDuJour);
+        caisse.CloturerPourAbsent(comptableId, comptees, await EspecesAttendues.CalculerAsync(db, caisse, ct), Maintenant());
+        await db.SaveChangesAsync(ct); // jeton xmin : le guichetier qui clôture au même instant fait échouer l'un des deux (409)
     }
 
     /// <summary>Contrôle automatique : une fois par jour de l'agence, à partir de 6 h. Rend faux s'il n'y avait rien à faire.</summary>

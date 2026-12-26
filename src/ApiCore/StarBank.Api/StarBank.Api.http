@@ -8,6 +8,8 @@
 @transactionId = 00000000-0000-0000-0000-000000000000
 @employeId = 00000000-0000-0000-0000-000000000000
 @caisseId = 00000000-0000-0000-0000-000000000000
+@ancienConseillerId = 00000000-0000-0000-0000-000000000000
+@nouveauConseillerId = 00000000-0000-0000-0000-000000000000
 @sessionId = 00000000-0000-0000-0000-000000000000
 # Mot de passe admin : dotnet user-secrets list --project StarBank.Api
 @motDePasse = A_REMPLIR
@@ -523,3 +525,43 @@ Content-Type: application/xml
 <ExplicationEcart>
   <Motif>Billet de 10 000 F rendu en trop, client rappelé.</Motif>
 </ExplicationEcart>
+
+### Clôturer la caisse d'un guichetier absent (à partir du lendemain, jamais la sienne)
+POST {{host}}/api/controle/caisses/{{caisseId}}/cloture
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ClotureAbsent>
+  <EspecesComptees>250000</EspecesComptees>
+  <Motif>Guichetier absent, espèces comptées par la comptabilité.</Motif>
+</ClotureAbsent>
+
+### Virement par numéro de compte et nom du titulaire (la clé évite un double envoi)
+POST {{host}}/api/transactions
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<NouvelleTransaction>
+  <Type>Virement</Type>
+  <Montant>50000</Montant>
+  <Libelle>Loyer de janvier</Libelle>
+  <CompteSourceId>{{compteId}}</CompteSourceId>
+  <NumeroCompteDestination>CPT-0102</NumeroCompteDestination>
+  <NomBeneficiaire>Awa Houénou</NomBeneficiaire>
+  <Cle>{{$guid}}</Cle>
+</NouvelleTransaction>
+
+### Portefeuilles des conseillers (administrateur)
+GET {{host}}/api/admin/portefeuilles
+Authorization: Bearer {{jeton}}
+
+### Donner tous les clients d'un conseiller à un autre (sans DeId : les clients sans conseiller)
+POST {{host}}/api/admin/portefeuilles/transfert
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<TransfertPortefeuille>
+  <DeId>{{ancienConseillerId}}</DeId>
+  <VersId>{{nouveauConseillerId}}</VersId>
+  <Motif>Départ du conseiller le 31 décembre, clients prévenus.</Motif>
+</TransfertPortefeuille>

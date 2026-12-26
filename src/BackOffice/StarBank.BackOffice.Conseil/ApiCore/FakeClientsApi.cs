@@ -484,6 +484,28 @@ public sealed class FakeClientsApi(IOptions<DemoOptions> demo, TimeProvider horl
         return Task.FromResult<DetailCompte?>(new DetailCompte(trouve.Compte, trouve.Fiche.Client, operations));
     }
 
+    private readonly ConcurrentDictionary<Guid, string> _virements = new();
+
+    /// <summary>Le virement reste en attente d'un comptable : les soldes de la démonstration ne changent pas.</summary>
+    public Task<ResultatVirement> VirerAsync(Acteur conseiller, DemandeVirement demande, CancellationToken ct)
+    {
+        SimulerPanne();
+        var maintenant = horloge.GetUtcNow();
+        var comptes = TousLesComptes(conseiller.Id, maintenant).Select(x => x.Compte).ToList();
+        var source = comptes.FirstOrDefault(c => c.Id == demande.CompteSourceId);
+        if (source is null) return Task.FromResult(new ResultatVirement(IssueVirement.Introuvable));
+        var destination = comptes.FirstOrDefault(c => c.Numero == demande.NumeroDestination);
+        var refus = destination is null || !string.Equals(destination.Titulaire, demande.Beneficiaire, StringComparison.CurrentCultureIgnoreCase)
+            ? "Aucun compte ne correspond à ce numéro et à ce nom. Vérifiez les deux avec le client."
+            : source.Statut != StatutCompte.Actif ? $"Le compte {source.Numero} est bloqué."
+            : demande.Montant > source.Solde ? $"Solde insuffisant sur le compte {source.Numero}."
+            : null;
+        return Task.FromResult(refus is not null
+            ? new ResultatVirement(IssueVirement.Refuse, Refus: refus)
+            : new ResultatVirement(IssueVirement.Enregistre,
+                _virements.GetOrAdd(demande.Cle, _ => $"TX-{Format.EnAgence(maintenant):yyyyMMdd}-{_virements.Count + 1:D4}")));
+    }
+
     // ---------- Accès en ligne ----------
 
     /// <summary>Demandes de démonstration : deux clients des exemples sans accès, et un client généré.</summary>

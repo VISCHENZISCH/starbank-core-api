@@ -17,6 +17,11 @@ public interface IControleApi
     /// <returns>null si c'est fait ; sinon la raison du refus, à montrer au comptable.</returns>
     /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
     Task<string?> ExpliquerAsync(Validateur comptable, Guid caisse, string motif, CancellationToken ct);
+
+    /// <summary>Clôture la caisse d'un guichetier absent, pour un jour passé (espèces comptées et motif, tracés dans l'audit).</summary>
+    /// <returns>null si c'est fait ; sinon la raison du refus, à montrer au comptable.</returns>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<string?> CloturerAsync(Validateur comptable, Guid caisse, decimal comptees, string motif, CancellationToken ct);
 }
 
 /// <param name="NombreSoldesFaux">Total ; <paramref name="SoldesFaux"/> s'arrête aux 200 premiers.</param>
@@ -32,9 +37,10 @@ public sealed record SoldeFaux(string NumeroCompte, string Client, decimal Solde
 
 public enum EtatCaisseControlee { AExpliquer, NonCloturee, Expliquee }
 
+/// <param name="ClotureePar">Comptable qui a clôturé à la place du guichetier absent ; null si le guichetier l'a fait.</param>
 public sealed record CaisseControlee(
     Guid Id, DateOnly Jour, string Guichetier, EtatCaisseControlee Etat, decimal? EspecesAttendues, decimal? EspecesComptees,
-    string? Motif = null, string? ExpliquePar = null, DateTimeOffset? ExpliqueLe = null)
+    string? Motif = null, string? ExpliquePar = null, DateTimeOffset? ExpliqueLe = null, string? ClotureePar = null)
 {
     /// <summary>Négatif : il manque de l'argent.</summary>
     public decimal? Ecart => EspecesComptees - EspecesAttendues;

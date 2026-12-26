@@ -33,6 +33,15 @@ public static class Format
     /// <summary>150 000 → « 150 000 F » (espace insécable).</summary>
     public static string Francs(decimal montant) => montant.ToString("#,0", Nombres) + " F";
 
+    /// <summary>Montant saisi : « 50 000 », « 50000 F » → 50 000 ; null si illisible (décimales, lettres, vide).</summary>
+    public static decimal? LireFrancs(string? saisie)
+    {
+        if (string.IsNullOrWhiteSpace(saisie)) return null;
+        var t = new string(saisie.Where(c => !char.IsWhiteSpace(c)).ToArray()); // espaces insécables comprises
+        if (t.EndsWith('F') || t.EndsWith('f')) t = t[..^1];
+        return t.Length is 0 or > 12 || !t.All(char.IsAsciiDigit) ? null : decimal.Parse(t, CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Première lettre en minuscule, le reste intact : « Manquant de 5 000 F » → « manquant de 5 000 F ».</summary>
     public static string EnPhrase(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
 

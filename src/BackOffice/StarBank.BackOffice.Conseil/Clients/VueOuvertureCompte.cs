@@ -94,14 +94,7 @@ public sealed class VueOuvertureCompte
     // ---------- Montant ----------
 
     /// <summary>« 50 000 », « 50000 F », « 50 000 » → 50 000 ; null si illisible (décimales, lettres, vide).</summary>
-    public static decimal? LireMontant(string? saisie)
-    {
-        if (string.IsNullOrWhiteSpace(saisie)) return null;
-        var t = new string(saisie.Where(c => !char.IsWhiteSpace(c) && c != '\u00A0' && c != '\u202F').ToArray());
-        if (t.EndsWith('F') || t.EndsWith('f')) t = t[..^1];
-        if (t.Length is 0 or > 12 || !t.All(char.IsAsciiDigit)) return null;
-        return decimal.Parse(t, CultureInfo.InvariantCulture);
-    }
+    public static decimal? LireMontant(string? saisie) => Format.LireFrancs(saisie);
 
     // ---------- Validation ----------
 

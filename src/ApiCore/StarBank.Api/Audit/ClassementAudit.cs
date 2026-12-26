@@ -66,6 +66,7 @@ public static class ClassementAudit
         // Contrôle interne
         ["GET api/controle"] = ("Consultation du contrôle interne", false),
         ["GET api/controle/nombre"] = ("Nombre de points à contrôler", false),
+        ["POST api/controle/caisses/{id:guid}/cloture"] = ("Clôture de la caisse d'un guichetier absent", true),
         ["POST api/controle/caisses/{id:guid}/explication"] = ("Explication d'un écart de caisse", true),
 
         // Guichet
@@ -101,6 +102,8 @@ public static class ClassementAudit
         ["POST api/admin/employes/{id:guid}/revoquer-sessions"] = ("Révocation des sessions d'un employé", true),
         ["GET api/admin/sessions"] = ("Liste des sessions ouvertes", false),
         ["POST api/admin/sessions/{id:guid}/fermer"] = ("Fermeture d'une session", true),
+        ["GET api/admin/portefeuilles"] = ("Consultation de la répartition des clients", false),
+        ["POST api/admin/portefeuilles/transfert"] = ("Transfert des clients d'un conseiller à un autre", true),
         ["GET api/admin/parametres"] = ("Consultation des paramètres", false),
         ["GET api/admin/audit/export"] = ("Export du journal d'audit", true),
         ["POST api/admin/audit/export/verifier"] = ("Vérification d'un export du journal", false),

@@ -9,13 +9,18 @@ namespace StarBank.BackOffice.Comptabilite.ApiCore;
 
 /// <summary>
 /// Contrôle interne de démonstration : un solde faux, deux écarts de caisse, une caisse oubliée et un écart déjà expliqué.
-/// Les explications sont gardées en mémoire. ApiCore:Demo:EtatClients = « erreur » simule une panne ; « vide » : rien à signaler.
+/// Les explications et les clôtures sont gardées en mémoire. ApiCore:Demo:EtatClients = « erreur » simule une panne ; « vide » : rien à signaler.
 /// </summary>
 public sealed class FakeControleApi(IOptions<DemoOptions> demo, TimeProvider horloge) : IControleApi
 {
     public static Guid IdDe(int n) => Guid.Parse($"7b2d4c10-0000-4000-8000-{n:D12}");
 
     private readonly ConcurrentDictionary<Guid, (string Par, DateTimeOffset Le, string Motif)> _explications = new();
+
+    private readonly ConcurrentDictionary<Guid, (string Par, decimal Comptees)> _clotures = new();
+
+    /// <summary>Espèces que devait contenir la caisse oubliée de la démonstration.</summary>
+    public const decimal AttenduOubliee = 1_250_000m;
 
     private string? Etat => demo.Value.EtatClients?.Trim().ToLowerInvariant();
 
@@ -40,7 +45,10 @@ public sealed class FakeControleApi(IOptions<DemoOptions> demo, TimeProvider hor
         ];
         return Task.FromResult(new ControleInterne(maintenant, 248, 1,
             [new SoldeFaux("SB-0104-2271-88", "Coopérative Agricole de Bohicon", 12_480_000m, 12_430_000m)],
-            caisses.Select(c => _explications.TryGetValue(c.Id, out var e)
+            caisses.Where(c => !_clotures.TryGetValue(c.Id, out var x) || x.Comptees != AttenduOubliee)
+                .Select(c => _clotures.TryGetValue(c.Id, out var x)
+                    ? c with { Etat = EtatCaisseControlee.AExpliquer, EspecesAttendues = AttenduOubliee, EspecesComptees = x.Comptees, ClotureePar = x.Par } : c)
+                .Select(c => _explications.TryGetValue(c.Id, out var e)
                 ? c with { Etat = EtatCaisseControlee.Expliquee, Motif = e.Motif, ExpliquePar = e.Par, ExpliqueLe = e.Le } : c)
                 .OrderBy(c => c.Etat == EtatCaisseControlee.Expliquee).ThenByDescending(c => c.Jour).ToList(),
             new ControleAutomatique(controle, 248, 1)));
@@ -52,8 +60,16 @@ public sealed class FakeControleApi(IOptions<DemoOptions> demo, TimeProvider hor
         return c.NombreSoldesFaux + c.Caisses.Count(x => x.Etat != EtatCaisseControlee.Expliquee);
     }
 
+    public async Task<string?> CloturerAsync(Validateur comptable, Guid caisse, decimal comptees, string motif, CancellationToken ct) =>
+        (await LireAsync(ct)).Caisses.Any(c => c.Id == caisse && c.Etat == EtatCaisseControlee.NonCloturee)
+        && _clotures.TryAdd(caisse, (comptable.Login, comptees))
+            ? null
+            : "La caisse de ce jour est déjà clôturée.";
+
     public async Task<string?> ExpliquerAsync(Validateur comptable, Guid caisse, string motif, CancellationToken ct) =>
-        (await LireAsync(ct)).Caisses.Any(c => c.Id == caisse && c.Etat == EtatCaisseControlee.AExpliquer)
+        _clotures.TryGetValue(caisse, out var x) && x.Par == comptable.Login
+            ? "Vous avez compté cette caisse : son écart doit être expliqué par une autre personne."
+            : (await LireAsync(ct)).Caisses.Any(c => c.Id == caisse && c.Etat == EtatCaisseControlee.AExpliquer)
         && _explications.TryAdd(caisse, (comptable.Login, horloge.GetUtcNow(), motif))
             ? null
             : "Cette caisse n'a pas ou plus d'écart à expliquer.";

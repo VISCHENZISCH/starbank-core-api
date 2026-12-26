@@ -68,6 +68,14 @@ public interface IClientsApi
     Task<DetailCompte?> LireCompteAsync(Acteur conseiller, string numero, CancellationToken ct);
 
     /// <summary>
+    /// Enregistre un virement depuis un compte du portefeuille ; un comptable le valide avant tout mouvement.
+    /// Route : POST /api/transactions, corps NouvelleTransaction (Type Virement, numéro et nom du bénéficiaire, Cle).
+    /// 422 et 400 donnent <see cref="IssueVirement.Refuse"/> avec la raison de l'API ; deux envois de la même clé ne font qu'un virement.
+    /// </summary>
+    /// <exception cref="Commun.ApiCore.ApiCoreException">L'API Core ne répond pas ou renvoie une erreur.</exception>
+    Task<ResultatVirement> VirerAsync(Acteur conseiller, DemandeVirement demande, CancellationToken ct);
+
+    /// <summary>
     /// Accès en ligne du portefeuille : chiffres, demandes en attente et accès actifs ou gelés (paginés).
     /// Route : GET /api/conseillers/{id}/acces-en-ligne?etat=Actifs|Geles&amp;q=&amp;page=&amp;taille= (les demandes en attente
     /// et les chiffres sont dans la réponse) ; la pastille du menu : GET /api/conseillers/{id}/demandes-acces/nombre.
@@ -141,6 +149,16 @@ public sealed record PortefeuilleComptes(ResumeComptes Resume, IReadOnlyList<Com
 
 /// <param name="Operations">Opérations du compte, les plus récentes d'abord.</param>
 public sealed record DetailCompte(CompteResume Compte, ClientResume Titulaire, IReadOnlyList<OperationClient> Operations);
+
+// ---------- Virements ----------
+
+/// <param name="Beneficiaire">Nom du titulaire du compte crédité, tel que le client le donne : l'API vérifie qu'il va avec le numéro.</param>
+public sealed record DemandeVirement(
+    Guid Cle, Guid CompteSourceId, string NumeroSource, string NumeroDestination, string Beneficiaire, decimal Montant, string Libelle);
+
+public enum IssueVirement { Enregistre, Introuvable, Refuse }
+
+public sealed record ResultatVirement(IssueVirement Issue, string? Reference = null, string? Refus = null);
 
 // ---------- Accès en ligne ----------
 

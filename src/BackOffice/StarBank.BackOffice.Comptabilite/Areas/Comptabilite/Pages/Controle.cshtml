@@ -106,6 +106,10 @@
                                 {
                                     <sb-bouton variante="Secondaire" compact href="@href" aria-label="@($"Expliquer l'écart de {c.Guichetier}, {c.Jour}")">Expliquer</sb-bouton>
                                 }
+                                else if (c.HrefCloturer is { } cloture)
+                                {
+                                    <sb-bouton variante="Secondaire" compact href="@cloture" aria-label="@($"Clôturer la caisse de {c.Guichetier}, {c.Jour}")">Clôturer</sb-bouton>
+                                }
                             </td>
                         </tr>
                     }
@@ -145,6 +149,43 @@
                 <div class="sb-rangee">
                     <sb-bouton variante="Secondaire" href="@VueControle.UrlBase">Annuler</sb-bouton>
                     <sb-bouton variante="Principal" type="submit">Enregistrer l'explication</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}
+
+@if (Model.FenetreCloture is { } o)
+{
+    <sb-fenetre id="fenetre-cloture" titre="Clôturer pour un absent" sur-titre="Caisse · action sensible" ton="Accent" fermer-href="@VueControle.UrlBase">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@o.Guichetier</span></p>
+            <p class="compte-nom">@o.Jour</p>
+            <p class="sb-meta">Comptez les espèces du tiroir. Le montant attendu s'affiche ensuite ; s'il y a un écart, une autre personne devra l'expliquer.</p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" action="@(VueControle.AdresseCloture(o.Id) + "&handler=Cloturer")" asp-antiforgery="true" class="sb-pile-16" novalidate>
+            <sb-champ for="Especes" libelle="Espèces comptées" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 1 250 000" />
+            <sb-champ for="Motif" libelle="Motif (obligatoire)" type="textarea" lignes="3" maxlength="@VueRapprochements.MotifMax"
+                      aide="@($"Entre {VueRapprochements.MotifMin} et {VueRapprochements.MotifMax} caractères.")"
+                      placeholder="Ex. guichetier en arrêt maladie, tiroir compté avec le chef d'agence" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
+                J'ai compté moi-même les espèces du tiroir
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">La clôture est définitive. Elle est enregistrée dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@VueControle.UrlBase">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Clôturer la caisse</sb-bouton>
                 </div>
             </div>
         </form>

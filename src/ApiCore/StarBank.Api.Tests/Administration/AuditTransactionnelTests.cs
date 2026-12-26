@@ -196,6 +196,6 @@ public class AuditTransactionnelTests
         var serialisables = ecritures
             .Where(m => m.GetCustomAttribute<AuditTransactionnelAttribute>()?.Isolation == IsolationLevel.Serializable)
             .Select(m => m.Name).Order(StringComparer.Ordinal);
-        Assert.Equal(["ChangerRole", "Desactiver"], serialisables);
+        Assert.Equal(["ChangerRole", "Desactiver", "Transferer"], serialisables);
     }
 }

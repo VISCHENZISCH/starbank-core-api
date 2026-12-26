@@ -1,0 +1,160 @@
+@page "/Conseil/Virement"
+@model StarBank.BackOffice.Conseil.Areas.Conseil.Pages.Virements.NouveauModel
+@using StarBank.BackOffice.Commun.Formatage
+@{
+    ViewData["Title"] = "Faire un virement";
+    var vue = Model.Vue;
+    // sb-champ n'affiche pas le message d'erreur d'un champ qui a une aide : l'aide laisse sa place à l'erreur.
+    string? Aide(string champ, string texte) => ViewData.ModelState.TryGetValue(champ, out var e) && e.Errors.Count > 0 ? null : texte;
+}
+<div class="sb-entete-id">
+    <a href="@(vue?.UrlCompte ?? LiensConseil.Comptes)" class="ib tr" aria-label="@(vue is null ? "Retour aux comptes" : "Retour au compte")"><sb-icone nom="retour" taille="20" /></a>
+    <div class="sb-entete">
+        <h1 class="sb-h1">Faire un virement</h1>
+        <p class="sb-texte-2">Entre deux comptes StarBank. Un comptable le valide avant que l'argent ne bouge.</p>
+    </div>
+</div>
+
+@if (Model.MessageErreur is not null)
+{
+    <sb-bandeau-erreur titre="Impossible de préparer le virement" reference="@Model.ReferenceIncident" reessayer-href="@(Request.Path + Request.QueryString)">@Model.MessageErreur</sb-bandeau-erreur>
+}
+else if (vue is null)
+{
+    <section aria-labelledby="t-choix" class="sb-carte">
+        <div class="sb-carte-tete">
+            <div class="sb-pile">
+                <h2 id="t-choix" class="sb-titre-carte">Quel compte débiter ?</h2>
+                <p class="sb-meta">Seuls les comptes actifs de votre portefeuille apparaissent.</p>
+            </div>
+            <form method="get" action="@LiensConseil.Virement" role="search">
+                <sb-recherche libelle="Rechercher un compte" indication="N° de compte ou nom…" valeur="@Model.Q" longueur-max="@StarBank.BackOffice.Conseil.Clients.VueMesClients.LongueurMaxRecherche" />
+            </form>
+        </div>
+        @if (Model.Choix.Count == 0)
+        {
+            <div class="vide">
+                <p class="vide-titre">Aucun compte ne correspond</p>
+                <p class="vide-texte">Vérifiez le numéro ou le nom du titulaire.</p>
+            </div>
+        }
+        else
+        {
+            <div class="liste-8">
+                @foreach (var c in Model.Choix)
+                {
+                    <a href="@c.Href" class="tk tr">
+                        <sb-avatar nom="@c.Titulaire" />
+                        <span class="op-corps">
+                            <span class="ell op-libelle">@c.Titulaire</span>
+                            <span class="ell op-meta">@c.Ligne</span>
+                        </span>
+                        <span class="ra"><sb-icone nom="suivant" taille="18" /></span>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+}
+else
+{
+    <div class="sb-grid2 sb-grid2--haut">
+        <form method="post" action="@(VueVirement.Adresse(vue.Numero) + "&handler=Verifier")" asp-antiforgery="true" class="sb-col" novalidate>
+            <section aria-labelledby="t-debit" class="sb-carte">
+                <div class="sb-carte-tete">
+                    <div class="sb-rangee-16">
+                        <sb-avatar nom="@vue.Titulaire" taille="48" />
+                        <div class="sb-pile">
+                            <h2 id="t-debit" class="sb-titre-carte">@vue.Titulaire</h2>
+                            <p class="sb-meta"><span class="mono">@vue.Numero</span> · @vue.Ligne</p>
+                        </div>
+                    </div>
+                    <sb-bouton variante="Secondaire" href="@LiensConseil.Virement" compact>Changer de compte</sb-bouton>
+                </div>
+            </section>
+
+            @if (vue.Empechement is not null)
+            {
+                <p class="alerte-info" role="note">@vue.Empechement</p>
+            }
+            else
+            {
+                <section aria-labelledby="t-benef" class="sb-carte">
+                    <h2 id="t-benef" class="sb-titre-carte">Bénéficiaire</h2>
+                    <sb-champ for="Destination" libelle="N° du compte à créditer" mono maxlength="@VueVirement.NumeroMax" autocomplete="off" />
+                    <sb-champ for="Beneficiaire" libelle="Nom du titulaire" maxlength="@VueVirement.BeneficiaireMax" autocomplete="off"
+                              aide="@Aide("Beneficiaire", "Tel que le client vous le donne. Le virement est refusé si le nom ne va pas avec le numéro.")" />
+                </section>
+
+                <section aria-labelledby="t-montant" class="sb-carte">
+                    <h2 id="t-montant" class="sb-titre-carte">Virement</h2>
+                    <sb-champ for="Montant" libelle="Montant" type="numeric" suffixe="F" autocomplete="off" placeholder="ex. 50 000" aide="@Aide("Montant", $"Solde du compte : {vue.Solde}")" />
+                    <sb-champ for="Libelle" libelle="Libellé" maxlength="@VueVirement.LibelleMax" autocomplete="off" placeholder="ex. Loyer de janvier"
+                              aide="@Aide("Libelle", "Visible dans les opérations des deux clients.")" />
+                </section>
+
+                @if (Model.ErreurAction is not null)
+                {
+                    <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+                }
+
+                <div class="sb-fin">
+                    <sb-bouton variante="Secondaire" href="@vue.UrlCompte">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Vérifier le virement</sb-bouton>
+                </div>
+            }
+        </form>
+
+        <aside class="sb-col" aria-label="Ce qui se passe ensuite">
+            <section aria-labelledby="t-solde" class="sb-carte">
+                <div class="sb-pile">
+                    <h2 id="t-solde" class="sb-caption">Solde du compte débité</h2>
+                    <p class="sb-display">@vue.Solde</p>
+                </div>
+            </section>
+            <section aria-labelledby="t-apres" class="sb-carte">
+                <h2 id="t-apres" class="sb-titre-carte">Ensuite</h2>
+                <ol class="numerotee">
+                    <li><span class="numerotee-n">1</span><span class="numerotee-t">Le virement part chez un comptable. Les soldes ne changent pas encore.</span></li>
+                    <li><span class="numerotee-n">2</span><span class="numerotee-t">S'il le valide, les deux comptes sont mis à jour en même temps.</span></li>
+                    <li><span class="numerotee-n">3</span><span class="numerotee-t">S'il le rejette, rien ne bouge.</span></li>
+                </ol>
+            </section>
+        </aside>
+    </div>
+
+    @if (Model.Demande is { } d)
+    {
+        <sb-fenetre id="fenetre-verification" titre="Confirmer le virement ?" sur-titre="Vérification" ton="Accent" serree>
+            <div class="sb-bloc">
+                <p class="compte-nom">@Format.Francs(d.Montant)</p>
+                <p class="sb-meta">De @vue.Titulaire · <span class="mono">@d.NumeroSource</span></p>
+                <p class="sb-meta">Vers @d.Beneficiaire · <span class="mono">@d.NumeroDestination</span></p>
+                <p class="sb-meta">Libellé : @d.Libelle</p>
+            </div>
+            <form method="post" action="@(VueVirement.Adresse(vue.Numero) + "&handler=Confirmer")" asp-antiforgery="true" class="fenetre-pied">
+                <input type="hidden" name="Destination" value="@d.NumeroDestination">
+                <input type="hidden" name="Beneficiaire" value="@d.Beneficiaire">
+                <input type="hidden" name="Montant" value="@VueVirement.Brut(d.Montant)">
+                <input type="hidden" name="Libelle" value="@d.Libelle">
+                <input type="hidden" name="Cle" value="@d.Cle">
+                <p class="fenetre-pied-note">Enregistré avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <button type="submit" class="bo tr" formaction="@(VueVirement.Adresse(vue.Numero) + "&handler=Modifier")">Revenir</button>
+                    <sb-bouton variante="Principal" type="submit">Confirmer le virement</sb-bouton>
+                </div>
+            </form>
+        </sb-fenetre>
+    }
+
+    @if (Model.Succes is { } s)
+    {
+        <sb-fenetre id="fenetre-succes" titre="Virement enregistré" succes serree fermer-href="@VueVirement.Adresse(vue.Numero)">
+            <p class="sb-aide">@s.Montant · référence <span class="mono c-ink">@s.Reference</span>. Il attend la validation d'un comptable.</p>
+            <div class="sb-rangee">
+                <sb-bouton variante="Principal" href="@vue.UrlCompte">Retour au compte</sb-bouton>
+                <sb-bouton variante="Secondaire" href="@VueVirement.Adresse(vue.Numero)">Faire un autre virement</sb-bouton>
+            </div>
+        </sb-fenetre>
+    }
+}

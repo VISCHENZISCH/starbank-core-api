@@ -21,6 +21,10 @@ public class Caisse
     /// <summary>Espèces que la caisse devait contenir à la clôture (figées : l'écart ne bouge plus ensuite).</summary>
     public decimal? EspecesAttenduesCloture { get; private set; }
 
+    /// <summary>Comptable qui a compté et clôturé à la place d'un guichetier absent ; nul si le guichetier l'a fait lui-même.</summary>
+    public Guid? ClotureeParId { get; private set; }
+    public Employe? ClotureePar { get; set; }
+
     /// <summary>Dernière opération saisie : toucher la ligne de la caisse fait entrer en conflit (xmin) une opération et une clôture simultanées.</summary>
     public DateTime? DerniereOperationLe { get; private set; }
 
@@ -43,6 +47,13 @@ public class Caisse
         EspecesComptees = comptees;
         EspecesAttenduesCloture = attendues;
         ClotureeLe = le;
+    }
+
+    /// <summary>Caisse laissée ouverte par un guichetier absent : un comptable compte les espèces et la clôture.</summary>
+    public void CloturerPourAbsent(Guid comptableId, decimal comptees, decimal attendues, DateTime le)
+    {
+        Cloturer(comptees, attendues, le);
+        ClotureeParId = comptableId;
     }
 
     /// <summary>L'écart lui-même ne change pas : on dit seulement d'où il vient.</summary>

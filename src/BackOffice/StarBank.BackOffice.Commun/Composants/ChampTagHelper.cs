@@ -30,6 +30,8 @@ public sealed class ChampTagHelper(IHtmlGenerator generateur) : TagHelper
 
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
+        // Razor transmet une chaîne vide quand l'expression vaut null : c'est une absence d'aide.
+        if (string.IsNullOrEmpty(Aide)) Aide = null;
         var nom = For.Name;
         var id = TagBuilder.CreateSanitizedId(ViewContext.ViewData.TemplateInfo.GetFullHtmlFieldName(nom), "_");
         var enErreur = ViewContext.ViewData.ModelState.TryGetValue(

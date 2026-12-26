@@ -33,6 +33,7 @@
     <div class="sb-entete-actions">
         @if (vue.PeutBloquer)
         {
+            <sb-bouton variante="Principal" href="@StarBank.BackOffice.Conseil.Virements.VueVirement.Adresse(vue.Numero)" icone="fleche">Faire un virement</sb-bouton>
             <sb-bouton variante="DangerContour" href="@VueCompte.Adresse(vue.Numero, DecisionCompte.Bloquer)">Bloquer le compte</sb-bouton>
         }
         else if (vue.PeutDebloquer)
@@ -113,7 +114,7 @@
                     <div><dt>@m.Terme</dt><dd>@m.Valeur</dd></div>
                 }
             </dl>
-            <p class="sb-aide">Relevés et virements se font au guichet ; ce détail est en lecture seule.</p>
+            <p class="sb-aide">Les dépôts et retraits d'espèces se font au guichet. Un virement apparaît ici une fois validé par un comptable.</p>
         </section>
     </div>
 </div>

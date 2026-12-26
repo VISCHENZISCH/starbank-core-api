@@ -3,8 +3,7 @@
 Salut Jules ! J'ai regroupé ici tout ce qui attend sur le serveur, pour que tu fasses tout en une fois.
 Suis les blocs **dans l'ordre**. Si un bloc ne donne pas le résultat attendu, arrête-toi là et écris-moi.
 
-**Version à installer :** `6b904bdcabb4b6e90549eb19d86ca6f2dd4e69cc`
-(demande-moi avant de commencer si c'est toujours la bonne)
+**Version à installer :** je te donne le numéro au moment de commencer (du code s'ajoute encore)
 
 **Ce qui change :** l'API et le back-office sont mis à jour, et il y a deux petits conteneurs en plus, `mailpit` et `redis`.
 Rien à ouvrir dans `fw-banque`. Prévois une petite coupure pendant les blocs 4 et 5.
@@ -84,8 +83,8 @@ sudo docker ps --filter name=mailpit
 
 ## 4. Mettre l'API à jour
 
-**Pourquoi :** e-mails, lien de mot de passe, contrôle interne et écran des connexions. La deuxième commande applique
-quatre changements à la base : `Avatars`, `Courriels`, `LienMotDePasse` et `ControleInterne`.
+**Pourquoi :** e-mails, lien de mot de passe, contrôle interne, connexions et virements. La deuxième commande applique
+cinq changements à la base : `Avatars`, `Courriels`, `LienMotDePasse`, `ControleInterne` et `ClotureParComptable`.
 
 ```sh
 sudo docker compose build api-bancaire api-bancaire-migrations
