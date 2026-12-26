@@ -105,6 +105,16 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DerniereOperationLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("EcartExpliqueLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EcartExpliqueParId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EcartMotif")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<decimal?>("EspecesAttenduesCloture")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -133,6 +143,8 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EcartExpliqueParId");
 
                     b.HasIndex("GuichetierId", "Jour")
                         .IsUnique();
@@ -315,6 +327,25 @@ namespace StarBank.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Comptes", (string)null);
+                });
+
+            modelBuilder.Entity("StarBank.Domain.Entities.ControleSoldes", b =>
+                {
+                    b.Property<DateOnly>("Jour")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Comptes")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FaitLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SoldesFaux")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Jour");
+
+                    b.ToTable("ControlesSoldes", (string)null);
                 });
 
             modelBuilder.Entity("StarBank.Domain.Entities.CourrielAEnvoyer", b =>
@@ -753,11 +784,18 @@ namespace StarBank.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("StarBank.Domain.Entities.Caisse", b =>
                 {
+                    b.HasOne("StarBank.Domain.Entities.Employe", "EcartExpliquePar")
+                        .WithMany()
+                        .HasForeignKey("EcartExpliqueParId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StarBank.Domain.Entities.Employe", "Guichetier")
                         .WithMany()
                         .HasForeignKey("GuichetierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("EcartExpliquePar");
 
                     b.Navigation("Guichetier");
                 });

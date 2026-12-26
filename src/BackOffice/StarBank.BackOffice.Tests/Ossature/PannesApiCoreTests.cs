@@ -167,7 +167,7 @@ public class PannesApiCoreTests
     }
 
     private static readonly Dictionary<string, string?> SansFactices = new[]
-        { "Clients", "TableauDeBord", "TransactionsEnAttente", "Auth", "Guichet", "Rapprochements", "RH", "Administration", "Avatars" }
+        { "Clients", "TableauDeBord", "TransactionsEnAttente", "Auth", "Guichet", "Controle", "Rapprochements", "RH", "Administration", "Avatars" }
         .ToDictionary(n => "ApiCore:Factices:" + n, string? (_) => "false");
 
     private static UsineBackOffice Production(params (string Cle, string Valeur)[] reglages)

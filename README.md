@@ -103,6 +103,7 @@ Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) con
 | `/api/clients` · `/api/comptes` | Clientèle et comptes |
 | `/api/conseillers` · `/api/demandes-acces` | Portefeuille du conseiller, accès en ligne des clients |
 | `/api/guichet` | Caisse, dépôts et retraits d'espèces |
+| `/api/controle` | Contrôle interne : soldes recalculés, écarts de caisse et caisses non clôturées |
 | `/api/transactions` | Virements, validation, rejet, décisions |
 | `/api/employes` | Création, rôle, désactivation, réinitialisation |
 | `/api/audit` · `/api/admin` | Journal, statistiques, sécurité, export |

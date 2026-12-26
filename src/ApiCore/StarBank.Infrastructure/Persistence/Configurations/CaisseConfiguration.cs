@@ -21,5 +21,11 @@ public class CaisseConfiguration : IEntityTypeConfiguration<Caisse>
             .WithMany()
             .HasForeignKey(c => c.GuichetierId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(c => c.EcartMotif).HasMaxLength(500);
+        builder.HasOne(c => c.EcartExpliquePar)
+            .WithMany()
+            .HasForeignKey(c => c.EcartExpliqueParId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -46,6 +46,7 @@ public sealed class KpiTagHelper : TagHelper
         ["OPÉRATIONS"] = "especes", ["ENTRÉES"] = "credit", ["SORTIES"] = "debit", ["EN ATTENTE"] = "horloge",
         ["DÉCISIONS"] = "balance", ["VALIDÉES"] = "valide", ["REJETÉES"] = "rejete", ["MONTANT VALIDÉ"] = "valide", ["MONTANT REJETÉ"] = "rejete",
         ["LIGNES DU RELEVÉ"] = "liste", ["RAPPROCHÉES"] = "balance", ["À EXPLIQUER"] = "alerte", ["JUSTIFIÉES"] = "document",
+        ["COMPTES VÉRIFIÉS"] = "comptes", ["SOLDES FAUX"] = "alerte", ["ÉCARTS DE CAISSE"] = "especes", ["CAISSES NON CLÔTURÉES"] = "horloge",
         ["ÉVÉNEMENTS"] = "liste", ["ACTIONS SENSIBLES"] = "bouclier", ["REFUS ET ERREURS"] = "alerte",
         ["EMPLOYÉS"] = "employe", ["EMPLOYÉS ACTIFS"] = "employe", ["DÉSACTIVÉS"] = "compte-coupe", ["MOTS DE PASSE PROVISOIRES"] = "mdp-provisoire",
         ["CONNECTÉS AUJOURD'HUI"] = "employe", ["SESSIONS OUVERTES"] = "ecran", ["CONNEXIONS 24 H"] = "cle", ["INCIDENTS 24 H"] = "alerte",

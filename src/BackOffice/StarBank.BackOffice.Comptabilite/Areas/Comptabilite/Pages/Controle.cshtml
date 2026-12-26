@@ -1,0 +1,152 @@
+@page
+@model StarBank.BackOffice.Comptabilite.Areas.Comptabilite.Pages.ControleModel
+@using StarBank.BackOffice.Comptabilite.Transactions
+@{
+    ViewData["Title"] = "Contrôle interne";
+    var vue = Model.Vue;
+}
+<div class="sb-entete">
+    <h1 class="sb-h1">Contrôle interne</h1>
+    <p class="sb-texte-2">Chaque solde est comparé à la somme des opérations du compte, et chaque caisse à ce qu'elle devait contenir.</p>
+</div>
+
+<sb-kpis libelle-aria="Chiffres clés du contrôle">
+    @foreach (var k in vue.Kpis)
+    {
+        <sb-kpi libelle="@k.Libelle" valeur="@k.Valeur" unite="@k.Unite" sous="@k.Sous" tendance="@k.Tendance" />
+    }
+</sb-kpis>
+
+@if (vue.EnErreur)
+{
+    <sb-bandeau-erreur titre="Impossible de faire le contrôle" reference="@vue.ReferenceIncident" reessayer-href="@VueControle.UrlBase">@vue.MessageErreur</sb-bandeau-erreur>
+    return;
+}
+
+<section aria-labelledby="t-soldes" class="sb-carte">
+    <h2 id="t-soldes" class="sb-titre-carte">Soldes des comptes</h2>
+    <p class="sb-meta">@vue.DernierControle</p>
+    @if (vue.Soldes.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Tous les soldes sont justes</p>
+            <p class="vide-texte">Chaque solde est égal à la somme des opérations exécutées ou validées du compte.</p>
+        </div>
+    }
+    else
+    {
+        <p class="alerte-err" role="alert">Un solde faux vient d'une erreur du programme ou d'une modification directe dans la base. Prévenez l'administrateur avant toute nouvelle opération sur ces comptes.</p>
+        <div class="t-defil">
+            <table class="t t--attente">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-20">Compte</th>
+                        <th scope="col" class="col-28">Client</th>
+                        <th scope="col" class="col-18 droite">Solde enregistré</th>
+                        <th scope="col" class="col-18 droite">Solde calculé</th>
+                        <th scope="col" class="col-16 droite">Écart</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in vue.Soldes)
+                    {
+                        <tr>
+                            <td class="mono-14">@s.Compte</td>
+                            <td title="@s.Client"><span class="ell">@s.Client</span></td>
+                            <td class="montant">@s.Solde</td>
+                            <td class="montant">@s.Calcule</td>
+                            <td class="montant montant--ecart">@s.Ecart</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (vue.SoldesCoupes is not null)
+        {
+            <p class="sb-meta">@vue.SoldesCoupes</p>
+        }
+    }
+</section>
+
+<section aria-labelledby="t-caisses" class="sb-carte">
+    <h2 id="t-caisses" class="sb-titre-carte">Caisses</h2>
+    <p class="sb-meta">Un écart expliqué reste affiché 31 jours, puis se retrouve dans le journal d'audit.</p>
+    @if (vue.Caisses.Count == 0)
+    {
+        <div class="vide">
+            <p class="vide-titre">Aucun écart de caisse</p>
+            <p class="vide-texte">Toutes les caisses des jours précédents sont clôturées, avec le bon montant.</p>
+        </div>
+    }
+    else
+    {
+        <div class="t-defil">
+            <table class="t t--attente t--rappro">
+                <thead>
+                    <tr>
+                        <th scope="col" class="col-22">Jour</th>
+                        <th scope="col" class="col-14 droite">Attendu</th>
+                        <th scope="col" class="col-14 droite">Compté</th>
+                        <th scope="col" class="col-12 droite">Écart</th>
+                        <th scope="col" class="col-25">Statut</th>
+                        <th scope="col" class="col-13 droite"><span class="sr-only">Action</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in vue.Caisses)
+                    {
+                        <tr>
+                            <td><span class="ell">@c.Jour</span><span class="ell t-14 c-ink-3 mono">@c.Guichetier</span></td>
+                            <td class="montant">@c.Attendues</td>
+                            <td class="montant">@c.Comptees</td>
+                            <td class="montant@(c.EcartNegatif ? " montant--ecart" : "")">@c.Ecart</td>
+                            <td title="@c.Detail"><sb-pastille statut="@c.Pastille">@c.Statut</sb-pastille>@if (c.Detail is not null){<span class="ell t-14 c-ink-3 mt-4">@c.Detail</span>}</td>
+                            <td class="droite">
+                                @if (c.HrefExpliquer is { } href)
+                                {
+                                    <sb-bouton variante="Secondaire" compact href="@href" aria-label="@($"Expliquer l'écart de {c.Guichetier}, {c.Jour}")">Expliquer</sb-bouton>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.Fenetre is { } f)
+{
+    <sb-fenetre id="fenetre-explication" titre="Expliquer l'écart" sur-titre="Caisse · action sensible" ton="Accent" fermer-href="@VueControle.UrlBase">
+        <div class="sb-bloc">
+            <p class="sb-caption"><span class="mono">@f.Guichetier</span></p>
+            <p class="compte-nom">@f.Jour</p>
+            <p class="sb-meta">Attendu <span class="fw-600 c-ink">@f.Attendues</span> · compté <span class="fw-600 c-ink">@f.Comptees</span> · écart <span class="fw-600 c-ink">@f.Ecart</span></p>
+        </div>
+        @if (Model.ErreurAction is not null)
+        {
+            <p class="alerte-err" role="alert">@Model.ErreurAction</p>
+        }
+        <form method="post" action="@(VueControle.Adresse(f.Id) + "&handler=Expliquer")" asp-antiforgery="true" class="sb-pile-16" novalidate>
+            <sb-champ for="Motif" libelle="Motif (obligatoire)" type="textarea" lignes="3" maxlength="@VueRapprochements.MotifMax"
+                      aide="@($"Dites d'où vient l'écart. Entre {VueRapprochements.MotifMin} et {VueRapprochements.MotifMax} caractères.")"
+                      placeholder="Ex. billet de 10 000 F rendu en trop, client rappelé" />
+            <label class="cb tr">
+                <input type="checkbox" name="Confirme" value="true" class="sr-only" checked="@Model.Confirme" aria-describedby="@(Model.ConfirmationManquante ? "confirme-err" : null)">
+                <span class="cb-case"><sb-icone nom="coche" taille="16" trait="3" /></span>
+                J'ai vérifié l'écart avec le guichetier
+            </label>
+            @if (Model.ConfirmationManquante)
+            {
+                <p id="confirme-err" class="champ-erreur" role="alert">Cochez la case pour confirmer.</p>
+            }
+            <div class="fenetre-pied">
+                <p class="fenetre-pied-note">Enregistré dans le journal d'audit avec <span class="mono">@User.Login()</span> et l'heure.</p>
+                <div class="sb-rangee">
+                    <sb-bouton variante="Secondaire" href="@VueControle.UrlBase">Annuler</sb-bouton>
+                    <sb-bouton variante="Principal" type="submit">Enregistrer l'explication</sb-bouton>
+                </div>
+            </div>
+        </form>
+    </sb-fenetre>
+}

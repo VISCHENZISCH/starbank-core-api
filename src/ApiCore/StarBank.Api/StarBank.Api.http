@@ -7,6 +7,7 @@
 @numeroCompte = A_REMPLIR
 @transactionId = 00000000-0000-0000-0000-000000000000
 @employeId = 00000000-0000-0000-0000-000000000000
+@caisseId = 00000000-0000-0000-0000-000000000000
 @sessionId = 00000000-0000-0000-0000-000000000000
 # Mot de passe admin : dotnet user-secrets list --project StarBank.Api
 @motDePasse = A_REMPLIR
@@ -501,3 +502,20 @@ Content-Type: application/xml
 
 ### Sonde de santé (sans authentification)
 GET {{host}}/health
+
+### Contrôle interne : soldes recalculés et caisses (comptable, administrateur)
+GET {{host}}/api/controle
+Authorization: Bearer {{jeton}}
+
+### Nombre de points à contrôler
+GET {{host}}/api/controle/nombre
+Authorization: Bearer {{jeton}}
+
+### Expliquer un écart de caisse (une seule fois, jamais sa propre caisse)
+POST {{host}}/api/controle/caisses/{{caisseId}}/explication
+Authorization: Bearer {{jeton}}
+Content-Type: application/xml
+
+<ExplicationEcart>
+  <Motif>Billet de 10 000 F rendu en trop, client rappelé.</Motif>
+</ExplicationEcart>

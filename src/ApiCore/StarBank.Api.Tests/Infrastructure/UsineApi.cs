@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using StarBank.Api.Controle;
 using StarBank.Api.Courriels;
 using StarBank.Api.Tests.Auth;
 using StarBank.Application.Abstractions;
@@ -62,8 +63,9 @@ public class UsineApi : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             ConfigurerBase(services);
-            // Pas d'envoi en tâche de fond : un test vide lui-même la file d'attente, au moment qu'il choisit.
-            services.Remove(services.Single(d => d.ImplementationType == typeof(EnvoiCourrielsEnFond)));
+            // Pas de tâche de fond : un test vide lui-même la file des e-mails ou lance le contrôle, au moment qu'il choisit.
+            foreach (var tache in new[] { typeof(EnvoiCourrielsEnFond), typeof(ControleEnFond) })
+                services.Remove(services.Single(d => d.ImplementationType == tache));
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Horloge);
             // Jetons d'accès validés avec la même horloge que celle qui les émet : un test qui avance l'horloge

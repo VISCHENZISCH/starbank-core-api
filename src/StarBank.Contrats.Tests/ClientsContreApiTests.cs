@@ -10,6 +10,7 @@ using StarBank.BackOffice.Conseil.ApiCore;
 using StarBank.BackOffice.Guichet.ApiCore;
 using StarBank.BackOffice.RH.ApiCore;
 using StarBank.Domain.Enums;
+using Caisse = StarBank.Domain.Entities.Caisse;
 using Employe = StarBank.Domain.Entities.Employe;
 using OrigineDepot = StarBank.BackOffice.Conseil.ApiCore.OrigineDepot;
 using TypeClient = StarBank.BackOffice.Conseil.ApiCore.TypeClient;
@@ -256,6 +257,32 @@ public class ClientsContreApiTests
 
         espionGuichet.ToutAEteAppele();
         espionCompta.ToutAEteAppele();
+    }
+
+    [Fact]
+    public async Task Controle_interne()
+    {
+        await using var api = new UsineApi();
+        var compte = await api.AjouterCompteAsync("Koffi", "Adjovi", 5_000m); // solde sans aucune opération : faux
+        var guichetier = await api.AjouterEmployeAsync("guichet.01", Role.Guichetier);
+        var (employe, http) = await ConnecterAsync(api, "compta.01", Role.Comptable);
+        var hier = api.Horloge.GetUtcNow().UtcDateTime.AddDays(-1);
+        var caisse = new Caisse { GuichetierId = guichetier.Id, Jour = DateOnly.FromDateTime(hier), FondsOuverture = 5_000m, OuverteLe = hier };
+        caisse.Cloturer(4_000m, 5_000m, hier);
+        await api.BaseAsync(async db => { db.Caisses.Add(caisse); return await db.SaveChangesAsync(); });
+        var (controle, espion) = Espion<IControleApi>.Autour(new HttpControleApi(http));
+        var moi = new Validateur(employe.Id, employe.Login);
+
+        Assert.Equal(1, await controle.CompterAsync(Ct));
+        var lu = await controle.LireAsync(Ct);
+        Assert.Equal((compte.NumeroCompte, 5_000m, 0m), lu.SoldesFaux.Select(s => (s.NumeroCompte, s.Solde, s.SoldeCalcule)).Single());
+        Assert.Null(lu.DernierControle);
+        Assert.Equal((EtatCaisseControlee.AExpliquer, -1_000m), lu.Caisses.Select(c => (c.Etat, c.Ecart!.Value)).Single());
+
+        Assert.Null(await controle.ExpliquerAsync(moi, caisse.Id, Motif, Ct));
+        Assert.Contains("écart", await controle.ExpliquerAsync(moi, caisse.Id, Motif, Ct));
+        Assert.Equal(("compta.01", Motif), (await controle.LireAsync(Ct)).Caisses.Select(c => (c.ExpliquePar, c.Motif)).Single());
+        espion.ToutAEteAppele();
     }
 
     [Fact]

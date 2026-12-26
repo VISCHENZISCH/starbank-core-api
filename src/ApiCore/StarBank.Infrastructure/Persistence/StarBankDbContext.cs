@@ -12,6 +12,7 @@ public class StarBankDbContext(DbContextOptions<StarBankDbContext> options) : Db
     public DbSet<Compte> Comptes => Set<Compte>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<Caisse> Caisses => Set<Caisse>();
+    public DbSet<ControleSoldes> ControlesSoldes => Set<ControleSoldes>();
     public DbSet<JournalAudit> JournauxAudit => Set<JournalAudit>();
     public DbSet<SessionEmploye> Sessions => Set<SessionEmploye>();
     public DbSet<AccesEnLigne> AccesEnLigne => Set<AccesEnLigne>();

@@ -63,6 +63,11 @@ public static class ClassementAudit
         ["POST api/transactions/{id:guid}/valider"] = ("Validation d'une transaction", true),
         ["POST api/transactions/{id:guid}/rejeter"] = ("Rejet d'une transaction", true),
 
+        // Contrôle interne
+        ["GET api/controle"] = ("Consultation du contrôle interne", false),
+        ["GET api/controle/nombre"] = ("Nombre de points à contrôler", false),
+        ["POST api/controle/caisses/{id:guid}/explication"] = ("Explication d'un écart de caisse", true),
+
         // Guichet
         ["GET api/guichet/caisse"] = ("Consultation de la caisse", false),
         ["POST api/guichet/caisse/ouvrir"] = ("Ouverture de la caisse", false),

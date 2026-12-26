@@ -6,6 +6,7 @@ using StarBank.Application.Auth;
 using StarBank.Application.Clients;
 using StarBank.Application.Comptes;
 using StarBank.Application.Conseil;
+using StarBank.Application.Controle;
 using StarBank.Application.Employes;
 using StarBank.Application.Guichet;
 using StarBank.Application.Sessions;
@@ -51,6 +52,8 @@ public class FormatXmlTests
     [InlineData(typeof(Compta.DecisionXml), typeof(DecisionTransactionDto))]
     [InlineData(typeof(Compta.PageDecisionsXml), typeof(PageDecisionsDto))]
     [InlineData(typeof(Compta.OperationsExecuteesXml), typeof(OperationsExecuteesDto))]
+    [InlineData(typeof(Compta.ControleInterneXml), typeof(ControleInterneDto))]
+    [InlineData(typeof(Compta.PointsAControlerXml), typeof(PointsAControlerDto))]
     [InlineData(typeof(RH.EmployeXml), typeof(EmployeDto))]
     [InlineData(typeof(RH.EmployesXml), typeof(EmployeListeDto))]
     [InlineData(typeof(RH.JournalXml), typeof(JournalEmployeDto))]
@@ -74,6 +77,7 @@ public class FormatXmlTests
     [InlineData(typeof(Guichet.OuvertureCaisseRequete), typeof(OuvertureCaisseRequest))]
     [InlineData(typeof(Guichet.ClotureCaisseRequete), typeof(ClotureCaisseRequest))]
     [InlineData(typeof(Guichet.OperationGuichetRequete), typeof(OperationGuichetRequest))]
+    [InlineData(typeof(Compta.ExplicationEcartRequete), typeof(ExpliquerEcartRequest))]
     [InlineData(typeof(Compta.ValidationRequete), typeof(ValiderTransactionRequest))]
     [InlineData(typeof(Compta.RejetRequete), typeof(RejeterTransactionRequest))]
     [InlineData(typeof(RH.NouvelEmployeRequete), typeof(NouvelEmployeRequest))]

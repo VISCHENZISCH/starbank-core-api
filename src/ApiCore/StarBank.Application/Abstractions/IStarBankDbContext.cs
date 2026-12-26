@@ -12,6 +12,7 @@ public interface IStarBankDbContext
     DbSet<Compte> Comptes { get; }
     DbSet<Transaction> Transactions { get; }
     DbSet<Caisse> Caisses { get; }
+    DbSet<ControleSoldes> ControlesSoldes { get; }
     DbSet<JournalAudit> JournauxAudit { get; }
     DbSet<SessionEmploye> Sessions { get; }
     DbSet<AccesEnLigne> AccesEnLigne { get; }

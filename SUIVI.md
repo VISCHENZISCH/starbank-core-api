@@ -3,7 +3,7 @@
 Ce fichier dit où en est le projet, ce qui reste à faire et quelle solution est conseillée.
 Dernière mise à jour : 26 décembre 2026.
 
-**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C10 et C11 sont écrits et attendent la mise en ligne. Suite prévue : C8 ou C9.
+**Corrections faites :** C1, C2, C5 et C7. C3 attend son premier passage sur GitHub. C6 attend aussi ce passage, qui le prouvera sur PostgreSQL. GitHub ne lance rien tant que le compte est bloqué pour un problème de facturation. C4 est écrit et attend Mailpit sur le serveur. C8, C10 et C11 sont écrits et attendent la mise en ligne. Suite prévue : C9.
 
 ## Comment s'en servir
 
@@ -24,7 +24,7 @@ Dernière mise à jour : 26 décembre 2026.
 | C5 | Enregistrer l'action et son audit ensemble | 2 | Fait | Développement |
 | C6 | Garantir qu'il reste toujours un administrateur | 2 | En cours | Développement |
 | C7 | Fil d'Ariane du tableau de bord | 3 | Fait | Développement |
-| C8 | Rapprochements comptables | 3 | À faire | Développement |
+| C8 | Contrôle interne (soldes et caisses) | 3 | Fait, à mettre en ligne | Développement |
 | C9 | Graphique des connexions des employés | 3 | À faire | Développement |
 | C10 | Lien à usage unique pour le mot de passe d'un employé | 2 | En cours (code écrit, à mettre en ligne) | Développement |
 | C11 | Cache du back-office dans Redis | 2 | En cours (code écrit, conteneur à installer) | Développement, Jules |
@@ -188,23 +188,23 @@ On n'envoie à Jules que des commits dont les tests sont verts.
 
 **Fait (option A).**
 
-### C8. Rapprochements comptables
+### C8. Contrôle interne
 
-**Constat.** L'écran existe avec des données d'essai. L'API ne connaît pas les relevés extérieurs : ni table, ni import, ni routes. L'écran est donc masqué en production.
+**Constat.** StarBank ne fait que des dépôts, des retraits et des virements entre ses propres comptes. Aucun relevé extérieur ne peut donc être comparé à nos opérations. Le contrôle utile aujourd'hui est interne.
 
-| Option | Avantage | Inconvénient |
-|---|---|---|
-| **A. Import manuel d'un fichier CSV (conseillé pour commencer)** | Simple, suffit pour le lab | Une action par jour |
-| B. Import du format bancaire MT940 | Proche d'une vraie banque | Format plus complexe |
-| C. Réception automatique des fichiers | Aucune action | Demande un partenaire et un échange sécurisé |
+**Fait, à mettre en ligne :**
 
-**Étapes :**
+- [x] chaque solde est comparé à la somme des opérations exécutées ou validées du compte, à chaque ouverture de l'écran ;
+- [x] contrôle automatique une fois par jour, à partir de 6 h, gardé dans la table `ControlesSoldes` ; un solde faux est aussi écrit en erreur dans le journal de l'API ;
+- [x] liste des écarts de caisse, à expliquer par un comptable (motif et trace dans l'audit), jamais par le guichetier de la caisse ;
+- [x] liste des caisses des jours précédents jamais clôturées ;
+- [x] écran « Contrôle interne » de la comptabilité, avec pastille dans le menu.
 
-- [ ] tables des relevés et de leurs lignes, avec leur migration ;
-- [ ] import d'un fichier, avec refus d'un relevé déjà reçu ;
-- [ ] appariement par référence et montant ;
-- [ ] justification d'un écart, avec motif et trace dans l'audit ;
-- [ ] branchement de l'écran, puis affichage en production.
+**Avant la mise en ligne :** passer la migration `ControleInterne`. Un compte dont le solde a été écrit directement en base, sans opération, apparaîtra comme faux dès le premier contrôle.
+
+**Limite.** Une personne qui modifie dans la base à la fois une opération et le solde du compte n'est pas détectée.
+
+**Plus tard : rapprochements avec d'autres banques.** À faire seulement si StarBank propose des virements vers l'extérieur : tables des relevés, import d'un fichier CSV, appariement par référence et montant, justification des écarts. L'écran « Rapprochements » reste une démonstration, masquée en production.
 
 ### C9. Graphique des connexions des employés
 
@@ -409,7 +409,7 @@ Sources : [OSC 7501](https://www.superlogical.com/rex/docs/build/program-status.
 2. **Première mise à jour :** C3, C1, C2 et C7, en une seule livraison pour Jules.
 3. **Fiabiliser :** C5, C6, C4, E3 et E6.
 4. **Ouvrir l'agence :** E4, E5, puis P2.
-5. **Compléter :** C8, C9, P1, puis P3.
+5. **Compléter :** C9, P1, puis P3.
 
 P1 est indépendant du reste : il peut se faire à tout moment.
 
@@ -455,3 +455,4 @@ P1 est indépendant du reste : il peut se faire à tout moment.
 | 25/12/2026 | C4 : file d'attente des e-mails en base (nouvelle table `Courriels`), envoi SMTP avec essais répétés, Mailpit proposé pour le lab. Migration et réglages à passer avant la mise en ligne |
 | 25/12/2026 | C11 : cache du back-office dans Redis, avec secours en mémoire ; guide d'installation pour Jules (`deploy/starlab/REDIS.md`) |
 | 26/12/2026 | C10 : lien à usage unique (15 minutes) pour choisir son mot de passe, adresse e-mail des employés, page « Choisir votre mot de passe ». Migration `LienMotDePasse` et réglage `BackOffice__Adresse` à passer avant la mise en ligne |
+| 26/12/2026 | C8 redéfini en contrôle interne : soldes recalculés, contrôle automatique quotidien, écarts de caisse expliqués, caisses oubliées. Migration `ControleInterne` à passer avant la mise en ligne |

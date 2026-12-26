@@ -24,6 +24,12 @@ public class Caisse
     /// <summary>Dernière opération saisie : toucher la ligne de la caisse fait entrer en conflit (xmin) une opération et une clôture simultanées.</summary>
     public DateTime? DerniereOperationLe { get; private set; }
 
+    /// <summary>Explication de l'écart par un comptable (jamais le guichetier de la caisse) ; nulle tant qu'il n'est pas expliqué.</summary>
+    public string? EcartMotif { get; private set; }
+    public Guid? EcartExpliqueParId { get; private set; }
+    public Employe? EcartExpliquePar { get; set; }
+    public DateTime? EcartExpliqueLe { get; private set; }
+
     public bool EstCloturee => ClotureeLe is not null;
 
     public void NoterOperation(DateTime le) => DerniereOperationLe = le;
@@ -37,5 +43,15 @@ public class Caisse
         EspecesComptees = comptees;
         EspecesAttenduesCloture = attendues;
         ClotureeLe = le;
+    }
+
+    /// <summary>L'écart lui-même ne change pas : on dit seulement d'où il vient.</summary>
+    public void ExpliquerEcart(Guid comptableId, string motif, DateTime le)
+    {
+        if (!EstCloturee || EspecesComptees == EspecesAttenduesCloture || EcartExpliqueLe is not null)
+            throw new DomainException("Cette caisse n'a pas ou plus d'écart à expliquer.", "SansEcart");
+        EcartMotif = motif;
+        EcartExpliqueParId = comptableId;
+        EcartExpliqueLe = le;
     }
 }
