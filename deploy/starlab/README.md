@@ -17,6 +17,7 @@ elle est servie en **HTTPS sur 10.10.20.20:443 par nginx + ASP.NET Core**, et se
 | `api-bancaire.env.exemple` | Modèle des variables de l'API (clés, connexion, proxy de confiance, compte d'amorçage) |
 | `mailpit.env.exemple` | Modèle du compte qui lit les e-mails de test |
 | `migrations.env.exemple` | Modèle de la connexion des migrations (rôle propriétaire) |
+| `POUR-JULES.md` | La prochaine mise à jour, étape par étape |
 | `REDIS.md` | Ajouter Redis, le cache du back-office, à une installation existante |
 | `redis.env.exemple` | Modèle du mot de passe de Redis |
 | `compose.intranet-rh.yml` | Back-office et son cache Redis : trois services qui **remplacent** le bloc `intranet-rh` (partie 6) |
