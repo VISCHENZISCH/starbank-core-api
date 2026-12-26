@@ -1,9 +1,13 @@
 # Pour Jules : mise à jour de StarBank
 
-Salut Jules ! J'ai regroupé ici tout ce qui attend sur le serveur, pour que tu fasses tout en une fois.
-Suis les blocs **dans l'ordre**. Si un bloc ne donne pas le résultat attendu, arrête-toi là et écris-moi.
+Salut Jules ! Le code est prêt et testé. Il reste à l'installer sur le serveur, et le point délicat, c'est la migration de
+la base (bloc 4). Suis les blocs **dans l'ordre**. Si un bloc ne donne pas le résultat attendu, arrête-toi là et écris-moi.
 
-**Version à installer :** je te donne le numéro au moment de commencer (du code s'ajoute encore)
+**Version à installer**, la même pour l'API et le back-office :
+
+```
+5b4a9ff02e0137a43657fe56a036ab22cd21d043
+```
 
 **Ce qui change :** l'API et le back-office sont mis à jour, et il y a deux petits conteneurs en plus, `mailpit` et `redis`.
 Rien à ouvrir dans `fw-banque`. Prévois une petite coupure pendant les blocs 4 et 5.
@@ -51,8 +55,8 @@ sudo cp -p docker-compose.yml docker-compose.yml.avant-maj
 
 Puis, dans `docker-compose.yml` :
 
-1. **API :** dans `x-starbank-api`, mets la nouvelle version après le `#`.
-2. **Back-office :** dans `intranet-rh-app`, mets la même version après le `#`.
+1. **API :** dans `x-starbank-api`, remplace ce qui suit le `#` par la nouvelle version.
+2. **Back-office :** dans `intranet-rh-app`, fais pareil, avec la même version.
 3. **Mailpit :** copie le service `mailpit` de [compose.api-bancaire.yml](compose.api-bancaire.yml), tel quel.
 4. **Redis :** copie le service `redis` de [compose.intranet-rh.yml](compose.intranet-rh.yml), tel quel (les `$$` sont voulus).
 5. Toujours dans `intranet-rh-app`, ajoute ceci sans toucher aux autres lignes :
@@ -81,19 +85,35 @@ sudo docker ps --filter name=mailpit
 
 **Attendu :** `mailpit` est en marche (`Up`).
 
-## 4. Mettre l'API à jour
+## 4. Migrer la base et mettre l'API à jour
 
-**Pourquoi :** e-mails, lien de mot de passe, contrôle interne, connexions et virements. La deuxième commande applique
-six changements à la base : `Avatars`, `Courriels`, `LienMotDePasse`, `ControleInterne`, `ClotureParComptable` et `CoreSync`.
+**Pourquoi :** la nouvelle API a besoin de nouvelles tables et colonnes. La migration les ajoute **avant** qu'elle démarre.
+
+**Pas de sauvegarde vérifiée au bloc 1, pas de migration.**
+
+Construis d'abord, sans rien couper :
 
 ```sh
 sudo docker compose build api-bancaire api-bancaire-migrations
+```
+
+Puis lance la migration :
+
+```sh
 sudo docker compose run --rm api-bancaire-migrations
+```
+
+**Attendu :** six migrations s'appliquent (`Avatars`, `Courriels`, `LienMotDePasse`, `ControleInterne`, `ClotureParComptable`,
+`CoreSync`), puis `Done.`. Si tu vois une erreur, **ne lance pas la suite** : l'ancienne API continue de tourner. Copie-moi le message.
+
+Quand tu as `Done.`, démarre la nouvelle API :
+
+```sh
 sudo docker compose up -d api-bancaire
 sudo docker logs --tail 30 api-bancaire
 ```
 
-**Attendu :** le journal contient `Now listening on: http://127.0.0.1:8080`. Si la deuxième commande échoue, ne lance pas la troisième.
+**Attendu :** le journal contient `Now listening on: http://127.0.0.1:8080`.
 
 ## 5. Lancer Redis et mettre le back-office à jour
 
@@ -117,6 +137,7 @@ sudo docker exec intranet-rh wget -qO- http://127.0.0.1:8080/health/redis
 
 | Ce que tu vois | Quoi faire |
 |---|---|
+| La migration affiche une erreur | Ne la relance pas, ne démarre pas la nouvelle API : envoie-moi le message |
 | `env file … not found` | Il manque un de mes fichiers : écris-moi |
 | L'API s'arrête et parle de `Courriel` ou de `BackOffice` | Il manque une ligne dans mon `api-bancaire.env` : écris-moi |
 | `/health/redis` ne répond pas `Healthy` | `sudo docker logs redis`. Le back-office marche quand même, sans Redis |
@@ -135,8 +156,8 @@ données sont abîmées, et on la remet ensemble.
 
 ## Ensuite : l'espace client
 
-Quand tout est vérifié et que le site est en HTTPS, la suite est dans [PORTAIL.md](PORTAIL.md) : le portail des clients et sa base.
-Rien ne presse, le reste marche sans lui.
+Quand tout est vérifié et que le site est en HTTPS, la suite est dans [PORTAIL.md](PORTAIL.md) : le portail des clients et sa base,
+avec la même version. Rien ne presse, le reste marche sans lui.
 
 ## Plus tard, sans urgence
 
