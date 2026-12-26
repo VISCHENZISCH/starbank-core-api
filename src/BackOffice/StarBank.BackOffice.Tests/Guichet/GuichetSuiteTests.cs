@@ -152,6 +152,19 @@ public class GuichetSuiteTests
         Assert.Equal(6_550_000m, VueCaisse.CalculerEspecesAttendues(5_000_000m, operations));
     }
 
+    [Fact]
+    public void Un_retrait_de_la_veille_paye_aujourd_hui_apparait_dans_le_calcul()
+    {
+        var reglement = Op("GUI-9", SensGuichet.Retrait, 1_200_000m, StatutOperationGuichet.Validee, A(9).AddDays(-1), A(9));
+        var vue = VueCaisse.Depuis(new CaisseDuJour(Jour, StatutCaisse.Ouverte, 5_000_000m, [], A(8),
+            EspecesAttendues: 3_800_000m, Reglements: [reglement]), Maintenant, null);
+
+        Assert.Equal(3_800_000m, vue.EspecesAttenduesMontant);
+        var ligne = vue.Especes.Single(l => l.Libelle == "Opérations des jours précédents");
+        Assert.Equal("−1\u00A0200\u00A0000 F", ligne.Montant);
+        Assert.Contains("GUI-9", ligne.Note);
+    }
+
     // ---------- Fake ----------
 
     [Fact]

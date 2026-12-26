@@ -18,20 +18,56 @@ internal static class EspecesAttendues
         return (debut, debut.AddDays(1));
     }
 
-    /// <summary>Fonds d'ouverture + dépôts - retraits ; un dépôt en attente est déjà dans le tiroir, un retrait en attente n'en est pas sorti.</summary>
+    /// <summary>
+    /// Fin de service d'une caisse : sa clôture, ou la fin de son jour si elle est restée ouverte. Plus aucune espèce n'y bouge
+    /// ensuite : une décision postérieure se règle dans la caisse suivante du même guichetier.
+    /// </summary>
+    private static DateTime FinDeService(DateOnly jour, DateTime? clotureeLe)
+    {
+        var fin = Bornes(jour).Fin;
+        return clotureeLe is { } c && c < fin ? DateTime.SpecifyKind(c, DateTimeKind.Utc) : fin;
+    }
+
+    /// <summary>
+    /// Opérations saisies un jour précédent et réglées dans cette caisse : retraits validés (payés) et dépôts rejetés (rendus),
+    /// décidés depuis la fin de service de la caisse précédente.
+    /// </summary>
+    public static async Task<IQueryable<Transaction>> ReglementsAsync(IStarBankDbContext db, Caisse caisse, CancellationToken ct)
+    {
+        var (debut, _) = Bornes(caisse.Jour);
+        var fin = FinDeService(caisse.Jour, caisse.ClotureeLe);
+        var precedente = await db.Caisses.AsNoTracking()
+            .Where(c => c.GuichetierId == caisse.GuichetierId && c.Jour < caisse.Jour)
+            .OrderByDescending(c => c.Jour).Select(c => new { c.Jour, c.ClotureeLe }).FirstOrDefaultAsync(ct);
+        var depuis = precedente is null ? debut : FinDeService(precedente.Jour, precedente.ClotureeLe);
+        return db.Transactions.AsNoTracking()
+            .Where(t => t.EmployeId == caisse.GuichetierId && t.DateOperation < debut && t.DecideLe >= depuis && t.DecideLe < fin
+                        && ((t.Type == TypeTransaction.Retrait && t.Statut == StatutTransaction.Validee)
+                            || (t.Type == TypeTransaction.Depot && t.Statut == StatutTransaction.Rejetee)));
+    }
+
+    /// <summary>
+    /// Fonds d'ouverture + dépôts reçus - retraits payés - règlements d'opérations des jours précédents. Un dépôt est dans le tiroir
+    /// dès la saisie et n'en sort que s'il est rejeté ; un retrait n'en sort qu'une fois validé. Une décision prise après la fin de
+    /// service ne compte pas ici : elle se règle dans la caisse suivante.
+    /// </summary>
     public static async Task<decimal> CalculerAsync(IStarBankDbContext db, Caisse caisse, CancellationToken ct)
     {
         var (debut, fin) = Bornes(caisse.Jour);
+        var finDeService = FinDeService(caisse.Jour, caisse.ClotureeLe);
         var operations = await db.Transactions.AsNoTracking()
             .Where(t => t.EmployeId == caisse.GuichetierId && t.DateOperation >= debut && t.DateOperation < fin
                         && (t.Type == TypeTransaction.Depot || t.Type == TypeTransaction.Retrait))
-            .Select(t => new { t.Type, t.Statut, t.Montant })
+            .Select(t => new { t.Type, t.Statut, t.Montant, t.DecideLe })
             .ToListAsync(ct);
-        decimal Somme(TypeTransaction sens, Func<StatutTransaction, bool> statuts) =>
-            operations.Where(o => o.Type == sens && statuts(o.Statut)).Sum(o => o.Montant);
-        static bool Encaissee(StatutTransaction s) => s is StatutTransaction.Executee or StatutTransaction.Validee;
-        return caisse.FondsOuverture
-            + Somme(TypeTransaction.Depot, Encaissee) - Somme(TypeTransaction.Retrait, Encaissee)
-            + Somme(TypeTransaction.Depot, s => s == StatutTransaction.EnAttente);
+        var recus = operations
+            .Where(o => o.Type == TypeTransaction.Depot && (o.Statut != StatutTransaction.Rejetee || o.DecideLe >= finDeService))
+            .Sum(o => o.Montant);
+        var payes = operations
+            .Where(o => o.Type == TypeTransaction.Retrait
+                        && (o.Statut == StatutTransaction.Executee || (o.Statut == StatutTransaction.Validee && !(o.DecideLe >= finDeService))))
+            .Sum(o => o.Montant);
+        var regles = await (await ReglementsAsync(db, caisse, ct)).SumAsync(t => t.Montant, ct);
+        return caisse.FondsOuverture + recus - payes - regles;
     }
 }

@@ -149,7 +149,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
         return await VersDtoAsync(caisse, jour, guichetierId, ct);
     }
 
-    /// <summary>Caisse du jour, ou d'un jour passé (clôture tardive) : l'écart se calcule sur les opérations du jour de la caisse.</summary>
+    /// <summary>Caisse du jour, ou d'un jour passé (clôture tardive) : l'écart se calcule sur les espèces passées par cette caisse.</summary>
     public async Task<CaisseDto> CloturerAsync(Guid guichetierId, ClotureCaisseRequest req, CancellationToken ct)
     {
         var jour = JourDemande(req)!.Value; // validé (400 si illisible) avant l'appel
@@ -167,17 +167,7 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
     private async Task<CaisseDto> VersDtoAsync(Caisse? caisse, DateOnly jour, Guid guichetierId, CancellationToken ct)
     {
         var (debut, fin) = Bornes(jour);
-        var lignes = await db.Transactions.AsNoTracking()
-            .Where(t => t.EmployeId == guichetierId && t.DateOperation >= debut && t.DateOperation < fin
-                        && (t.Type == TypeTransaction.Depot || t.Type == TypeTransaction.Retrait))
-            .OrderByDescending(t => t.DateOperation)
-            .Select(t => new
-            {
-                t.Reference, t.CompteSource!.NumeroCompte, Client = t.CompteSource.Client!, t.Type, t.Montant,
-                t.Statut, t.DateOperation, t.DecideLe, t.MotifSaisie, t.MotifDecision
-            })
-            .ToListAsync(ct);
-
+        var ouverte = caisse is { EstCloturee: false };
         return new CaisseDto
         {
             Jour = jour.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -187,20 +177,38 @@ public class GuichetService(IStarBankDbContext db, IEmpreintePiece empreintes, I
             ClotureeLe = caisse?.ClotureeLe is { } c ? Utc(c) : null,
             EspecesComptees = caisse?.EspecesComptees,
             EspecesAttenduesCloture = caisse?.EspecesAttenduesCloture,
-            Operations = lignes.Select(l => new OperationCaisseDto
-            {
-                Reference = l.Reference,
-                NumeroCompte = l.NumeroCompte,
-                Titulaire = Titulaire(l.Client),
-                Sens = l.Type,
-                Montant = l.Montant,
-                Statut = l.Statut,
-                SaisieLe = Utc(l.DateOperation),
-                DecideLe = l.DecideLe is { } d ? Utc(d) : null,
-                Motif = l.MotifSaisie,
-                MotifRejet = l.Statut == StatutTransaction.Rejetee ? l.MotifDecision : null
-            }).ToList()
+            EspecesAttendues = ouverte ? await EspecesAttendues.CalculerAsync(db, caisse!, ct) : null,
+            Reglements = ouverte ? await LireOperationsAsync(await EspecesAttendues.ReglementsAsync(db, caisse!, ct), ct) : [],
+            Operations = await LireOperationsAsync(db.Transactions.AsNoTracking()
+                .Where(t => t.EmployeId == guichetierId && t.DateOperation >= debut && t.DateOperation < fin
+                            && (t.Type == TypeTransaction.Depot || t.Type == TypeTransaction.Retrait)), ct)
         };
+    }
+
+    private static async Task<List<OperationCaisseDto>> LireOperationsAsync(IQueryable<Transaction> operations, CancellationToken ct)
+    {
+        var lignes = await operations
+            .OrderByDescending(t => t.DateOperation)
+            .Select(t => new
+            {
+                t.Reference, t.CompteSource!.NumeroCompte, Client = t.CompteSource.Client!, t.Type, t.Montant,
+                t.Statut, t.DateOperation, t.DecideLe, t.MotifSaisie, t.MotifDecision
+            })
+            .ToListAsync(ct);
+
+        return lignes.Select(l => new OperationCaisseDto
+        {
+            Reference = l.Reference,
+            NumeroCompte = l.NumeroCompte,
+            Titulaire = Titulaire(l.Client),
+            Sens = l.Type,
+            Montant = l.Montant,
+            Statut = l.Statut,
+            SaisieLe = Utc(l.DateOperation),
+            DecideLe = l.DecideLe is { } d ? Utc(d) : null,
+            Motif = l.MotifSaisie,
+            MotifRejet = l.Statut == StatutTransaction.Rejetee ? l.MotifDecision : null
+        }).ToList();
     }
 
     // ---------- Comptes ----------

@@ -24,9 +24,9 @@ internal sealed class ContexteGuichet : IAsyncDisposable
     public required Compte Compte { get; init; }
 
     /// <param name="reglage">Réglage de l'usine avant son démarrage (services supplémentaires…).</param>
-    public static async Task<ContexteGuichet> CreerAsync(decimal solde = 5_000_000m, Action<UsineApi>? reglage = null)
+    public static async Task<ContexteGuichet> CreerAsync(decimal solde = 5_000_000m, Action<UsineApi>? reglage = null, UsineApi? base_ = null)
     {
-        var usine = new UsineApi();
+        var usine = base_ ?? new UsineApi();
         reglage?.Invoke(usine);
         var guichetier = await usine.AjouterEmployeAsync("guichet.01", Role.Guichetier);
         await usine.AjouterEmployeAsync("compta.01", Role.Comptable);
@@ -64,7 +64,7 @@ internal sealed class ContexteGuichet : IAsyncDisposable
     public Task<decimal> SoldeAsync() =>
         Usine.BaseAsync(async db => (await db.Comptes.AsNoTracking().SingleAsync(c => c.Id == Compte.Id)).Solde);
 
-    public ValueTask DisposeAsync() => new(Task.Run(() => Usine.Dispose()));
+    public ValueTask DisposeAsync() => Usine is UsinePostgres ? Usine.DisposeAsync() : new(Task.Run(() => Usine.Dispose()));
 }
 
 internal static class OutilsGuichet

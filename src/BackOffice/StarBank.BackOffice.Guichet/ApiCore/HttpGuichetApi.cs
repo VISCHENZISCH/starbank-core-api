@@ -120,7 +120,8 @@ public sealed class HttpGuichetApi(HttpClient http, TimeProvider horloge) : XmlA
         var statut = Enum.TryParse<StatutCaisse>(c.Statut, out var s) ? s : StatutCaisse.NonOuverte;
         return new CaisseDuJour(jour, statut, c.FondsOuverture, c.Operations.Select(Convertir).ToList(),
             Instant(c.OuverteLe), Instant(c.ClotureeLe), Montant(c.EspecesComptees), Montant(c.EspecesAttenduesCloture),
-            DateOnly.TryParseExact(c.AncienneOuverte, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var a) ? a : null);
+            DateOnly.TryParseExact(c.AncienneOuverte, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var a) ? a : null,
+            Montant(c.EspecesAttendues), c.Reglements.Select(Convertir).ToList());
     }
 
     private static OperationGuichet Convertir(OperationCaisseXml o) =>

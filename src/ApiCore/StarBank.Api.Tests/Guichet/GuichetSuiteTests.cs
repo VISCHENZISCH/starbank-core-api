@@ -2,6 +2,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using StarBank.Api.Tests.Auth;
 using StarBank.Api.Tests.Infrastructure;
 using StarBank.Api.Tests.Transactions;
 using StarBank.Domain.Entities;
@@ -282,5 +283,104 @@ public class GuichetSuiteTests
         var clotureeLe = DateTime.Parse(UsineApi.Valeur(apres, "ClotureeLe")!, null, System.Globalization.DateTimeStyles.RoundtripKind);
         Assert.True(DateTime.Parse(UsineApi.Valeur(rejetee, "DecideLe")!, null, System.Globalization.DateTimeStyles.RoundtripKind) > clotureeLe);
         Assert.All(operations.Where(o => UsineApi.Valeur(o, "Statut") is "Executee" or "EnAttente"), o => Assert.Null(o.Element("DecideLe")));
+    }
+
+    // ---------- Opérations réglées un autre jour ----------
+
+    /// <summary>Un jour plus tard, chacun se reconnecte : les sessions de la veille ont expiré.</summary>
+    private static async Task LendemainAsync(ContexteGuichet c, bool comptable = true)
+    {
+        c.Usine.Horloge.Avancer(TimeSpan.FromDays(1));
+        foreach (var (client, login) in new[] { (c.Guichet, "guichet.01"), (c.Comptable, "compta.01") })
+            if (comptable || client == c.Guichet) client.DefaultRequestHeaders.Authorization = new("Bearer", await ConnexionTests.JetonAsync(c.Usine, login));
+    }
+
+    private static async Task DeciderAsync(ContexteGuichet c, string type, bool valider)
+    {
+        var attente = await UsineApi.LireXmlAsync(await c.Comptable.GetAsync("api/transactions/en-attente"));
+        var id = UsineApi.Valeur(attente.Elements().Single(e => UsineApi.Valeur(e, "Type") == type), "Id");
+        var reponse = valider
+            ? await c.Comptable.PostAsync($"api/transactions/{id}/valider", null)
+            : await c.Comptable.PostAsync($"api/transactions/{id}/rejeter", UsineApi.Xml("<Rejet><Motif>Origine des fonds non justifiée au dossier.</Motif></Rejet>"));
+        Assert.Equal(HttpStatusCode.OK, reponse.StatusCode);
+    }
+
+    /// <summary>PostgreSQL rend « 6500000.00 » là où la base en mémoire rend « 6500000 ».</summary>
+    private static decimal Nombre(string? valeur) => decimal.Parse(valeur!, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static async Task<decimal> AttenduesAsync(ContexteGuichet c, string requete = "") =>
+        Nombre(UsineApi.Valeur(await UsineApi.LireXmlAsync(await c.Guichet.GetAsync("api/guichet/caisse" + requete)), "EspecesAttendues"));
+
+    private static async Task<decimal> CloturerAsync(ContexteGuichet c, string? jour = null) =>
+        Nombre(UsineApi.Valeur(await UsineApi.LireXmlAsync(await c.Guichet.PostAsync("api/guichet/caisse/cloturer", UsineApi.Xml(
+            "<ClotureCaisse><EspecesComptees>1000000</EspecesComptees>"
+            + (jour is null ? "" : $"<Jour>{jour}</Jour><Motif>Départ précipité, caisse oubliée ce soir-là.</Motif>") + "</ClotureCaisse>"))),
+            "EspecesAttenduesCloture"));
+
+    [Fact]
+    public Task Une_operation_reglee_le_lendemain_sort_de_la_caisse_du_lendemain_seulement() => ReglementLeLendemainAsync(null);
+
+    [FactPostgres]
+    public async Task Une_operation_reglee_le_lendemain_sort_de_la_bonne_caisse_sur_postgresql() =>
+        await ReglementLeLendemainAsync(await UsinePostgres.CreerAsync());
+
+    private static async Task ReglementLeLendemainAsync(UsineApi? usine)
+    {
+        await using var c = await ContexteGuichet.CreerAsync(10_000_000m, base_: usine);
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        await c.OperationAsync(Guid.NewGuid(), "Retrait", 1_200_000m, OutilsGuichet.MotifLong, ContexteGuichet.NumeroPiece);
+        await c.OperationAsync(Guid.NewGuid(), "Depot", 1_500_000m, OutilsGuichet.MotifLong);
+        Assert.Equal(6500000m, await CloturerAsync(c)); // dépôt reçu, retrait pas encore payé
+
+        // Le retrait est validé le soir même après la clôture, le dépôt rejeté le lendemain : les deux se règlent le lendemain.
+        c.Usine.Horloge.Avancer(TimeSpan.FromMinutes(2));
+        await DeciderAsync(c, "Retrait", valider: true);
+        await LendemainAsync(c);
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        Assert.Equal(3800000m, await AttenduesAsync(c));
+        await DeciderAsync(c, "Depot", valider: false);
+        Assert.Equal(2300000m, await AttenduesAsync(c));
+        var caisse = await UsineApi.LireXmlAsync(await c.Guichet.GetAsync("api/guichet/caisse"));
+        Assert.Equal(2, caisse.Element("Reglements")!.Elements().Count());
+        c.Usine.Horloge.Avancer(TimeSpan.FromMinutes(2));
+        Assert.Equal(2300000m, await CloturerAsync(c));
+
+        // Déjà réglées : elles ne comptent plus le surlendemain.
+        await LendemainAsync(c, comptable: false); // 10 essais de connexion par minute au plus
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        Assert.Equal(5000000m, await AttenduesAsync(c));
+    }
+
+    [Fact]
+    public async Task Une_caisse_cloturee_en_retard_ignore_les_decisions_prises_apres_son_jour()
+    {
+        await using var c = await ContexteGuichet.CreerAsync(10_000_000m);
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        var jour = UsineApi.Valeur(await UsineApi.LireXmlAsync(await c.Guichet.GetAsync("api/guichet/caisse")), "Jour")!;
+        await c.OperationAsync(Guid.NewGuid(), "Retrait", 1_200_000m, OutilsGuichet.MotifLong, ContexteGuichet.NumeroPiece);
+
+        await LendemainAsync(c);
+        await DeciderAsync(c, "Retrait", valider: true);
+        Assert.Equal(5000000m, await AttenduesAsync(c, "?jour=" + jour));
+        Assert.Equal(5000000m, await CloturerAsync(c, jour));
+
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        Assert.Equal(3800000m, await AttenduesAsync(c));
+    }
+
+    [Fact]
+    public async Task Une_operation_validee_le_jour_meme_ne_compte_qu_une_fois()
+    {
+        await using var c = await ContexteGuichet.CreerAsync(10_000_000m);
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        await c.OperationAsync(Guid.NewGuid(), "Retrait", 1_200_000m, OutilsGuichet.MotifLong, ContexteGuichet.NumeroPiece);
+        await DeciderAsync(c, "Retrait", valider: true);
+        Assert.Equal(3800000m, await AttenduesAsync(c));
+        c.Usine.Horloge.Avancer(TimeSpan.FromMinutes(2));
+        Assert.Equal(3800000m, await CloturerAsync(c));
+
+        await LendemainAsync(c);
+        await c.OuvrirEtVerifierAsync(5_000_000m);
+        Assert.Equal(5000000m, await AttenduesAsync(c));
     }
 }

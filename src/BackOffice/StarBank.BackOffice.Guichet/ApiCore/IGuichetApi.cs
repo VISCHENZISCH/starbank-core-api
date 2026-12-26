@@ -138,6 +138,8 @@ public enum StatutCaisse { NonOuverte, Ouverte, Cloturee }
 /// <param name="EspecesComptees">Renseignées à la clôture.</param>
 /// <param name="EspecesAttenduesCloture">Espèces attendues, figées par l'API à la clôture : l'écart ne bouge plus ensuite.</param>
 /// <param name="AncienneOuverte">Plus ancien jour passé dont la caisse est restée ouverte : à clôturer avant d'ouvrir celle du jour.</param>
+/// <param name="EspecesAttendues">Caisse ouverte : espèces attendues à cet instant, calculées par l'API.</param>
+/// <param name="Reglements">Opérations des jours précédents réglées dans cette caisse : retraits validés payés, dépôts rejetés rendus.</param>
 public sealed record CaisseDuJour(
     DateOnly Jour,
     StatutCaisse Statut,
@@ -147,7 +149,9 @@ public sealed record CaisseDuJour(
     DateTimeOffset? ClotureeLe = null,
     decimal? EspecesComptees = null,
     decimal? EspecesAttenduesCloture = null,
-    DateOnly? AncienneOuverte = null);
+    DateOnly? AncienneOuverte = null,
+    decimal? EspecesAttendues = null,
+    IReadOnlyList<OperationGuichet>? Reglements = null);
 
 /// <summary>Réponse à l'ouverture ou à la clôture : la caisse mise à jour, ou le refus de l'API en français.</summary>
 public sealed record ResultatCaisse(CaisseDuJour? Caisse, string? Refus = null)

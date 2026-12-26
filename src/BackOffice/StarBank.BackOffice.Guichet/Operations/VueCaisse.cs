@@ -210,11 +210,14 @@ public sealed class VueCaisse
         var retraitsAttente = attente.Where(o => o.Sens == SensGuichet.Retrait).Sum(o => o.Montant);
         var entrees = depots.Sum(o => o.Montant);
         var sorties = retraits.Sum(o => o.Montant);
+        // Retraits validés et dépôts rejetés d'un jour précédent : les espèces sont sorties de cette caisse-ci.
+        var reglements = c.Reglements ?? [];
+        var regles = reglements.Sum(o => o.Montant);
         var heure = Format.EnAgence(maintenant).ToString("HH\\:mm", CultureInfo.InvariantCulture);
         var ouverte = c.Statut != StatutCaisse.NonOuverte;
         // Caisse clôturée : l'écart est celui figé par l'API à la clôture, quoi que la comptabilité décide ensuite.
         var figee = c.Statut == StatutCaisse.Cloturee ? c.EspecesAttenduesCloture : null;
-        var attendues = figee ?? c.FondsOuverture + entrees - sorties + depotsAttente;
+        var attendues = figee ?? c.EspecesAttendues ?? c.FondsOuverture + entrees - sorties + depotsAttente - regles;
         string Heure(DateTimeOffset? d) => d is { } x ? Format.EnAgence(x).ToString("HH\\:mm", CultureInfo.InvariantCulture) : heure;
 
         var selection = filtre switch
@@ -233,7 +236,7 @@ public sealed class VueCaisse
             SurTitre = "Guichet · " + DateLongue(c.Jour),
             Etat = c.Statut,
             Ancienne = ancienne is null ? null : new(ancienne.Jour.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), DateLongue(ancienne.Jour),
-                Format.Francs(CalculerEspecesAttendues(ancienne.FondsOuverture, ancienne.Operations))),
+                Format.Francs(ancienne.EspecesAttendues ?? CalculerEspecesAttendues(ancienne.FondsOuverture, ancienne.Operations))),
             EspecesAttenduesMontant = attendues,
             ApresCloture = DecideesApresCloture(c),
             Cloture = c.Statut == StatutCaisse.Cloturee && c.EspecesComptees is { } comptees
@@ -263,6 +266,7 @@ public sealed class VueCaisse
                     new("Fonds", "Fonds d'ouverture", c.FondsOuverture),
                     new("Après dépôts", "Après les dépôts exécutés", c.FondsOuverture + entrees),
                     new("Après retraits", "Après les retraits payés", c.FondsOuverture + entrees - sorties),
+                    .. regles == 0 ? Array.Empty<MesureHisto>() : [new("Jours passés", "Après le règlement d'opérations des jours précédents", c.FondsOuverture + entrees - sorties - regles)],
                     new("Attendu", "Avec les dépôts en attente", attendues),
                 ],
                 Format.Francs, v => (v / 1_000_000m).ToString("0.##", CultureInfo.GetCultureInfo("fr-FR")) + "\u00A0M",
@@ -273,6 +277,9 @@ public sealed class VueCaisse
                 new("Dépôts exécutés", "+" + Format.Francs(entrees)),
                 new("Retraits payés", "−" + Format.Francs(sorties)),
                 new("Dépôts en attente", "+" + Format.Francs(depotsAttente), "espèces reçues, compte pas encore crédité"),
+                .. regles == 0 ? Array.Empty<LigneEspecesVue>() :
+                    [new LigneEspecesVue("Opérations des jours précédents", "−" + Format.Francs(regles),
+                        "retraits validés à payer et dépôts rejetés à rendre : " + string.Join(", ", reglements.Select(o => o.Reference)))],
             ],
             EspecesAttendues = !ouverte ? null : figee is not null
                 ? new("Espèces attendues à la clôture", Format.Francs(attendues), "Figées à la clôture : les décisions de la comptabilité qui suivent ne changent pas l'écart.")

@@ -25,6 +25,9 @@ public class CaisseDto
     /// <summary>Espèces attendues, figées à la clôture ; absent tant que la caisse n'est pas clôturée.</summary>
     public decimal? EspecesAttenduesCloture { get; set; }
 
+    /// <summary>Espèces attendues à cet instant ; absent si la caisse n'est pas ouverte.</summary>
+    public decimal? EspecesAttendues { get; set; }
+
     /// <summary>Plus ancien jour passé (yyyy-MM-dd) dont la caisse est restée ouverte : à clôturer avant d'ouvrir celle du jour. Absent sinon.</summary>
     public string? AncienneOuverte { get; set; }
 
@@ -32,10 +35,15 @@ public class CaisseDto
     public bool ShouldSerializeOuverteLe() => OuverteLe.HasValue;
     public bool ShouldSerializeClotureeLe() => ClotureeLe.HasValue;
     public bool ShouldSerializeEspecesComptees() => EspecesComptees.HasValue;
+    public bool ShouldSerializeEspecesAttendues() => EspecesAttendues.HasValue;
     public bool ShouldSerializeEspecesAttenduesCloture() => EspecesAttenduesCloture.HasValue;
 
     [XmlArray("Operations"), XmlArrayItem("Operation")]
     public List<OperationCaisseDto> Operations { get; set; } = new();
+
+    /// <summary>Opérations des jours précédents réglées dans cette caisse ouverte : retraits validés à payer, dépôts rejetés à rendre.</summary>
+    [XmlArray("Reglements"), XmlArrayItem("Operation")]
+    public List<OperationCaisseDto> Reglements { get; set; } = new();
 }
 
 [XmlType("OperationCaisse")]
