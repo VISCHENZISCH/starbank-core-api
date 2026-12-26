@@ -5,15 +5,15 @@
   <img src="docs/images/logo-starbank-fond-clair.svg" alt="StarBank" width="380">
 </picture>
 
-# StarBank - Core API et back-office
+# StarBank - Core API, back-office et espace client
 
 **API bancaire interne : clients, comptes, transactions, employés et audit.**
-**Back-office des agences**
+**Back-office des agences et espace client**
 
 ![.NET](https://img.shields.io/badge/.NET_10-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-5C2D91?style=for-the-badge&logo=dotnet&logoColor=white)
 ![EF Core](https://img.shields.io/badge/EF_Core-68217A?style=for-the-badge&logo=dotnet&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL_17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
 ![XML](https://img.shields.io/badge/XML_only-E34F26?style=for-the-badge&logo=xml&logoColor=white)
 ![nginx](https://img.shields.io/badge/nginx-009639?style=for-the-badge&logo=nginx&logoColor=white)
@@ -30,15 +30,43 @@
 ##  Place dans le réseau
 
 ```mermaid
-flowchart LR
-    I([Internet]) -->|TCP :80| FW{{fw-banque<br/>FORWARD DROP}}
-    FW -->|DNAT| W[DMZ · server-web<br/>10.10.10.10]
-    W -->|:80| A[CORE · api-bancaire<br/>10.10.20.20]
-    L[LAN · postes<br/>10.10.30.0/24] -->|:80| A
-    A -->|:5432| D[(DATA · db-clients<br/>10.10.40.10)]
+flowchart TB
+    E([Employé]) --> T[Teleport]
+    T -->|HTTPS| B
+    C([Client, Internet]) -->|HTTPS :443| W
+
+    subgraph DMZ["DMZ · 10.10.10.0/24"]
+        W["server-web 10.10.10.10<br/>site vitrine"]
+    end
+    subgraph DIGITAL["DIGITAL · 10.10.60.0/24"]
+        P["svc-portail 10.10.60.10<br/>espace client"]
+    end
+    subgraph LAN["LAN · 10.10.30.0/24"]
+        B["intranet-rh 10.10.30.10<br/>back-office et Redis"]
+    end
+    subgraph CORE["CORE · 10.10.20.0/24"]
+        A["api-bancaire 10.10.20.20<br/>API et CoreSync"]
+        M["mailpit<br/>e-mails du lab"]
+    end
+    subgraph DATA["DATA · 10.10.40.0/24"]
+        D[("db-core 10.10.40.10")]
+        DP[("db-portail 10.10.40.20")]
+    end
+
+    W -->|:8443| P
+    P -->|:5432| DP
+    B -->|:443| A
+    A -->|:5432| D
+    A -->|CoreSync :5432| DP
+    A -->|SMTP| M
 ```
 
-Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de la zone **CORE** et le back-office utilisé depuis les postes du **LAN**.
+Entre deux zones, tout passe par le pare-feu `fw-banque`, qui bloque ce qui n'est pas prévu. Deux règles à retenir :
+
+- **seul le back-office joint l'API** : ni le site, ni l'espace client, ni Internet ;
+- **l'espace client lit une copie** : c'est l'API qui remplit `db-portail`, jamais le portail qui interroge l'API.
+
+L'espace client, `db-portail`, CoreSync, Mailpit et Redis sont écrits mais pas encore installés sur le serveur, et le site y est encore en HTTP : l'état à jour est dans [SUIVI.md](SUIVI.md). Le site vitrine est dans un dépôt séparé, `starbank-web`.
 
 ##  Fonctionnalités
 
@@ -52,17 +80,30 @@ Le site vitrine se trouve dans un dépôt séparé. Ce dépôt contient l'API de
 
 ## Architecture
 
+Trois programmes, déployés séparément :
+
+| Dossier | Programme | Parle à |
+|---|---|---|
+| `src/ApiCore/` | API bancaire, en XML | `db-core`, et `db-portail` par CoreSync |
+| `src/BackOffice/` | Écrans des employés ([détail](#back-office)) | l'API seulement |
+| `src/Portail/` | Espace client, en JSON ([détail](#portail-client)) | `db-portail` seulement |
+
+`src/StarBank.Contrats.Tests/` vérifie que les trois se comprennent. `deploy/starlab/` contient l'installation sur le serveur.
+
+L'API elle-même :
+
 ```
 src/ApiCore/
   StarBank.Domain          Entités, enums, règles métier (aucune dépendance)
-  StarBank.Application     Services, DTO XML, abstractions
-  StarBank.Infrastructure  EF Core + PostgreSQL, migrations, hachage des mots de passe
-  StarBank.Api             Contrôleurs, JWT, autorisations, middleware d'audit
+  StarBank.Application     Services, DTO XML, abstractions, CoreSync
+  StarBank.Infrastructure  EF Core + PostgreSQL, migrations, e-mails, hachage des mots de passe
+  StarBank.Api             Contrôleurs, JWT, autorisations, audit, tâches de fond
+  StarBank.Api.Tests       xUnit : règles, routes et droits, plus des tests sur PostgreSQL
 ```
 
 ##  Démarrage
 
-**Prérequis :** .NET 10 SDK, PostgreSQL 17, `dotnet-ef`.
+**Prérequis :** .NET 10 SDK, PostgreSQL 16 (la version du serveur), `dotnet-ef`.
 
 ```bash
 # 1. Secrets (jamais dans le dépôt)
@@ -104,6 +145,7 @@ Le fichier [`StarBank.Api.http`](src/ApiCore/StarBank.Api/StarBank.Api.http) con
 | `/api/conseillers` · `/api/demandes-acces` | Portefeuille du conseiller, accès en ligne des clients |
 | `/api/guichet` | Caisse, dépôts et retraits d'espèces |
 | `/api/controle` | Contrôle interne : soldes recalculés, écarts de caisse et caisses non clôturées |
+| `/api/ouvertures` | Demandes d'ouverture de compte venues du site |
 | `/api/transactions` | Virements, validation, rejet, décisions |
 | `/api/employes` | Création, rôle, désactivation, réinitialisation |
 | `/api/audit` · `/api/admin` | Journal, statistiques, sécurité, export |
